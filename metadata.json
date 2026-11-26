@@ -1,0 +1,6 @@
+{
+  "name": "Chitváài Map",
+  "description": "Real-time visual conversation mapping engine by Chitvá ài — transform live dialogue into an evolving, human-authored 2D spatial knowledge graph.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

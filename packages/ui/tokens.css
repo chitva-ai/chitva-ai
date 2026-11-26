@@ -1,0 +1,46 @@
+/* @chitva-ai/ui — Canonical Design Tokens (DESIGN.md) */
+
+:root {
+  --bg-canvas: #FAF9F6;
+  --bg-surface: #FFFFFF;
+  --bg-subtle: #F1EFEA;
+  --ink-primary: #1E242B;
+  --ink-secondary: #525D6A;
+  --ink-muted: #8A94A0;
+  --border-hairline: #E2DFD7;
+  --accent-primary: #D96B43;
+  --accent-secondary: #E0A952;
+  --semantic-success: #2E7D5B;
+  --semantic-warning: #C87D28;
+  --canvas-dot: rgba(138, 148, 160, 0.34);
+
+  --radius-node: 12px;
+  --radius-control: 8px;
+  --shadow-node: 0 2px 8px rgba(30, 36, 43, 0.05), 0 0 0 1px var(--border-hairline);
+  --shadow-floating: 0 8px 24px rgba(30, 36, 43, 0.10), 0 0 0 1px var(--border-hairline);
+  --ring-live: 0 0 0 3px rgba(217, 107, 67, 0.18);
+
+  --font-display: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --font-body: 'DM Sans', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+}
+
+.dark,
+[data-theme='dark'] {
+  --bg-canvas: #121417;
+  --bg-surface: #1A1E24;
+  --bg-subtle: #232830;
+  --ink-primary: #F3F4F6;
+  --ink-secondary: #9CA3AF;
+  --ink-muted: #6B7280;
+  --border-hairline: #2D333D;
+  --accent-primary: #E27D56;
+  --accent-secondary: #E5B567;
+  --semantic-success: #3FA076;
+  --semantic-warning: #DC923B;
+  --canvas-dot: rgba(156, 163, 175, 0.22);
+
+  --shadow-node: 0 2px 10px rgba(0, 0, 0, 0.28), 0 0 0 1px var(--border-hairline);
+  --shadow-floating: 0 10px 28px rgba(0, 0, 0, 0.42), 0 0 0 1px var(--border-hairline);
+  --ring-live: 0 0 0 3px rgba(226, 125, 86, 0.24);
+}
