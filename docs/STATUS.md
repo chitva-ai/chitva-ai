@@ -25,8 +25,9 @@ Legend: ✅ verified · 🟡 implemented-unverified · ⏳ partial · ☐ planne
 | 1 | Recover codebase, deployment, project context | ✅ |
 | 2 | Prod baseline (health + both AI endpoints) | ✅ |
 | 3 | AI Studio Build chat `invalid argument` | ✅ chat works again (new + continued conversations, 2026-12-02); root cause **not confirmed** (see below) |
-| 3b | Unbounded Gemini latency + silent 502s in prod | 🟡 fixed in PR #1 (tests green); ⛔ cannot deploy: managed project forbids end-user deploys (ADR-0002) |
-| 3c | Prod runtime compiled TS on every cold start (`tsx`) | 🟡 server compiled with esbuild in PR #1; runtime bundle (express, genai, dotenv only, 37 MB, no native addons) smoke-tested locally |
+| 3b | Unbounded Gemini latency + silent 502s in prod | ✅ **deployed 2026-12-02** via AI Studio → revision `chitva-ai-00002-wrh` (100% traffic; `00001-frf` kept for rollback). Verified: health 200, synthesis 200, typed 400, JSON logs in Cloud Logging, eval 8/8 OK, p50 3.6 s |
+| 3c | Prod runtime compiled TS on every cold start (`tsx`) | ☐ esbuild build in PR #1 **not** shipped via AI Studio (its deploy path runs `npm start`; package.json left unchanged there) |
+| 3e | Favicon | ✅ theme-aware SVG declared + served in prod (2.9 KB); 932 KB `favicon.ico` still present in AI Studio but no longer requested by modern browsers |
 | 3d | Deployment ownership | ⛔ ADR-0002 proposed: own `chitva-ai-prod` project (founder decision) |
 | 4 | Document current architecture | ⏳ this file + ADR-0001 |
 | 5 | Highest-value improvements | ⏳ backlog below |
@@ -52,6 +53,11 @@ Prevention (low cost):
 - Attach PNG/JPEG/WebP, never SVG or ICO, in AI Studio chats. Commit logos as files instead.
 - Start a **new chat per task**: 10 s vs 67 s for the same trivial prompt, and long-history agent runs have hit timeouts.
 - Optional confirmatory test: attach the SVG in a throwaway new chat; a 0 s `Invalid argument` would confirm the hypothesis.
+
+## Deploy log
+- 2026-12-02 02:55Z — AI Studio Republish → `chitva-ai-00002-wrh`. Applied PR #1 code files (server.ts, synthesis.ts, log.ts) + PR #3 (favicon.svg, SVG icon link) via the AI Studio editor; every file was hash-verified against the PR branch before saving. The release also includes the founder's earlier manual `favicon.ico` edits in AI Studio. Spend cap step skipped (founder decision pending).
+- Incident during rollout (no prod impact): saving `server.ts` before `log.ts` existed crashed the AI Studio *dev* server (`ERR_MODULE_NOT_FOUND`). AI Studio auto-launched its agent; cancelling it restored a snapshot that dropped the two new files, which were then re-created. Lesson: create imported modules *before* saving their importers; never cancel AI Studio auto-fix without re-checking the file tree.
+- Rollback: `gcloud run services update-traffic chitva-ai --region asia-east1 --project <prod-project> --to-revisions chitva-ai-00001-frf=100` (needs AI Studio/managed-project permission — untested for end users).
 
 ## Backlog (evidence-ranked)
 
