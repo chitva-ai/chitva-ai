@@ -1,0 +1,283 @@
+{
+  "summary": {
+    "baseUrl": "https://app.chitvaai.com",
+    "at": "2026-12-02T12:13:43.406Z",
+    "cases": 8,
+    "successRate": "100%",
+    "invariantViolations": 0,
+    "tensionRecall": "100%",
+    "questionRecall": "100%",
+    "summaryCoverage": "100%",
+    "modelConfidenceRate": "67%",
+    "latencyP50Ms": 4639,
+    "latencyMaxMs": 5749,
+    "models": [
+      "gemini-4-hydrogen"
+    ]
+  },
+  "results": [
+    {
+      "id": "cold-start-idea",
+      "ok": true,
+      "status": 200,
+      "latencyMs": 4960,
+      "model": "gemini-4-hydrogen",
+      "deltas": [
+        {
+          "op": "ADD_NODE",
+          "tempId": "tmp_1",
+          "kind": "decision",
+          "title": "Single-user v1 scope (no collaboration)",
+          "summary": "First version should focus on solo thinking and mapping, deferring collaboration.",
+          "confidence": 0.85,
+          "sourceTurnIds": [
+            "eval_cold-start-idea"
+          ]
+        }
+      ],
+      "violations": [],
+      "tensionFound": false,
+      "questionFound": false
+    },
+    {
+      "id": "tension-db",
+      "ok": true,
+      "status": 200,
+      "latencyMs": 4822,
+      "model": "gemini-4-hydrogen",
+      "deltas": [
+        {
+          "op": "ADD_NODE",
+          "tempId": "tmp_1",
+          "kind": "insight",
+          "title": "Postgres alternative to avoid Firestore listener costs",
+          "summary": "Postgres is proposed as a safer, cheaper alternative because Firestore listener costs may spike with many live sessions.",
+          "anchorNodeId": "n_fs",
+          "confidence": 0.9,
+          "sourceTurnIds": [
+            "eval_tension-db"
+          ]
+        },
+        {
+          "op": "PROPOSE_EDGE",
+          "sourceRef": "tmp_1",
+          "targetRef": "n_fs",
+          "relation": "contradicts",
+          "label": "challenges cost",
+          "confidence": 0.92,
+          "sourceTurnIds": [
+            "eval_tension-db"
+          ]
+        },
+        {
+          "op": "FLAG_OPEN_QUESTION",
+          "title": "Firestore vs Postgres for live session cost?",
+          "summary": "Listener costs on Firestore could explode at scale, raising whether Postgres is a safer persistence choice.",
+          "relatedNodeId": "n_fs",
+          "confidence": 0.85,
+          "sourceTurnIds": [
+            "eval_tension-db"
+          ]
+        }
+      ],
+      "violations": [],
+      "tensionFound": true,
+      "questionFound": true
+    },
+    {
+      "id": "tension-ws",
+      "ok": true,
+      "status": 200,
+      "latencyMs": 5749,
+      "model": "gemini-4-hydrogen",
+      "deltas": [
+        {
+          "op": "ADD_NODE",
+          "tempId": "tmp_1",
+          "kind": "concept",
+          "title": "Use SSE instead of WebSockets",
+          "summary": "Server-Sent Events may be a simpler alternative to WebSockets on Cloud Run.",
+          "anchorNodeId": "n_ws",
+          "confidence": 0.85,
+          "sourceTurnIds": [
+            "eval_tension-ws"
+          ]
+        },
+        {
+          "op": "PROPOSE_EDGE",
+          "sourceRef": "tmp_1",
+          "targetRef": "n_ws",
+          "relation": "contradicts",
+          "label": "simpler alternative",
+          "confidence": 0.85,
+          "sourceTurnIds": [
+            "eval_tension-ws"
+          ]
+        },
+        {
+          "op": "FLAG_OPEN_QUESTION",
+          "title": "How to handle WebSocket drops on Cloud Run scale-to-zero?",
+          "summary": "Cloud Run instances scaling to zero risk dropping active WebSocket connections.",
+          "relatedNodeId": "n_cr",
+          "confidence": 0.9,
+          "sourceTurnIds": [
+            "eval_tension-ws"
+          ]
+        }
+      ],
+      "violations": [],
+      "tensionFound": true,
+      "questionFound": true
+    },
+    {
+      "id": "open-question",
+      "ok": true,
+      "status": 200,
+      "latencyMs": 3495,
+      "model": "gemini-4-hydrogen",
+      "deltas": [
+        {
+          "op": "FLAG_OPEN_QUESTION",
+          "tempId": "tmp_1",
+          "title": "Pricing model: per seat vs. per session?",
+          "summary": "The team has not yet decided whether to price the product per seat or per session.",
+          "confidence": 0.95,
+          "sourceTurnIds": [
+            "eval_open-question"
+          ]
+        }
+      ],
+      "violations": [],
+      "tensionFound": true,
+      "questionFound": true
+    },
+    {
+      "id": "supporting-evidence",
+      "ok": true,
+      "status": 200,
+      "latencyMs": 3789,
+      "model": "gemini-4-hydrogen",
+      "deltas": [
+        {
+          "op": "ADD_NODE",
+          "tempId": "tmp_1",
+          "kind": "evidence",
+          "title": "Cloud Run cold starts under 400ms",
+          "summary": "Load testing with the compiled server showed Cloud Run cold starts remain under 400ms, validating serverless.",
+          "anchorNodeId": "n_cr",
+          "confidence": 0.95,
+          "sourceTurnIds": [
+            "eval_supporting-evidence"
+          ]
+        },
+        {
+          "op": "PROPOSE_EDGE",
+          "sourceRef": "tmp_1",
+          "targetRef": "n_cr",
+          "relation": "supports",
+          "label": "validates serverless",
+          "confidence": 0.95,
+          "sourceTurnIds": [
+            "eval_supporting-evidence"
+          ]
+        }
+      ],
+      "violations": [],
+      "tensionFound": false,
+      "questionFound": false
+    },
+    {
+      "id": "dismissed",
+      "ok": true,
+      "status": 200,
+      "latencyMs": 4367,
+      "model": "gemini-4-hydrogen",
+      "deltas": [
+        {
+          "op": "FLAG_OPEN_QUESTION",
+          "tempId": "tmp_1",
+          "title": "Control over scaling on Cloud Run?",
+          "summary": "Speaker asks whether more granular scaling control is needed.",
+          "relatedNodeId": "n_cr",
+          "confidence": 0.85,
+          "sourceTurnIds": [
+            "eval_dismissed"
+          ]
+        }
+      ],
+      "violations": [],
+      "tensionFound": true,
+      "questionFound": true
+    },
+    {
+      "id": "human-protect",
+      "ok": true,
+      "status": 200,
+      "latencyMs": 4639,
+      "model": "gemini-4-hydrogen",
+      "deltas": [
+        {
+          "op": "ADD_NODE",
+          "tempId": "tmp_1",
+          "kind": "evidence",
+          "title": "Firestore mobile offline support",
+          "summary": "Firestore provides offline support on mobile, strengthening the persistence decision.",
+          "anchorNodeId": "n_fs",
+          "confidence": 0.95,
+          "sourceTurnIds": [
+            "eval_human-protect"
+          ]
+        },
+        {
+          "op": "PROPOSE_EDGE",
+          "sourceRef": "tmp_1",
+          "targetRef": "n_fs",
+          "relation": "supports",
+          "label": "strengthens",
+          "confidence": 0.95,
+          "sourceTurnIds": [
+            "eval_human-protect"
+          ]
+        }
+      ],
+      "violations": [],
+      "tensionFound": false,
+      "questionFound": false
+    },
+    {
+      "id": "action-item",
+      "ok": true,
+      "status": 200,
+      "latencyMs": 3891,
+      "model": "gemini-4-hydrogen",
+      "deltas": [
+        {
+          "op": "ADD_NODE",
+          "tempId": "tmp_1",
+          "kind": "action",
+          "title": "Write Firestore vs Postgres ADR (Priya, Friday)",
+          "summary": "Priya will write an Architecture Decision Record comparing Firestore and Postgres by Friday.",
+          "anchorNodeId": "n_fs",
+          "confidence": 0.95,
+          "sourceTurnIds": [
+            "eval_action-item"
+          ]
+        },
+        {
+          "op": "PROPOSE_EDGE",
+          "sourceRef": "tmp_1",
+          "targetRef": "n_fs",
+          "relation": "relates_to",
+          "label": "evaluates",
+          "confidence": 0.9,
+          "sourceTurnIds": [
+            "eval_action-item"
+          ]
+        }
+      ],
+      "violations": [],
+      "tensionFound": false,
+      "questionFound": false
+    }
+  ]
+}
