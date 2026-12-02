@@ -1,0 +1,230 @@
+{
+  "summary": {
+    "baseUrl": "https://app.chitvaai.com",
+    "at": "2026-12-02T02:27:02.835Z",
+    "cases": 8,
+    "successRate": "100%",
+    "invariantViolations": 0,
+    "tensionRecall": "50%",
+    "questionRecall": "100%",
+    "summaryCoverage": "0%",
+    "modelConfidenceRate": "0%",
+    "latencyP50Ms": 3968,
+    "latencyMaxMs": 4720,
+    "models": [
+      "gemini-4-hydrogen"
+    ]
+  },
+  "results": [
+    {
+      "id": "cold-start-idea",
+      "ok": true,
+      "status": 200,
+      "latencyMs": 4068,
+      "model": "gemini-4-hydrogen",
+      "deltas": [
+        {
+          "op": "ADD_NODE",
+          "tempId": "tmp_1",
+          "kind": "concept",
+          "title": "v1 Scope: Single-User Mapping Only (No Collaboration Yet) - Decision by Eval (v1",
+          "confidence": 0.85,
+          "sourceTurnIds": [
+            "eval_cold-start-idea"
+          ]
+        }
+      ],
+      "violations": [],
+      "tensionFound": false,
+      "questionFound": false
+    },
+    {
+      "id": "tension-db",
+      "ok": true,
+      "status": 200,
+      "latencyMs": 3601,
+      "model": "gemini-4-hydrogen",
+      "deltas": [
+        {
+          "op": "ADD_NODE",
+          "tempId": "tmp_1",
+          "kind": "concept",
+          "title": "Evaluate Postgres for lower listener costs",
+          "confidence": 0.85,
+          "sourceTurnIds": [
+            "eval_tension-db"
+          ]
+        }
+      ],
+      "violations": [],
+      "tensionFound": false,
+      "questionFound": false
+    },
+    {
+      "id": "tension-ws",
+      "ok": true,
+      "status": 200,
+      "latencyMs": 4590,
+      "model": "gemini-4-hydrogen",
+      "deltas": [
+        {
+          "op": "ADD_NODE",
+          "tempId": "tmp_1",
+          "kind": "concept",
+          "title": "Use SSE instead of WebSockets for realtime sync on Cloud Run, avoiding scale-to-",
+          "confidence": 0.85,
+          "sourceTurnIds": [
+            "eval_tension-ws"
+          ]
+        },
+        {
+          "op": "PROPOSE_EDGE",
+          "sourceRef": "tmp_1",
+          "targetRef": "n_ws",
+          "relation": "relates_to",
+          "confidence": 0.82,
+          "sourceTurnIds": [
+            "eval_tension-ws"
+          ]
+        },
+        {
+          "op": "FLAG_OPEN_QUESTION",
+          "title": "How to handle scale-to-zero connection drops?",
+          "confidence": 0.82,
+          "sourceTurnIds": [
+            "eval_tension-ws"
+          ]
+        }
+      ],
+      "violations": [],
+      "tensionFound": true,
+      "questionFound": true
+    },
+    {
+      "id": "open-question",
+      "ok": true,
+      "status": 200,
+      "latencyMs": 3429,
+      "model": "gemini-4-hydrogen",
+      "deltas": [
+        {
+          "op": "FLAG_OPEN_QUESTION",
+          "title": "Pricing model: per seat vs. per session",
+          "confidence": 0.82,
+          "sourceTurnIds": [
+            "eval_open-question"
+          ]
+        }
+      ],
+      "violations": [],
+      "tensionFound": true,
+      "questionFound": true
+    },
+    {
+      "id": "supporting-evidence",
+      "ok": true,
+      "status": 200,
+      "latencyMs": 4720,
+      "model": "gemini-4-hydrogen",
+      "deltas": [
+        {
+          "op": "ADD_NODE",
+          "tempId": "tmp_1",
+          "kind": "concept",
+          "title": "Cloud Run cold starts < 400ms in load test",
+          "confidence": 0.85,
+          "sourceTurnIds": [
+            "eval_supporting-evidence"
+          ]
+        }
+      ],
+      "violations": [],
+      "tensionFound": false,
+      "questionFound": false
+    },
+    {
+      "id": "dismissed",
+      "ok": true,
+      "status": 200,
+      "latencyMs": 3968,
+      "model": "gemini-4-hydrogen",
+      "deltas": [
+        {
+          "op": "FLAG_OPEN_QUESTION",
+          "title": "Does Cloud Run provide sufficient scaling control?",
+          "confidence": 0.82,
+          "sourceTurnIds": [
+            "eval_dismissed"
+          ]
+        }
+      ],
+      "violations": [],
+      "tensionFound": true,
+      "questionFound": true
+    },
+    {
+      "id": "human-protect",
+      "ok": true,
+      "status": 200,
+      "latencyMs": 3677,
+      "model": "gemini-4-hydrogen",
+      "deltas": [
+        {
+          "op": "ADD_NODE",
+          "tempId": "tmp_1",
+          "kind": "concept",
+          "title": "Offline mobile support via Firestore",
+          "confidence": 0.85,
+          "sourceTurnIds": [
+            "eval_human-protect"
+          ]
+        },
+        {
+          "op": "PROPOSE_EDGE",
+          "sourceRef": "tmp_1",
+          "targetRef": "n_fs",
+          "relation": "relates_to",
+          "confidence": 0.82,
+          "sourceTurnIds": [
+            "eval_human-protect"
+          ]
+        }
+      ],
+      "violations": [],
+      "tensionFound": false,
+      "questionFound": false
+    },
+    {
+      "id": "action-item",
+      "ok": true,
+      "status": 200,
+      "latencyMs": 3433,
+      "model": "gemini-4-hydrogen",
+      "deltas": [
+        {
+          "op": "ADD_NODE",
+          "tempId": "tmp_1",
+          "kind": "concept",
+          "title": "Priya: Write Firestore vs Postgres ADR by Friday",
+          "confidence": 0.85,
+          "sourceTurnIds": [
+            "eval_action-item"
+          ]
+        },
+        {
+          "op": "PROPOSE_EDGE",
+          "sourceRef": "tmp_1",
+          "targetRef": "n_fs",
+          "relation": "relates_to",
+          "confidence": 0.82,
+          "sourceTurnIds": [
+            "eval_action-item"
+          ]
+        }
+      ],
+      "violations": [],
+      "tensionFound": false,
+      "questionFound": false
+    }
+  ]
+}
