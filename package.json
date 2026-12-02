@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "test": "tsx --test packages/core/core.test.ts packages/ai/synthesis.test.ts",
     "clean": "rm -rf dist build",
-    "lint": "tsc --noEmit"
+    "lint": "tsc --noEmit",
+    "eval": "tsx evals/synthesis.eval.ts"
   },
   "dependencies": {
     "@google/genai": "^3.6.1",

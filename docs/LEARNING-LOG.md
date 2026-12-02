@@ -18,3 +18,11 @@ One entry per meaningful change. Each entry covers what was built, why, what was
 - **Honesty point:** the issue stopped reproducing without our change, so the root cause stays a labelled hypothesis, not a claim.
 - **Also found:** the prod project is AI Studio-*managed* (Google's org). End-user deploys are forbidden, so the editor chat was the *only* delivery path. A broken chat therefore blocked all shipping (ADR-0002).
 - **Interview framing:** "First I scoped the blast radius: was the product down, or only the tool? Then I used the timeline to find the first bad event. The 0-second failure told me it was validation, and persistence across models told me it was replayed state. When it stopped reproducing, I documented it as a hypothesis, added cheap prevention, and fixed the deeper problem: the single deploy path."
+
+## 2026-12-02 — Evals before prompt changes; defaults hide model failures
+
+- **Did:** a black-box eval (8 cases, 6 metrics) runnable against any URL. The baseline against prod showed 0% summaries, 0% model confidence, and all nodes `concept`.
+- **Insight:** server-side "graceful" defaults (`kind ?? 'concept'`) made schema non-compliance invisible. A schema with only `op` required gives the model permission to omit everything else.
+- **Change:** per-op `anyOf` variants with their own `required` lists (Gemini structured output supports `anyOf` + `propertyOrdering`), plus explicit classification rules. Every defaulted field is counted and logged, so quality regressions appear in Cloud Logging.
+- **Principle:** measure before optimizing; make silent fallbacks loud. This is the same reasoning as SLO burn alerts: a fallback that hides errors is itself an error budget being spent.
+- **Interview framing:** "Before touching the prompt, I wrote an eval and ran it against production. It showed our structured output was technically valid but semantically empty, because our own defaults were masking it. I fixed the schema at the source and added counters so the regression can't hide again."
