@@ -1,0 +1,242 @@
+{
+  "summary": {
+    "baseUrl": "https://app.chitvaai.com",
+    "at": "2026-12-02T03:04:08.762Z",
+    "cases": 8,
+    "successRate": "100%",
+    "invariantViolations": 0,
+    "tensionRecall": "100%",
+    "questionRecall": "100%",
+    "summaryCoverage": "0%",
+    "modelConfidenceRate": "0%",
+    "latencyP50Ms": 5016,
+    "latencyMaxMs": 22540,
+    "models": [
+      "gemini-4-hydrogen",
+      "gemini-3.1-flash-lite"
+    ]
+  },
+  "results": [
+    {
+      "id": "cold-start-idea",
+      "ok": true,
+      "status": 200,
+      "latencyMs": 4441,
+      "model": "gemini-4-hydrogen",
+      "deltas": [
+        {
+          "op": "ADD_NODE",
+          "tempId": "tmp_1",
+          "kind": "concept",
+          "title": "V1: Single-user thinking map (no collaboration) - Decision",
+          "confidence": 0.85,
+          "sourceTurnIds": [
+            "eval_cold-start-idea"
+          ]
+        }
+      ],
+      "violations": [],
+      "tensionFound": false,
+      "questionFound": false
+    },
+    {
+      "id": "tension-db",
+      "ok": true,
+      "status": 200,
+      "latencyMs": 3436,
+      "model": "gemini-4-hydrogen",
+      "deltas": [
+        {
+          "op": "ADD_NODE",
+          "tempId": "tmp_1",
+          "kind": "concept",
+          "title": "Evaluate Postgres for cost and safety at scale",
+          "confidence": 0.85,
+          "sourceTurnIds": [
+            "eval_tension-db"
+          ]
+        },
+        {
+          "op": "PROPOSE_EDGE",
+          "sourceRef": "tmp_1",
+          "targetRef": "n_fs",
+          "relation": "relates_to",
+          "confidence": 0.82,
+          "sourceTurnIds": [
+            "eval_tension-db"
+          ]
+        },
+        {
+          "op": "FLAG_OPEN_QUESTION",
+          "title": "Will Firestore listener costs explode with many live sessions?",
+          "relatedNodeId": "n_fs",
+          "confidence": 0.82,
+          "sourceTurnIds": [
+            "eval_tension-db"
+          ]
+        }
+      ],
+      "violations": [],
+      "tensionFound": true,
+      "questionFound": true
+    },
+    {
+      "id": "tension-ws",
+      "ok": true,
+      "status": 200,
+      "latencyMs": 7166,
+      "model": "gemini-4-hydrogen",
+      "deltas": [
+        {
+          "op": "ADD_NODE",
+          "tempId": "tmp_1",
+          "kind": "concept",
+          "title": "Use SSE instead of WebSockets for realtime sync",
+          "confidence": 0.85,
+          "sourceTurnIds": [
+            "eval_tension-ws"
+          ]
+        },
+        {
+          "op": "PROPOSE_EDGE",
+          "sourceRef": "tmp_1",
+          "targetRef": "n_ws",
+          "relation": "contradicts",
+          "label": "simpler alternative",
+          "confidence": 0.82,
+          "sourceTurnIds": [
+            "eval_tension-ws"
+          ]
+        },
+        {
+          "op": "FLAG_OPEN_QUESTION",
+          "title": "How to handle scale-to-zero connection drops on Cloud Run?",
+          "relatedNodeId": "n_cr",
+          "confidence": 0.82,
+          "sourceTurnIds": [
+            "eval_tension-ws"
+          ]
+        }
+      ],
+      "violations": [],
+      "tensionFound": true,
+      "questionFound": true
+    },
+    {
+      "id": "open-question",
+      "ok": true,
+      "status": 200,
+      "latencyMs": 5527,
+      "model": "gemini-4-hydrogen",
+      "deltas": [
+        {
+          "op": "FLAG_OPEN_QUESTION",
+          "title": "Pricing model: per seat vs. per session?",
+          "confidence": 0.82,
+          "sourceTurnIds": [
+            "eval_open-question"
+          ]
+        }
+      ],
+      "violations": [],
+      "tensionFound": true,
+      "questionFound": true
+    },
+    {
+      "id": "supporting-evidence",
+      "ok": true,
+      "status": 200,
+      "latencyMs": 3480,
+      "model": "gemini-4-hydrogen",
+      "deltas": [
+        {
+          "op": "ADD_NODE",
+          "tempId": "tmp_1",
+          "kind": "concept",
+          "title": "Cloud Run cold starts < 400ms (compiled server) in load test; serverless is viab",
+          "confidence": 0.85,
+          "sourceTurnIds": [
+            "eval_supporting-evidence"
+          ]
+        }
+      ],
+      "violations": [],
+      "tensionFound": false,
+      "questionFound": false
+    },
+    {
+      "id": "dismissed",
+      "ok": true,
+      "status": 200,
+      "latencyMs": 3159,
+      "model": "gemini-4-hydrogen",
+      "deltas": [
+        {
+          "op": "FLAG_OPEN_QUESTION",
+          "title": "Evaluate scaling control limits on Cloud Run vs. alternatives hosting options needed? Wait",
+          "confidence": 0.82,
+          "sourceTurnIds": [
+            "eval_dismissed"
+          ]
+        }
+      ],
+      "violations": [],
+      "tensionFound": true,
+      "questionFound": true
+    },
+    {
+      "id": "human-protect",
+      "ok": true,
+      "status": 200,
+      "latencyMs": 22540,
+      "model": "gemini-3.1-flash-lite",
+      "deltas": [
+        {
+          "op": "ADD_NODE",
+          "tempId": "tmp_offline",
+          "kind": "concept",
+          "title": "Offline-first mobile support via Firestore SDKs capability provider layer logic ",
+          "confidence": 0.85,
+          "sourceTurnIds": [
+            "eval_human-protect"
+          ]
+        },
+        {
+          "op": "PROPOSE_EDGE",
+          "sourceRef": "tmp_offline",
+          "targetRef": "n_fs",
+          "relation": "relates_to",
+          "confidence": 0.82,
+          "sourceTurnIds": [
+            "eval_human-protect"
+          ]
+        }
+      ],
+      "violations": [],
+      "tensionFound": false,
+      "questionFound": false
+    },
+    {
+      "id": "action-item",
+      "ok": true,
+      "status": 200,
+      "latencyMs": 5016,
+      "model": "gemini-4-hydrogen",
+      "deltas": [
+        {
+          "op": "ADD_NODE",
+          "tempId": "tmp_1",
+          "kind": "concept",
+          "title": "Priya: Write Firestore vs Postgres ADR by Friday (Action: Priya, Due: Friday) - ",
+          "confidence": 0.85,
+          "sourceTurnIds": [
+            "eval_action-item"
+          ]
+        }
+      ],
+      "violations": [],
+      "tensionFound": false,
+      "questionFound": false
+    }
+  ]
+}
