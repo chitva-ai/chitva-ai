@@ -1,6 +1,6 @@
 # Contributing to Chitváài
 
-Thanks for helping. This project is early and experimental, so small, well-scoped contributions are the most useful. Please read the [Code of Conduct](CODE_OF_CONDUCT.md) first.
+Thanks for helping. This project is early and experimental, so small, well-scoped contributions are the most useful. Please read the [Code of Conduct](CODE_OF_CONDUCT.md) first. New here? [Build with us](docs/community/BUILD-WITH-US.md) explains why the project exists and where help matters most; the [design system](docs/design/DESIGN.md) and [`packages/ui`](packages/ui/README.md) cover UI rules.
 
 ## Setup
 
