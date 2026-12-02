@@ -15,7 +15,7 @@ One entry per meaningful change. Each entry covers what was built, why, what was
 
 - **Did:** rebuilt the failure timeline from the chat history before touching anything. Separated "product AI path" (healthy, proven with prod curl probes) from "editor chat" (broken). Then reproduced with the smallest possible prompt in a continued chat and in a new chat.
 - **Learned:** an error at *0 s* means request validation, not model behaviour. Errors that persist across model switches point at replayed *state* (history or attachments), not the prompt. Fixed-cost context is large: a trivial prompt took 67 s with long history vs 10 s in a new chat.
-- **Honesty point:** the issue stopped reproducing without our change, so the root cause stays a labelled hypothesis, not a claim.
+- **Honesty point:** the issue stopped reproducing without our change, so it stayed a labelled hypothesis until a controlled test (same file, new chat, with vs. without attachment) reproduced it. Confirmed 2026-12-02.
 - **Also found:** the prod project is AI Studio-*managed* (Google's org). End-user deploys are forbidden, so the editor chat was the *only* delivery path. A broken chat therefore blocked all shipping (ADR-0002).
 - **Interview framing:** "First I scoped the blast radius: was the product down, or only the tool? Then I used the timeline to find the first bad event. The 0-second failure told me it was validation, and persistence across models told me it was replayed state. When it stopped reproducing, I documented it as a hypothesis, added cheap prevention, and fixed the deeper problem: the single deploy path."
 
