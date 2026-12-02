@@ -4,7 +4,7 @@
 **Size:** S  **Good first issue:** yes
 
 ## Context
-The project naming rules (brand and naming spec, currently only available as stale copies in `public/assets/aistudio/NAMING_*.md`) require environment variables to be `SCREAMING_SNAKE_CASE` with a `CHITVA_AI_` prefix, for example `CHITVA_AI_GEMINI_API_KEY`. The server still reads `GEMINI_API_KEY` (`packages/ai/synthesis.ts`). Cloud Run is already wired through a secret called `CHITVA_AI_GEMINI_API_KEY` mapped onto `GEMINI_API_KEY` in `.github/workflows/deploy.yml`.
+The project naming rules require environment variables to be `SCREAMING_SNAKE_CASE` with a `CHITVA_AI_` prefix, for example `CHITVA_AI_GEMINI_API_KEY`. The server still reads `GEMINI_API_KEY` (`packages/ai/synthesis.ts`). Cloud Run is already wired through a secret called `CHITVA_AI_GEMINI_API_KEY` mapped onto `GEMINI_API_KEY` in `.github/workflows/deploy.yml`.
 
 ## Problem
 The runtime variable name violates the naming rules, and docs refer to the old name in several places. A hard rename would break existing deployments, including the AI Studio deploy path where the name `GEMINI_API_KEY` is injected by the platform.

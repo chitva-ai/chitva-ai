@@ -54,7 +54,7 @@ Other scripts: `npm run eval` runs the synthesis quality eval against a running 
 | `infra/`, `.github/workflows/` | Cloud Run bootstrap script, CI (lint, test, build) and a manual deploy workflow. |
 | `docs/` | Status, decision records (`docs/decisions/`), runbooks, learning log. |
 
-Not yet a monorepo: `packages/*` are plain directories, not separately published packages. `public/assets/aistudio/*` are stale copies of earlier brand/design documents and may disagree with current code.
+Not yet a monorepo: `packages/*` are plain directories, not separately published packages.
 
 ## Contributing
 

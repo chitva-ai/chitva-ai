@@ -4,7 +4,7 @@
 **Size:** S  **Good first issue:** yes
 
 ## Context
-New contributors have a short architecture table in `README.md` and a layout list in `CLAUDE.md`, but no diagram. The only longer architecture text is a stale AI Studio copy (`public/assets/aistudio/ARCHITECTURE_*.md`) that describes a planned monorepo (`apps/map`, `apps/web`) that does not exist yet.
+New contributors have a short architecture table in `README.md` and a layout list in `CLAUDE.md`, but no diagram. There is no current architecture document; an earlier draft described a planned monorepo (`apps/map`, `apps/web`) that does not exist yet.
 
 ## Problem
 It takes too long to see how a dialogue turn becomes nodes on the canvas.
