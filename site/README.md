@@ -1,0 +1,33 @@
+# chitvaai.com website
+
+The Chitváài (Chitva AI) website: a static [Astro](https://astro.build) site that ships no client JavaScript except a ~1.4 KB inline theme script.
+
+It has its own `package.json`. Install and run everything from **inside `site/`**, never from the repo root.
+
+## Commands
+
+Requires Node ≥ 22.
+
+| Command | What it does |
+| :--- | :--- |
+| `npm install` | Install the site's dependencies (into `site/node_modules`) |
+| `npm run dev` | Dev server at `http://localhost:4321` |
+| `npm run build` | Static build to `site/dist/` |
+| `npm run preview` | Serve the built `dist/` locally |
+| `npm run check` | Type and template diagnostics (`astro check`) |
+
+## How it fits together
+
+- **Design system:** `src/layouts/BaseLayout.astro` imports `../packages/ui/tokens.css` and `../packages/ui/components.css`. These are shared with the app (spec: `docs/design/DESIGN.md`). Site CSS uses tokens only. No raw colour values belong in `site/src`:
+  ```sh
+  grep -rnE '#[0-9a-fA-F]{3,8}\b|rgb\(|hsl\(|oklch\(' src   # should print nothing
+  ```
+- **Theme:** tokens follow the OS (`prefers-color-scheme`) with no JS. The header toggle sets `data-theme="light"|"dark"` on `<html>` and stores the override in `localStorage` (`chitvaai-theme`). Choosing the scheme your OS already uses clears the override. A tiny blocking script in `<head>` applies a stored override before first paint.
+- **Fonts:** Plus Jakarta Sans (display) and Inter (body) are self-hosted from `@fontsource-variable/*` (latin subset) and preloaded. JetBrains Mono is declared but only downloads if something on a page renders in it.
+- **Emblem / favicon:** `src/components/Emblem.astro` redraws the repo's `public/favicon.svg` with tokens so it follows the page theme. The favicon itself is imported from `../public/favicon.svg` and emitted as a hashed asset.
+- **Honesty rule:** every capability carries a `<Status kind="live|progress|exploring" />` label. Only mark something **Live** if you can use it at https://app.chitvaai.com today.
+- **SEO:** canonical, Open Graph and Twitter tags in `BaseLayout.astro`; `public/robots.txt` and `public/sitemap.xml` (update the sitemap if you add pages); `src/pages/404.astro` becomes `404.html`.
+
+## Hosting
+
+`/firebase.json` (repo root) serves `site/dist` on Firebase Hosting. Hashed files in `/_astro/` are cached for a year as `immutable`; HTML is `no-cache`. Deploys are not automated yet. Do not deploy without founder approval.

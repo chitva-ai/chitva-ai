@@ -1,0 +1,14 @@
+---
+/** Honesty label shown on every capability. */
+export type StatusKind = 'live' | 'progress' | 'exploring';
+interface Props {
+  kind: StatusKind;
+}
+const LABELS: Record<StatusKind, string> = {
+  live: 'Live',
+  progress: 'In progress',
+  exploring: 'Exploring',
+};
+const { kind } = Astro.props;
+---
+<span class="status" data-status={kind}><span class="visually-hidden">Status: </span>{LABELS[kind]}</span>

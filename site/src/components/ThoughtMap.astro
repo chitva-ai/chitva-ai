@@ -1,0 +1,265 @@
+---
+/**
+ * Signature motif: a calm "thought map". Solid ink nodes and connectors are
+ * human-owned; dashed terracotta ones are AI drafts (DESIGN.md §5). Pure SVG,
+ * no JS. AI drafts fade in once on load (< 2s total) only when the user has
+ * no reduced-motion preference; the final state is the static default.
+ */
+type Kind = 'concept' | 'decision' | 'question' | 'insight';
+interface MapNode {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  kind: Kind;
+  title: string;
+  ai?: boolean;
+  delay?: number;
+}
+
+const nodes: MapNode[] = [
+  { x: 16, y: 20, w: 200, h: 64, kind: 'concept', title: 'Live dialogue → map' },
+  { x: 264, y: 52, w: 200, h: 64, kind: 'decision', title: 'Small teams first' },
+  { x: 16, y: 172, w: 200, h: 64, kind: 'question', title: 'What stays private?' },
+  { x: 248, y: 184, w: 216, h: 104, kind: 'insight', title: 'Both hinge on trust', ai: true, delay: 700 },
+  { x: 56, y: 312, w: 208, h: 64, kind: 'concept', title: 'Store maps locally', ai: true, delay: 1100 },
+];
+
+const edges: { d: string; ai?: boolean; delay?: number }[] = [
+  { d: 'M216 52 C240 52, 240 84, 264 84' },
+  { d: 'M116 84 C116 128, 116 128, 116 172' },
+  { d: 'M364 116 C364 150, 356 150, 356 184', ai: true, delay: 500 },
+  { d: 'M216 204 C232 204, 232 236, 248 236', ai: true, delay: 500 },
+  { d: 'M116 236 C116 274, 160 274, 160 312', ai: true, delay: 900 },
+];
+
+const label = (n: MapNode) => (n.ai ? `${n.kind} · AI draft` : n.kind);
+---
+<figure class="map">
+  <div class="map-canvas">
+    <svg viewBox="0 0 480 400" role="img" aria-labelledby="map-title map-desc">
+      <title id="map-title">An example Chitváài Map</title>
+      <desc id="map-desc">
+        Three nodes written by people (a concept, "Live dialogue to map"; a decision, "Small teams first";
+        and a question, "What stays private?") are joined by solid connectors. Two AI drafts are linked
+        with dashed connectors: an insight, "Both hinge on trust", with Accept and Dismiss controls, and
+        a concept, "Store maps locally". The drafts stay provisional until a person accepts them.
+      </desc>
+
+      {edges.map((e) => (
+        <path
+          class:list={['edge', { 'edge-ai': e.ai, 'ai-enter': e.ai }]}
+          d={e.d}
+          style={e.delay ? `--d:${e.delay}ms` : undefined}
+        />
+      ))}
+
+      {nodes.map((n) => (
+        <g class:list={['node', `kind-${n.kind}`, { 'node-ai': n.ai, 'ai-enter': n.ai }]} style={n.delay ? `--d:${n.delay}ms` : undefined}>
+          {n.kind === 'insight' && (
+            <rect class="node-live" x={n.x - 5} y={n.y - 5} width={n.w + 10} height={n.h + 10} rx="16" />
+          )}
+          <rect class="node-box" x={n.x} y={n.y} width={n.w} height={n.h} rx="12" />
+          <circle class="node-dot" cx={n.x + 19} cy={n.y + 21} r="3.5" />
+          <text class="node-eyebrow" x={n.x + 29} y={n.y + 25}>{label(n)}</text>
+          <text class="node-title" x={n.x + 16} y={n.y + 48}>{n.title}</text>
+          {n.kind === 'insight' && (
+            <g class="chips">
+              <rect class="chip chip-accept" x={n.x + 16} y={n.y + 64} width="64" height="24" rx="6" />
+              <text class="chip-text chip-text-accept" x={n.x + 48} y={n.y + 80}>Accept</text>
+              <rect class="chip chip-dismiss" x={n.x + 88} y={n.y + 64} width="72" height="24" rx="6" />
+              <text class="chip-text" x={n.x + 124} y={n.y + 80}>Dismiss</text>
+            </g>
+          )}
+        </g>
+      ))}
+    </svg>
+  </div>
+  <figcaption class="legend">
+    <span class="legend-item">
+      <svg viewBox="0 0 28 12" width="28" height="12" aria-hidden="true" focusable="false"><path class="legend-human" d="M2 6 H26" /></svg>
+      Written or accepted by a person
+    </span>
+    <span class="legend-item">
+      <svg viewBox="0 0 28 12" width="28" height="12" aria-hidden="true" focusable="false"><path class="legend-ai" d="M2 6 H26" /></svg>
+      Proposed by AI, a draft until someone accepts it
+    </span>
+  </figcaption>
+</figure>
+
+<style>
+  .map {
+    margin: 0;
+    display: grid;
+    gap: 0.75rem;
+  }
+
+  .map-canvas {
+    padding: clamp(var(--space-2), 2vw, var(--space-6));
+    border-radius: var(--radius-panel);
+    background-color: var(--bg-canvas);
+    background-image: radial-gradient(
+      circle at center,
+      var(--canvas-dot) 1px,
+      transparent 1.5px
+    );
+    background-size: 24px 24px;
+    box-shadow: var(--shadow-floating);
+  }
+
+  svg {
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+
+  .edge {
+    fill: none;
+    stroke: var(--ink-muted);
+    stroke-width: 1.5;
+    stroke-linecap: round;
+  }
+
+  .edge-ai {
+    stroke: var(--accent-primary);
+    stroke-dasharray: 4 4;
+  }
+
+  .node-box {
+    fill: var(--bg-surface);
+    stroke: var(--ink-primary);
+    stroke-width: 1.5;
+  }
+
+  .node-ai .node-box {
+    stroke: var(--accent-primary);
+    stroke-width: 1.25;
+    stroke-dasharray: 5 4;
+  }
+
+  .node-live {
+    fill: none;
+    stroke: var(--accent-primary);
+    stroke-opacity: 0.2;
+    stroke-width: 4;
+  }
+
+  .node-dot {
+    fill: var(--ink-secondary);
+  }
+  .kind-decision .node-dot {
+    fill: var(--semantic-success);
+  }
+  .kind-question .node-dot {
+    fill: var(--semantic-warning);
+  }
+  .kind-insight .node-dot,
+  .node-ai .node-dot {
+    fill: var(--accent-primary);
+  }
+
+  .node-eyebrow {
+    font-family: var(--font-body);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    fill: var(--ink-secondary);
+  }
+
+  .node-title {
+    font-family: var(--font-display);
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    fill: var(--ink-primary);
+  }
+
+  .chip {
+    fill: var(--bg-surface);
+    stroke-width: 1;
+  }
+  .chip-accept {
+    stroke: var(--ink-primary);
+  }
+  .chip-dismiss {
+    stroke: var(--border-hairline);
+    fill: var(--bg-subtle);
+  }
+  .chip-text {
+    font-family: var(--font-body);
+    font-size: 12px;
+    font-weight: 600;
+    text-anchor: middle;
+    fill: var(--ink-secondary);
+  }
+  .chip-text-accept {
+    fill: var(--ink-primary);
+  }
+
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.5rem;
+    font-size: 0.875rem;
+    line-height: 1.4;
+    color: var(--ink-secondary);
+  }
+
+  .legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .legend svg {
+    width: 28px;
+    flex: none;
+  }
+
+  .legend-human,
+  .legend-ai {
+    fill: none;
+    stroke-width: 2;
+    stroke-linecap: round;
+  }
+  .legend-human {
+    stroke: var(--ink-primary);
+  }
+  .legend-ai {
+    stroke: var(--accent-primary);
+    stroke-dasharray: 4 4;
+  }
+
+  /* One-time entrance for AI drafts; static for reduced motion. */
+  @media (prefers-reduced-motion: no-preference) {
+    .ai-enter {
+      animation: draft-in var(--duration-spatial) var(--ease-spatial) both;
+      animation-delay: var(--d, 0ms);
+    }
+  }
+
+  @keyframes draft-in {
+    from {
+      opacity: 0;
+      translate: 0 6px;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .node-box,
+    .chip,
+    .edge {
+      stroke: CanvasText;
+    }
+    .node-box,
+    .chip {
+      fill: Canvas;
+    }
+    .node-title,
+    .node-eyebrow,
+    .chip-text {
+      fill: CanvasText;
+    }
+  }
+</style>

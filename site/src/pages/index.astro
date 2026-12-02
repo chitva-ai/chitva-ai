@@ -1,0 +1,594 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import ThoughtMap from '../components/ThoughtMap.astro';
+import Status, { type StatusKind } from '../components/Status.astro';
+
+const APP_URL = 'https://app.chitvaai.com';
+const REPO_URL = 'https://github.com/chitva-ai/chitva-ai';
+const LINKEDIN_URL = 'https://www.linkedin.com/company/chitvaai';
+
+/* Every capability carries a status. Live = verified in the app source
+   (src/, packages/) and usable at app.chitvaai.com today. */
+const capabilities: { title: string; status: StatusKind; body: string }[] = [
+  {
+    title: 'Live dialogue becomes a spatial map',
+    status: 'live',
+    body: 'Speak (where your browser supports speech recognition) or type each turn. Chitvá AI, using Google’s Gemini models, proposes concepts, decisions, questions and the links between them, and places them on a 2D canvas as the conversation unfolds.',
+  },
+  {
+    title: 'AI drafts are visibly different from your work',
+    status: 'live',
+    body: 'Anything the AI proposes arrives as a dashed draft. What you write, edit or pin is solid and yours: the AI can suggest around it, but never overwrites, moves or deletes it.',
+  },
+  {
+    title: 'Accept or dismiss, one draft at a time',
+    status: 'live',
+    body: 'Accepting a draft, or dragging it into place, makes it yours and pins it. Dismissed suggestions stay dismissed and are not proposed again.',
+  },
+  {
+    title: 'Insights across the map',
+    status: 'live',
+    body: 'Ask for cross-connections and tensions you might have missed. They arrive as drafts too, so you decide what is true.',
+  },
+  {
+    title: 'Keyboard first',
+    status: 'live',
+    body: 'Press ⌘K (Ctrl K) to search nodes and run commands. Undo and redo, quick node creation and tidy layout are all a keystroke or click away.',
+  },
+  {
+    title: 'Export in open formats',
+    status: 'live',
+    body: 'Take your map with you as Markdown or JSON, ready for notes, documents or your own tools.',
+  },
+  {
+    title: 'Local-first by default',
+    status: 'live',
+    body: 'Your map is held in a CRDT (Yjs) and saved in your browser, so the canvas never waits on the network. Text you submit for mapping is sent to our server and Gemini to be synthesised.',
+  },
+  {
+    title: 'Measured AI quality',
+    status: 'progress',
+    body: 'An evaluation suite in the repository checks every synthesis change against fixed conversations, so improvements are shown with evidence rather than asserted.',
+  },
+  {
+    title: 'Shared, multiplayer sessions',
+    status: 'exploring',
+    body: 'Mapping one conversation together, in real time, with shared memory of decisions. The CRDT foundation is in place; the collaborative experience is not built yet.',
+  },
+];
+
+const principles = [
+  {
+    title: 'AI-first, human-led',
+    body: 'AI does the groundwork: proposing structure in the product, and researching, drafting and testing as we build it. People set direction, make the consequential calls and stay accountable for them.',
+  },
+  {
+    title: 'Human authorship is protected',
+    body: 'What you write or pin belongs to you. In Chitváài Map this is a rule in the code, covered by automated tests, not a setting you have to find.',
+  },
+  {
+    title: 'Open by design',
+    body: 'The code, the decisions behind it and the way we work are public. Anyone can read how Chitváài is built, question it and improve it.',
+  },
+  {
+    title: 'Evidence over claims',
+    body: 'Every capability on this site is labelled with its real status. We publish evaluation results and don’t use invented metrics, testimonials or partners.',
+  },
+];
+
+const direction: { name: string; status: StatusKind; stage: string; body: string }[] = [
+  {
+    name: 'Chitváài Map',
+    status: 'live',
+    stage: 'Early prototype',
+    body: 'Live conversation, mapped into a calm spatial canvas as it happens, with people in control of what stays.',
+  },
+  {
+    name: 'Chitváài Graph',
+    status: 'exploring',
+    stage: 'Direction',
+    body: 'Connecting ideas across many conversations: personal and team knowledge that builds up over time instead of being lost between meetings.',
+  },
+  {
+    name: 'Chitváài Studio',
+    status: 'exploring',
+    stage: 'Direction',
+    body: 'A deeper workspace for systems thinking: modelling how parts of a complex problem affect each other before you commit to a path.',
+  },
+];
+
+const openAreas = [
+  'AI-native engineering: evaluation harnesses and agent workflows',
+  'Integrations through MCP and open APIs',
+  'Product experience, interaction design and accessibility',
+  'Architecture, testing and developer experience',
+  'Documentation and technical writing',
+];
+---
+<BaseLayout
+  title="Chitváài (Chitva AI) · Amplify human intelligence to elevate life experiences"
+  description="Chitváài builds calm, open-source AI tools that keep people at the centre of their own thinking. Chitváài Map turns live conversation into a living visual map: AI proposes, people decide."
+  path="/"
+>
+  <!-- ───────────── Home / hero ───────────── -->
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="container hero-inner">
+      <div class="hero-copy">
+        <p class="eyebrow">Conscious intelligence</p>
+        <h1 id="hero-title" class="hero-title">Amplify human intelligence to elevate life experiences.</h1>
+        <p class="hero-lede">
+          Chitváài (Chitva AI) builds calm, spatial tools that keep people at the centre of their own
+          thinking. Our first, <strong>Chitváài Map</strong>, turns a live conversation into a living visual
+          map. The AI proposes structure; you decide what is true.
+        </p>
+        <div class="hero-actions">
+          <a class="cv-button cv-button--primary site-cta" href={APP_URL}>
+            Try Chitváài Map
+            <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M5 11 11 5M6 5h5v5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
+          </a>
+          <a class="cv-button cv-button--secondary site-cta" href="#build">Build with us</a>
+        </div>
+        <p class="hero-note">
+          <Status kind="live" /> <span>An early, open-source prototype. Free to try in your browser.</span>
+        </p>
+      </div>
+      <div class="hero-visual">
+        <ThoughtMap />
+      </div>
+    </div>
+  </section>
+
+  <!-- ───────────── What we're building ───────────── -->
+  <section id="map" class="section" aria-labelledby="map-heading">
+    <div class="container">
+      <header class="section-head">
+        <p class="eyebrow">What we’re building</p>
+        <h2 id="map-heading" class="section-title">Chitváài Map: stay in the conversation, see its shape</h2>
+        <p class="lede">
+          Talk as you normally would. Chitvá AI maps the emerging structure of your ideas, decisions and open
+          questions, and you shape it with a click or a keystroke.
+        </p>
+      </header>
+
+      <div class="status-key cv-surface cv-surface--node" role="note" aria-label="How to read status labels">
+        <p><Status kind="live" /> You can use it today at <a href={APP_URL}>app.chitvaai.com</a>.</p>
+        <p><Status kind="progress" /> Being built now, in the open.</p>
+        <p><Status kind="exploring" /> A direction we are investigating, not a commitment.</p>
+      </div>
+
+      <ul class="grid capability-list" role="list">
+        {capabilities.map((c) => (
+          <li class="card cv-surface cv-surface--node">
+            <div class="card-top">
+              <h3>{c.title}</h3>
+              <Status kind={c.status} />
+            </div>
+            <p>{c.body}</p>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+  <!-- ───────────── Our approach ───────────── -->
+  <section id="approach" class="section" aria-labelledby="approach-heading">
+    <div class="container">
+      <header class="section-head">
+        <p class="eyebrow">Our approach</p>
+        <h2 id="approach-heading" class="section-title">Amplification, not automation</h2>
+        <p class="lede">
+          AI should sharpen human reasoning, not shortcut it. These principles shape the product and the way
+          we build it.
+        </p>
+      </header>
+
+      <ol class="grid principle-list" role="list">
+        {principles.map((p, i) => (
+          <li class="principle">
+            <span class="principle-index" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
+            <h3>{p.title}</h3>
+            <p>{p.body}</p>
+          </li>
+        ))}
+      </ol>
+
+      <aside class="name-note cv-surface" aria-labelledby="name-heading">
+        <h3 id="name-heading">Why “Chitváài”?</h3>
+        <p>
+          Our name unites three worlds: <strong>Chitva</strong> (<span lang="sa">चित्वा</span>), Sanskrit for
+          gathering and expanding awareness, with <em>-ai</em> meaning “for”; <strong>ài</strong>
+          (<span lang="zh-Hans">爱</span>), Mandarin for love and care; and <strong>AI</strong>, artificial
+          intelligence built to serve people. The twin accents, <strong>áà</strong>, rise and ground together:
+          elevated intelligence in balance with human care.
+        </p>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ───────────── Our direction ───────────── -->
+  <section id="direction" class="section" aria-labelledby="direction-heading">
+    <div class="container">
+      <header class="section-head">
+        <p class="eyebrow">Our direction</p>
+        <h2 id="direction-heading" class="section-title">From one conversation to connected understanding</h2>
+        <p class="lede">
+          Map is where we start. Graph and Studio are aspirations: they describe where we want to go, not
+          products you can use today, and they come with no dates.
+        </p>
+      </header>
+
+      <ol class="direction-list" role="list">
+        {direction.map((d) => (
+          <li class:list={['direction-step cv-surface cv-surface--node', { 'is-live': d.status === 'live' }]}>
+            <div class="card-top">
+              <h3>{d.name}</h3>
+              <Status kind={d.status} />
+            </div>
+            <p class="direction-stage">{d.stage}</p>
+            <p>{d.body}</p>
+          </li>
+        ))}
+      </ol>
+    </div>
+  </section>
+
+  <!-- ───────────── Build with us ───────────── -->
+  <section id="build" class="section" aria-labelledby="build-heading">
+    <div class="container">
+      <header class="section-head">
+        <p class="eyebrow">Build with us</p>
+        <h2 id="build-heading" class="section-title">Open source, and open to you</h2>
+        <p class="lede">
+          Chitváài is developed in public on GitHub under the Apache License 2.0. It is also an open
+          collaboration experiment: AI agents do much of the groundwork, and people bring the judgement,
+          craft and care that make it worth using.
+        </p>
+      </header>
+
+      <div class="build-grid">
+        <div class="build-col">
+          <h3>How to contribute</h3>
+          <ol class="steps">
+            <li>
+              <strong>Use it.</strong> Try <a href={APP_URL}>Chitváài Map</a> on a real conversation and
+              <a href={`${REPO_URL}/issues`}>open an issue</a> about what helped or got in your way.
+            </li>
+            <li>
+              <strong>Pick something scoped.</strong> Read the repository’s contribution notes and choose an
+              open issue. <Status kind="progress" />
+            </li>
+            <li>
+              <strong>Propose a change.</strong> Open a pull request. Every change is reviewed by a person
+              before it is merged, whether a person or an AI agent drafted it.
+            </li>
+          </ol>
+
+          <h3>Where help is welcome</h3>
+          <ul class="areas">
+            {openAreas.map((a) => <li>{a}</li>)}
+          </ul>
+        </div>
+
+        <div class="build-col">
+          <div class="offer cv-surface cv-surface--node">
+            <h3>What you get</h3>
+            <ul class="offer-list">
+              <li><strong>Learning.</strong> Real AI-native product engineering, in the open, alongside people who care about craft.</li>
+              <li><strong>Recognition.</strong> Contributions are attributed publicly to the people who made them.</li>
+              <li><strong>Reputation.</strong> A visible, verifiable track record of work you can point to.</li>
+            </ul>
+            <p class="offer-terms">
+              To be clear: contributing does not create equity, revenue share or payment. Anything beyond
+              learning, recognition and reputation would need an explicit, written agreement.
+            </p>
+          </div>
+
+          <div class="channels">
+            <a class="cv-button cv-button--primary site-cta" href={REPO_URL}>
+              <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z" /></svg>
+              View on GitHub
+            </a>
+            <a class="cv-button cv-button--secondary site-cta" href={LINKEDIN_URL}>Follow on LinkedIn</a>
+            <!-- TODO founder: Slack invite URL -->
+            <p class="channel-note">Community Slack: invite link coming soon.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  /* ── Hero ── */
+  .hero {
+    padding-block: var(--space-12) var(--space-16);
+  }
+
+  @media (min-width: 48rem) {
+    .hero {
+      padding-block: var(--space-16) calc(var(--space-16) + var(--space-8));
+    }
+  }
+
+  .hero-inner {
+    display: grid;
+    gap: var(--space-12);
+    align-items: center;
+  }
+
+  @media (min-width: 60rem) {
+    .hero-inner {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: var(--space-16);
+    }
+  }
+
+  .hero-copy {
+    display: grid;
+    gap: var(--space-6);
+    justify-items: start;
+  }
+
+  .hero-title {
+    font-size: clamp(2.125rem, 1.4rem + 3vw, 3.25rem);
+    line-height: 1.1;
+    letter-spacing: var(--tracking-display);
+    max-width: 18ch;
+  }
+
+  .hero-lede {
+    font-size: 1.1875rem;
+    color: var(--ink-secondary);
+    max-width: 36rem;
+  }
+
+  .hero-lede strong {
+    color: var(--ink-primary);
+    font-weight: 600;
+  }
+
+  .hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+  }
+
+  .hero-note {
+    color: var(--ink-secondary);
+    font-size: 0.9375rem;
+  }
+
+  .hero-note :global(.status) {
+    margin-inline-end: var(--space-2);
+  }
+
+  .hero-visual {
+    min-width: 0;
+  }
+
+  /* ── Status key ── */
+  .status-key {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3) var(--space-8);
+    padding: var(--space-4) var(--space-6);
+    margin-bottom: var(--space-8);
+    color: var(--ink-secondary);
+    font-size: 0.9375rem;
+  }
+
+  .status-key p {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .capability-list,
+  .principle-list,
+  .direction-list {
+    list-style: none;
+  }
+
+  /* ── Principles ── */
+  .principle-list {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  }
+
+  .principle {
+    display: grid;
+    align-content: start;
+    gap: var(--space-3);
+    padding-top: var(--space-4);
+    border-top: 2px solid var(--ink-primary);
+  }
+
+  .principle h3 {
+    font-size: 1.25rem;
+    letter-spacing: var(--tracking-title);
+  }
+
+  .principle p {
+    color: var(--ink-secondary);
+  }
+
+  .principle-index {
+    font-family: var(--font-display);
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--ink-secondary);
+  }
+
+  .name-note {
+    display: grid;
+    gap: var(--space-3);
+    max-width: 48rem;
+    margin-top: var(--space-12);
+    padding: var(--space-6);
+    border-radius: var(--radius-panel);
+    box-shadow: var(--shadow-node);
+  }
+
+  .name-note h3 {
+    font-size: 1.125rem;
+  }
+
+  .name-note p {
+    color: var(--ink-secondary);
+  }
+
+  .name-note strong {
+    color: var(--ink-primary);
+  }
+
+  /* ── Direction ── */
+  .direction-list {
+    display: grid;
+    gap: var(--space-4);
+    counter-reset: step;
+  }
+
+  @media (min-width: 56rem) {
+    .direction-list {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-8);
+    }
+  }
+
+  .direction-step {
+    position: relative;
+    display: grid;
+    align-content: start;
+    gap: var(--space-2);
+    padding: var(--space-6);
+  }
+
+  /* Aspirational stages are drawn lighter: dashed outline, no elevation. */
+  .direction-step:not(.is-live) {
+    background: transparent;
+    box-shadow: none;
+    outline: 1.5px dashed var(--ink-muted);
+    outline-offset: -1.5px;
+  }
+
+  .direction-step h3 {
+    font-size: 1.25rem;
+  }
+
+  .direction-step p {
+    color: var(--ink-secondary);
+  }
+
+  .direction-stage {
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+
+  /* Connector between stages on wide screens */
+  @media (min-width: 56rem) {
+    .direction-step + .direction-step::before {
+      content: '';
+      position: absolute;
+      inset-block-start: 50%;
+      inset-inline-end: 100%;
+      inline-size: var(--space-8);
+      border-top: 1.5px dashed var(--ink-muted);
+    }
+  }
+
+  /* ── Build with us ── */
+  .build-grid {
+    display: grid;
+    gap: var(--space-12);
+  }
+
+  @media (min-width: 56rem) {
+    .build-grid {
+      grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+      gap: var(--space-16);
+    }
+  }
+
+  .build-col {
+    display: grid;
+    align-content: start;
+    gap: var(--space-6);
+  }
+
+  .build-col h3 {
+    font-size: 1.25rem;
+  }
+
+  .steps {
+    display: grid;
+    gap: var(--space-4);
+    padding-inline-start: var(--space-6);
+  }
+
+  .steps li {
+    padding-inline-start: var(--space-2);
+  }
+
+  .steps li::marker {
+    font-family: var(--font-display);
+    font-weight: 600;
+    color: var(--ink-secondary);
+  }
+
+  .steps strong {
+    font-weight: 600;
+  }
+
+  .steps :global(.status) {
+    margin-inline-start: var(--space-1);
+    vertical-align: middle;
+  }
+
+  .areas {
+    display: grid;
+    gap: var(--space-2);
+    padding-inline-start: var(--space-6);
+    color: var(--ink-secondary);
+  }
+
+  .offer {
+    display: grid;
+    gap: var(--space-4);
+    padding: var(--space-6);
+  }
+
+  .offer-list {
+    display: grid;
+    gap: var(--space-3);
+    list-style: none;
+  }
+
+  .offer-list li {
+    color: var(--ink-secondary);
+  }
+
+  .offer-list strong {
+    color: var(--ink-primary);
+    font-weight: 600;
+  }
+
+  .offer-terms {
+    padding-top: var(--space-4);
+    border-top: 1px solid var(--border-hairline);
+    color: var(--ink-secondary);
+    font-size: 0.9375rem;
+  }
+
+  .channels {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+  }
+
+  .channel-note {
+    flex-basis: 100%;
+    color: var(--ink-secondary);
+    font-size: 0.9375rem;
+  }
+</style>

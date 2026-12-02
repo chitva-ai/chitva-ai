@@ -1,0 +1,150 @@
+---
+import '../../../packages/ui/tokens.css';
+import '../../../packages/ui/components.css';
+import '../styles/global.css';
+
+import faviconUrl from '../../../public/favicon.svg?url';
+import displayFontUrl from '@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-wght-normal.woff2?url';
+import bodyFontUrl from '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url';
+
+import SiteHeader from '../components/SiteHeader.astro';
+import SiteFooter from '../components/SiteFooter.astro';
+
+interface Props {
+  title: string;
+  description: string;
+  /** Canonical path, e.g. "/". Omit for pages that should not be indexed. */
+  path?: string;
+  noindex?: boolean;
+}
+
+const { title, description, path, noindex = false } = Astro.props;
+const site = Astro.site ?? new URL('https://chitvaai.com');
+const canonical = path ? new URL(path, site).href : undefined;
+const ogImage = new URL('/og-image.jpg', site).href;
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'Organization',
+      '@id': 'https://chitvaai.com/#organization',
+      name: 'Chitváài',
+      alternateName: 'Chitva AI',
+      url: 'https://chitvaai.com/',
+      sameAs: ['https://github.com/chitva-ai', 'https://www.linkedin.com/company/chitvaai'],
+    },
+    {
+      '@type': 'WebSite',
+      '@id': 'https://chitvaai.com/#website',
+      url: 'https://chitvaai.com/',
+      name: 'Chitváài',
+      publisher: { '@id': 'https://chitvaai.com/#organization' },
+      inLanguage: 'en',
+    },
+  ],
+};
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <!-- Theme override only (the OS preference is handled in CSS). Runs before first paint to avoid a flash. -->
+    <script is:inline>
+      try {
+        var t = localStorage.getItem('chitvaai-theme');
+        if (t === 'light' || t === 'dark') {
+          document.documentElement.dataset.theme = t;
+          document.querySelector('meta[name="color-scheme"]').content = t;
+        }
+      } catch (e) {}
+    </script>
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    {canonical && <link rel="canonical" href={canonical} />}
+    {noindex && <meta name="robots" content="noindex" />}
+
+    <link rel="icon" href={faviconUrl} type="image/svg+xml" />
+    <link rel="preload" href={displayFontUrl} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={bodyFontUrl} as="font" type="font/woff2" crossorigin />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Chitváài" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    {canonical && <meta property="og:url" content={canonical} />}
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="634" />
+    <meta property="og:image:alt" content="Chitváài emblem and wordmark with the line: Amplify human intelligence to elevate life experiences." />
+    <meta property="og:locale" content="en_GB" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImage} />
+
+    {!noindex && <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <SiteHeader />
+    <main id="main" tabindex="-1">
+      <slot />
+    </main>
+    <SiteFooter />
+
+    <!-- Two-state theme toggle (system ⇄ opposite), per DESIGN.md: data-theme on <html>. -->
+    <script is:inline>
+      (function () {
+        var KEY = 'chitvaai-theme';
+        var root = document.documentElement;
+        var meta = document.querySelector('meta[name="color-scheme"]');
+        var mq = window.matchMedia('(prefers-color-scheme: dark)');
+        var btn = document.getElementById('theme-toggle');
+        if (!btn) return;
+        function apply(v) {
+          if (v) { root.dataset.theme = v; meta.content = v; }
+          else { delete root.dataset.theme; meta.content = 'light dark'; }
+        }
+        btn.hidden = false;
+        btn.addEventListener('click', function () {
+          var shown = root.dataset.theme || (mq.matches ? 'dark' : 'light');
+          var target = shown === 'dark' ? 'light' : 'dark';
+          var system = mq.matches ? 'dark' : 'light';
+          var stored = target === system ? null : target;
+          try { stored ? localStorage.setItem(KEY, stored) : localStorage.removeItem(KEY); } catch (e) {}
+          apply(stored);
+        });
+        window.addEventListener('storage', function (e) {
+          if (e.key === KEY) apply(e.newValue === 'light' || e.newValue === 'dark' ? e.newValue : null);
+        });
+      })();
+    </script>
+  </body>
+</html>
+
+<style is:global>
+  .skip-link {
+    position: absolute;
+    inset-block-start: var(--space-2);
+    inset-inline-start: var(--space-2);
+    z-index: var(--z-toast);
+    padding: var(--space-2) var(--space-4);
+    border-radius: var(--radius-control);
+    background: var(--ink-primary);
+    color: var(--on-ink);
+    font-weight: 600;
+    text-decoration: none;
+    translate: 0 -200%;
+  }
+
+  .skip-link:focus {
+    translate: 0 0;
+  }
+
+  main:focus {
+    outline: none;
+  }
+</style>
