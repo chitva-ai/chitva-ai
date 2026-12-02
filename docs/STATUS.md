@@ -24,7 +24,7 @@ Legend: ✅ verified · 🟡 implemented-unverified · ⏳ partial · ☐ planne
 |---|---|---|
 | 1 | Recover codebase, deployment, project context | ✅ |
 | 2 | Prod baseline (health + both AI endpoints) | ✅ |
-| 3 | AI Studio Build chat `invalid argument` | ✅ chat works again (new + continued conversations, 2026-12-02); root cause **not confirmed** (see below) |
+| 3 | AI Studio Build chat `invalid argument` | ✅ chat works again; ✅ **root cause confirmed 2026-12-02**: attaching the brand `favicon.svg` to a chat prompt (see below) |
 | 3b | Unbounded Gemini latency + silent 502s in prod | ✅ **deployed 2026-12-02** via AI Studio → revision `chitva-ai-00002-wrh` (100% traffic; `00001-frf` kept for rollback). Verified: health 200, synthesis 200, typed 400, JSON logs in Cloud Logging, eval 8/8 OK, p50 3.6 s |
 | 3c | Prod runtime compiled TS on every cold start (`tsx`) | ☐ esbuild build in PR #1 **not** shipped via AI Studio (its deploy path runs `npm start`; package.json left unchanged there) |
 | 3e | Favicon | ✅ theme-aware SVG declared + served in prod (2.9 KB); 932 KB `favicon.ico` still present in AI Studio but no longer requested by modern browsers |
@@ -47,13 +47,16 @@ Timeline, from the chat history:
 
 Conclusion:
 - ✅ Restored: both new and continued conversations work.
-- 🟡 Root cause unconfirmed. The 0 s failures that persisted across models and began on the SVG-attachment turn point to request validation rejecting a replayed history item, probably the SVG (`image/svg+xml` is not an accepted Gemini image input type). That it now succeeds without any project change suggests AI Studio has since fixed or sanitised this server-side. [assumption]
+- ✅ **Root cause confirmed (2026-12-02, founder-approved test).** In a new, otherwise-empty chat, attaching the *original* `favicon.svg` (byte-identical to the stored attachment `public/assets/aistudio/favicon_bc0a0744.svg`, with the broken `xmlns="http://w3.org"`) plus a ping → immediate **"Request contains an invalid argument." (ID 7C498749)**. The same ping without the attachment in a new chat → `pong` in 10 s. The attach picker *accepts* `image/svg+xml`, but the model request is rejected at validation.
+- Not isolated: whether a *valid* SVG also fails (MIME type) or only this malformed one does. Prevention covers both: attach PNG/JPEG/WebP only.
+- Why the original chat recovered later is unknown. AI Studio probably stopped replaying the failed turn's attachment. [assumption]
+- (Superseded) Earlier status: unconfirmed. The 0 s failures that persisted across models and began on the SVG-attachment turn point to request validation rejecting a replayed history item, probably the SVG (`image/svg+xml` is not an accepted Gemini image input type). That it now succeeds without any project change suggests AI Studio has since fixed or sanitised this server-side. [assumption]
 - The chat's network traffic does not appear in page-level request capture (streaming channel), so the payload could not be inspected.
 
 Prevention (low cost):
 - Attach PNG/JPEG/WebP, never SVG or ICO, in AI Studio chats. Commit logos as files instead.
 - Start a **new chat per task**: 10 s vs 67 s for the same trivial prompt, and long-history agent runs have hit timeouts.
-- Optional confirmatory test: attach the SVG in a throwaway new chat; a 0 s `Invalid argument` would confirm the hypothesis.
+- Confirmatory test done (above). The throwaway chat stays broken by design; use another chat.
 
 ## Deploy log
 - 2026-12-02 ~12:07Z: founder republished from AI Studio → `chitva-ai-00005-6h9` (PR #4 + status banner + `chitva.ai.studio` URL). Banner/URL changes are not yet in git; push via AI Studio → GitHub.
