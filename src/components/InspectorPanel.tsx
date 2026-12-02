@@ -7,6 +7,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
+import { IconButton } from '../../packages/ui';
 import {
   EDGE_RELATION_LABELS,
   NODE_KIND_META,
@@ -109,15 +110,12 @@ export function InspectorPanel({
           >
             Semantic Connection
           </span>
-          <button
-            type="button"
+          <IconButton
+            label="Close inspector"
+            icon={<X />}
+            size="sm"
             onClick={onClose}
-            aria-label="Close inspector"
-            className="flex h-6 w-6 items-center justify-center rounded-md hover:bg-[var(--bg-subtle)]"
-            style={{ color: 'var(--ink-muted)' }}
-          >
-            <X className="h-3.5 w-3.5" />
-          </button>
+          />
         </div>
 
         <div className="mt-3 space-y-2 text-xs">
@@ -143,7 +141,7 @@ export function InspectorPanel({
               className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium"
               style={{
                 backgroundColor: 'var(--accent-primary)',
-                color: '#FFFFFF',
+                color: 'var(--on-accent)',
               }}
             >
               <Check className="h-3.5 w-3.5" />
@@ -231,15 +229,12 @@ export function InspectorPanel({
               <PinOff className="h-3.5 w-3.5" />
             )}
           </button>
-          <button
-            type="button"
+          <IconButton
+            label="Close inspector"
+            icon={<X />}
+            size="sm"
             onClick={onClose}
-            aria-label="Close inspector"
-            className="flex h-6 w-6 items-center justify-center rounded-md hover:bg-[var(--bg-subtle)]"
-            style={{ color: 'var(--ink-muted)' }}
-          >
-            <X className="h-3.5 w-3.5" />
-          </button>
+          />
         </div>
       </div>
 
@@ -262,7 +257,7 @@ export function InspectorPanel({
               className="rounded-md px-2.5 py-1 text-[11px] font-medium"
               style={{
                 backgroundColor: 'var(--accent-primary)',
-                color: '#FFFFFF',
+                color: 'var(--on-accent)',
               }}
             >
               Accept

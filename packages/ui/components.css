@@ -1,0 +1,219 @@
+/*
+ * @chitva-ai/ui — Base + component styles (framework-agnostic).
+ *
+ * Plain CSS classes prefixed `cv-` so the same components render identically
+ * in the React app (via packages/ui/components/*.tsx) and in static HTML
+ * (the Astro website). Requires tokens.css.
+ */
+
+/* ── Base ───────────────────────────────────────────────────────────────── */
+
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: color-mix(in oklab, var(--ink-primary) 16%, transparent);
+}
+
+/* ── Button ─────────────────────────────────────────────────────────────── */
+
+.cv-button {
+  --_bg: transparent;
+  --_fg: var(--ink-primary);
+  --_border: transparent;
+  --_hover: var(--bg-subtle);
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-block-size: 2rem;
+  padding-inline: var(--space-3);
+  border: 1px solid var(--_border);
+  border-radius: var(--radius-control);
+  background: var(--_bg);
+  color: var(--_fg);
+  font: 500 var(--text-caption) / var(--leading-caption) var(--font-body);
+  letter-spacing: var(--tracking-caption);
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  transition:
+    background-color var(--duration-micro) var(--ease-out),
+    border-color var(--duration-micro) var(--ease-out),
+    color var(--duration-micro) var(--ease-out),
+    box-shadow var(--duration-micro) var(--ease-out);
+
+  & svg { inline-size: 0.875rem; block-size: 0.875rem; flex: none; }
+
+  &:hover:not(:disabled) { background: var(--_hover); }
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition-property: background-color, border-color, color, box-shadow, scale;
+    &:active:not(:disabled) { scale: 0.97; }
+  }
+
+  &:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  @media (forced-colors: active) { border-color: ButtonText; }
+}
+
+.cv-button--sm { min-block-size: 1.75rem; padding-inline: var(--space-2); gap: var(--space-1); }
+
+/* Human-weight primary action */
+.cv-button--primary {
+  --_bg: var(--ink-primary);
+  --_fg: var(--on-ink);
+  --_hover: color-mix(in oklab, var(--ink-primary) 88%, var(--bg-canvas));
+}
+
+/* AI actions only (synthesize, accept AI draft, live dialogue) */
+.cv-button--accent {
+  --_bg: var(--accent-primary);
+  --_fg: var(--on-accent);
+  --_hover: color-mix(in oklab, var(--accent-primary) 88%, var(--ink-primary));
+}
+
+.cv-button--secondary {
+  --_bg: var(--bg-surface);
+  --_border: var(--border-hairline);
+  --_fg: var(--ink-primary);
+}
+
+.cv-button--ghost {
+  --_fg: var(--ink-secondary);
+  &:hover:not(:disabled) { color: var(--ink-primary); }
+}
+
+.cv-button[aria-pressed='true'] {
+  --_bg: var(--bg-subtle);
+  --_fg: var(--ink-primary);
+}
+
+/* ── Icon button ────────────────────────────────────────────────────────── */
+
+.cv-icon-button {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink-secondary);
+  cursor: pointer;
+  transition:
+    background-color var(--duration-micro) var(--ease-out),
+    color var(--duration-micro) var(--ease-out);
+
+  & svg { inline-size: 0.875rem; block-size: 0.875rem; }
+
+  &:hover:not(:disabled) { background: var(--bg-subtle); color: var(--ink-primary); }
+  &[aria-pressed='true'] { background: var(--bg-subtle); color: var(--ink-primary); }
+  &:disabled { opacity: 0.35; cursor: not-allowed; }
+
+  /* Keep a 24px minimum hit area (WCAG 2.5.8) even at the small size */
+  &.cv-icon-button--sm { inline-size: 1.5rem; block-size: 1.5rem; & svg { inline-size: 0.75rem; block-size: 0.75rem; } }
+
+  @media (forced-colors: active) { border: 1px solid ButtonText; }
+}
+
+/* ── Menu item ──────────────────────────────────────────────────────────── */
+
+.cv-menu-item {
+  display: flex;
+  inline-size: 100%;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--ink-primary);
+  font: 500 var(--text-caption) / var(--leading-caption) var(--font-body);
+  text-align: start;
+  cursor: pointer;
+  transition: background-color var(--duration-micro) var(--ease-out);
+
+  & svg { inline-size: 0.875rem; block-size: 0.875rem; flex: none; color: var(--ink-secondary); }
+
+  &:hover, &[aria-selected='true'], &[data-active='true'] { background: var(--bg-subtle); }
+
+  @media (forced-colors: active) {
+    &[aria-selected='true'], &[data-active='true'] { outline: 1px solid Highlight; }
+  }
+}
+
+.cv-menu-item__label { flex: 1; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cv-menu-item__description { display: block; color: var(--ink-secondary); font-weight: 400; }
+
+/* ── Keyboard hint ──────────────────────────────────────────────────────── */
+
+.cv-kbd {
+  display: inline-flex;
+  align-items: center;
+  min-inline-size: 1.25rem;
+  justify-content: center;
+  padding: 0 var(--space-1);
+  border: 1px solid var(--border-hairline);
+  border-radius: 4px;
+  background: var(--bg-canvas);
+  color: var(--ink-secondary);
+  font: 500 var(--text-hint) / var(--leading-hint) var(--font-mono);
+  letter-spacing: var(--tracking-hint);
+}
+
+/* ── Node-kind tag (DESIGN.md §5B) ──────────────────────────────────────── */
+
+.cv-kind-tag {
+  --_dot: var(--ink-secondary);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  color: var(--ink-secondary);
+  font: 600 var(--text-hint) / var(--leading-hint) var(--font-body);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+
+  &::before {
+    content: '';
+    inline-size: 6px;
+    block-size: 6px;
+    border-radius: var(--radius-pill);
+    background: var(--_dot);
+    forced-color-adjust: none;
+  }
+}
+
+.cv-kind-tag--decision { --_dot: var(--semantic-success); }
+.cv-kind-tag--question { --_dot: var(--semantic-warning); }
+.cv-kind-tag--insight  { --_dot: var(--accent-primary); }
+.cv-kind-tag--evidence { --_dot: var(--ink-primary); }
+.cv-kind-tag--action   { --_dot: var(--accent-secondary); }
+
+/* ── Surface (floating panels, popovers, cards) ─────────────────────────── */
+
+.cv-surface {
+  background: var(--bg-surface);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-floating);
+
+  @media (forced-colors: active) { border: 1px solid CanvasText; }
+}
+
+.cv-surface--node { border-radius: var(--radius-node); box-shadow: var(--shadow-node); }
+
+/* ── Wordmark ───────────────────────────────────────────────────────────── */
+
+.cv-wordmark {
+  color: var(--ink-primary);
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+
+.cv-wordmark__ai { color: var(--accent-primary); }
