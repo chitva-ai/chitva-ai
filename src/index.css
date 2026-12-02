@@ -1,6 +1,8 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 @import "../packages/ui/tokens.css";
+@import "../packages/ui/tailwind.css";
+@import "../packages/ui/components.css";
 
 @layer base {
   html,
