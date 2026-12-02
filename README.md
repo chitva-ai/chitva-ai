@@ -58,7 +58,7 @@ Not yet a monorepo: `packages/*` are plain directories, not separately published
 
 ## Contributing
 
-Contributions are welcome, including AI-assisted ones. Read [`CONTRIBUTING.md`](CONTRIBUTING.md) first; it covers setup, the quality gate, DCO sign-off, and what contributors do and do not get. Scoped tasks are tracked as issues using the "Contribution opportunity" template. Please follow the [Code of Conduct](CODE_OF_CONDUCT.md). Report vulnerabilities privately as described in [`SECURITY.md`](SECURITY.md).
+Contributions are welcome, including AI-assisted ones. Start with [why and how to build with us](docs/community/BUILD-WITH-US.md) and the [strategy](docs/STRATEGY.md), then read [`CONTRIBUTING.md`](CONTRIBUTING.md); it covers setup, the quality gate, DCO sign-off, and what contributors do and do not get. Scoped tasks are tracked as issues using the "Contribution opportunity" template. Please follow the [Code of Conduct](CODE_OF_CONDUCT.md). Report vulnerabilities privately as described in [`SECURITY.md`](SECURITY.md).
 
 ## Licence
 
