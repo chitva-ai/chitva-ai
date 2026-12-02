@@ -1,0 +1,85 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+<BaseLayout
+  title="Page not found · Chitváài"
+  description="This page is not on the map."
+  noindex
+>
+  <section class="not-found" aria-labelledby="nf-title">
+    <div class="container nf-inner">
+      <svg class="nf-art" viewBox="0 0 240 120" aria-hidden="true" focusable="false">
+        <path class="nf-edge" d="M60 60 C100 60, 100 30, 140 30" />
+        <path class="nf-edge nf-edge-missing" d="M60 60 C100 60, 100 90, 180 90" />
+        <rect class="nf-node" x="12" y="40" width="48" height="40" rx="10" />
+        <rect class="nf-node" x="140" y="12" width="48" height="36" rx="10" />
+        <rect class="nf-node nf-node-missing" x="180" y="72" width="48" height="36" rx="10" />
+      </svg>
+      <p class="eyebrow">404</p>
+      <h1 id="nf-title">This page isn’t on the map</h1>
+      <p class="nf-lede">The link may be old, or the page may have moved. Let’s get you back to solid ground.</p>
+      <div class="nf-actions">
+        <a class="cv-button cv-button--primary site-cta" href="/">Go to the homepage</a>
+        <a class="cv-button cv-button--secondary site-cta" href="https://app.chitvaai.com">Open Chitváài Map</a>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .not-found {
+    padding-block: var(--space-16);
+  }
+
+  .nf-inner {
+    display: grid;
+    justify-items: start;
+    gap: var(--space-4);
+    max-width: 44rem;
+  }
+
+  .nf-art {
+    inline-size: min(100%, 15rem);
+    height: auto;
+    margin-bottom: var(--space-4);
+  }
+
+  .nf-edge {
+    fill: none;
+    stroke: var(--ink-muted);
+    stroke-width: 1.5;
+  }
+
+  .nf-edge-missing {
+    stroke-dasharray: 4 4;
+  }
+
+  .nf-node {
+    fill: var(--bg-surface);
+    stroke: var(--ink-primary);
+    stroke-width: 1.5;
+  }
+
+  .nf-node-missing {
+    fill: none;
+    stroke: var(--ink-muted);
+    stroke-dasharray: 4 4;
+  }
+
+  h1 {
+    font-size: clamp(1.75rem, 1.3rem + 2vw, 2.5rem);
+    letter-spacing: var(--tracking-display);
+  }
+
+  .nf-lede {
+    color: var(--ink-secondary);
+    font-size: 1.125rem;
+  }
+
+  .nf-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    margin-top: var(--space-4);
+  }
+</style>
