@@ -3,7 +3,7 @@
 Status: **deferred** (founder decision 2026-12-02: "Not now, AI Studio is fine"). Release via `docs/runbooks/release-ai-studio.md`. `infra/` and the deploy workflow (PR #5) remain ready for when this is revisited.
 
 ## 1. Problem and user impact
-`app.chitvaai.com` runs in `confident-outcome-0pd8p`, a project that AI Studio created and manages. It sits under Google's own organisation (folder `785001410739`), not Chitváài's. Verified on 2026-12-02 as `[redacted-email]`:
+`app.chitvaai.com` runs in `confident-outcome-0pd8p`, a project that AI Studio created and manages. It sits under Google's own organisation (folder `785001410739`), not Chitváài's. Verified on 2026-12-02 as the founder's personal Google account:
 
 | Capability | Result |
 |---|---|

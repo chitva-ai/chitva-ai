@@ -4,7 +4,7 @@
 **Size:** L  **Good first issue:** no
 
 ## Context
-The design spec (section 6, "Interaction, Motion & Accessibility"; currently available only as a stale copy at `public/assets/aistudio/DESIGN_*.md`) promises: "Support full keyboard traversal across canvas nodes (`Arrow` keys to traverse graph topology) and screen-reader ARIA tree equivalents for the spatial map" (WCAG 2.1 AA).
+The design spec (`docs/design/DESIGN.md` §6, "Interaction, Motion & Accessibility") promises: "Support full keyboard traversal across canvas nodes (`Arrow` keys to traverse graph topology) and screen-reader ARIA tree equivalents for the spatial map" (WCAG 2.1 AA).
 
 What exists today (verified in code):
 - Each `NodeCard` is focusable (`tabIndex={0}`), has `role="article"` and a descriptive `aria-label` including authorship; `Enter` edits the title and `Tab` branches a child node (`src/components/NodeCard.tsx`).
