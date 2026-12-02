@@ -11,6 +11,7 @@ import { CanvasToolbar } from './components/CanvasToolbar';
 import { CommandPalette } from './components/CommandPalette';
 import { DialoguePanel } from './components/DialoguePanel';
 import { ExportModal } from './components/ExportModal';
+import { FoundationBanner } from './components/FoundationBanner';
 import { InspectorPanel } from './components/InspectorPanel';
 import { SpatialCanvas } from './components/SpatialCanvas';
 import { TopBar, type NodeFilter } from './components/TopBar';
@@ -49,6 +50,7 @@ export default function App() {
   const [dialogueOpen, setDialogueOpen] = useState(true);
   const [commandOpen, setCommandOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
+  const [bannerVisible, setBannerVisible] = useState(true);
 
   const [isSynthesizing, setIsSynthesizing] = useState(false);
   const [isSurfacingInsights, setIsSurfacingInsights] = useState(false);
@@ -66,10 +68,10 @@ export default function App() {
     (targetNodes = store.getSnapshot().nodes) => {
       const container = canvasContainerRef.current;
       const width = container?.clientWidth || window.innerWidth - (dialogueOpen ? 368 : 0);
-      const height = container?.clientHeight || window.innerHeight - 56;
+      const height = container?.clientHeight || window.innerHeight - (bannerVisible ? 92 : 56);
       setViewport(computeFitViewport(targetNodes, width, height, 68));
     },
-    [store, dialogueOpen]
+    [store, dialogueOpen, bannerVisible]
   );
 
   // Fit initial canvas cleanly and adapt to initial viewport resize until user pans/zooms
@@ -357,6 +359,20 @@ export default function App() {
       className="flex h-screen w-screen flex-col overflow-hidden"
       style={{ backgroundColor: 'var(--bg-canvas)' }}
     >
+      {bannerVisible && (
+        <FoundationBanner
+          isRoadmapActive={snapshot.session.id === 'map_product_launch'}
+          onOpenRoadmapCanvas={() => {
+            if (snapshot.session.id === 'map_product_launch') {
+              fitViewportToNodes();
+            } else {
+              handleLoadPreset('roadmap');
+            }
+          }}
+          onDismiss={() => setBannerVisible(false)}
+        />
+      )}
+
       <TopBar
         snapshot={snapshot}
         activeFilter={activeFilter}

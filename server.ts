@@ -1,16 +1,15 @@
 import 'dotenv/config';
 import express from 'express';
 import path from 'path';
-import { fileURLToPath } from 'url';
-import { createServer as createViteServer } from 'vite';
+import { logEvent } from './packages/ai/log';
 import {
+  SynthesisError,
   synthesizeDialogueTurn,
   synthesizeGraphInsights,
   type CompactGraphContext,
+  type SynthesizeTurnResponse,
 } from './packages/ai/synthesis';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
 const PORT = Number(process.env.PORT || 3000);
 
 function validateContext(raw: unknown): CompactGraphContext {
@@ -31,8 +30,43 @@ function validateContext(raw: unknown): CompactGraphContext {
   };
 }
 
+const STATUS_BY_KIND = { config: 503, timeout: 504, upstream: 502, parse: 502 } as const;
+
+/** Maps a synthesis failure to an HTTP response and one structured log line. */
+function sendSynthesisError(
+  res: express.Response,
+  route: string,
+  startedAt: number,
+  err: unknown
+): void {
+  const kind = err instanceof SynthesisError ? err.kind : 'upstream';
+  const status = STATUS_BY_KIND[kind];
+  const message =
+    err instanceof Error ? err.message : 'Unexpected error during Gemini synthesis.';
+  logEvent(status === 503 ? 'WARNING' : 'ERROR', 'synthesis_failed', {
+    route,
+    status,
+    kind,
+    latencyMs: Date.now() - startedAt,
+    error: message.slice(0, 300),
+  });
+  res.status(status).json({ error: message });
+}
+
+function logSynthesisOk(route: string, result: SynthesizeTurnResponse, inputChars: number): void {
+  logEvent('INFO', 'synthesis_ok', {
+    route,
+    model: result.model,
+    latencyMs: result.latencyMs,
+    deltaCount: result.deltas.length,
+    inputChars,
+    ...result.diagnostics,
+  });
+}
+
 async function startServer() {
   const app = express();
+  app.disable('x-powered-by');
   app.use(express.json({ limit: '1mb' }));
 
   app.get('/api/health', (_req, res) => {
@@ -40,6 +74,7 @@ async function startServer() {
   });
 
   app.post('/api/synthesize', async (req, res) => {
+    const startedAt = Date.now();
     try {
       const { turnId, speaker, text, context } = req.body ?? {};
       if (typeof text !== 'string' || text.trim().length < 4) {
@@ -59,18 +94,15 @@ async function startServer() {
         context: validateContext(context),
       });
 
+      logSynthesisOk('/api/synthesize', result, text.length);
       res.json(result);
     } catch (err) {
-      const message =
-        err instanceof Error
-          ? err.message
-          : 'Unexpected error during Gemini synthesis.';
-      const status = message.includes('GEMINI_API_KEY') ? 503 : 502;
-      res.status(status).json({ error: message });
+      sendSynthesisError(res, '/api/synthesize', startedAt, err);
     }
   });
 
   app.post('/api/synthesize/insights', async (req, res) => {
+    const startedAt = Date.now();
     try {
       const context = validateContext(req.body?.context);
       if (context.nodes.length < 2) {
@@ -82,25 +114,24 @@ async function startServer() {
       }
 
       const result = await synthesizeGraphInsights(context);
+      logSynthesisOk('/api/synthesize/insights', result, context.nodes.length);
       res.json(result);
     } catch (err) {
-      const message =
-        err instanceof Error
-          ? err.message
-          : 'Unexpected error while surfacing graph insights.';
-      const status = message.includes('GEMINI_API_KEY') ? 503 : 502;
-      res.status(status).json({ error: message });
+      sendSynthesisError(res, '/api/synthesize/insights', startedAt, err);
     }
   });
 
   if (process.env.NODE_ENV !== 'production') {
+    // Dynamic import: vite is only needed in dev, keep it off the prod start path.
+    const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: 'spa',
     });
     app.use(vite.middlewares);
   } else {
-    const distPath = path.resolve(__dirname, 'dist');
+    // Resolve from the app root (cwd), not this file: the compiled server lives in build/.
+    const distPath = path.resolve(process.cwd(), 'dist');
     app.use(express.static(distPath));
     app.get('*', (_req, res) => {
       res.sendFile(path.join(distPath, 'index.html'));
@@ -108,11 +139,13 @@ async function startServer() {
   }
 
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`Chitváài Map server listening on http://0.0.0.0:${PORT}`);
+    logEvent('INFO', 'server_listening', { port: PORT, env: process.env.NODE_ENV ?? 'development' });
   });
 }
 
 startServer().catch((err) => {
-  console.error('Failed to start Chitváài Map server:', err);
+  logEvent('ERROR', 'server_start_failed', {
+    error: err instanceof Error ? err.message : String(err),
+  });
   process.exit(1);
 });
