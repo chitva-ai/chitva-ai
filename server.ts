@@ -60,6 +60,7 @@ function logSynthesisOk(route: string, result: SynthesizeTurnResponse, inputChar
     latencyMs: result.latencyMs,
     deltaCount: result.deltas.length,
     inputChars,
+    ...result.diagnostics,
   });
 }
 
