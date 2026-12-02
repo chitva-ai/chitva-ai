@@ -24,7 +24,7 @@ Legend: ✅ verified · 🟡 implemented-unverified · ⏳ partial · ☐ planne
 |---|---|---|
 | 1 | Recover codebase, deployment, project context | ✅ |
 | 2 | Prod baseline (health + both AI endpoints) | ✅ |
-| 3 | AI Studio Build chat `invalid argument` | ⛔ needs browser access to AI Studio (see below) |
+| 3 | AI Studio Build chat `invalid argument` | ✅ chat works again (new + continued conversations, 2026-12-02); root cause **not confirmed** (see below) |
 | 3b | Unbounded Gemini latency + silent 502s in prod | 🟡 fixed in PR #1 (tests green); ⛔ cannot deploy: managed project forbids end-user deploys (ADR-0002) |
 | 3c | Prod runtime compiled TS on every cold start (`tsx`) | 🟡 server compiled with esbuild in PR #1; runtime bundle (express, genai, dotenv only, 37 MB, no native addons) smoke-tested locally |
 | 3d | Deployment ownership | ⛔ ADR-0002 proposed: own `chitva-ai-prod` project (founder decision) |
@@ -33,19 +33,25 @@ Legend: ✅ verified · 🟡 implemented-unverified · ⏳ partial · ☐ planne
 | 6 | GCP target architecture | ☐ |
 | 7–10 | Product improvements, CI/CD, observability, OSS foundation | ☐ |
 
-## AI Studio Build chat failure — diagnosis so far
+## AI Studio Build chat failure — findings (2026-12-02)
 
-Scope: production app's Gemini path is **healthy**; the failure is in the AI Studio *Build editor* chat, whose request is only visible in the browser.
+Scope: the production app's Gemini path was healthy throughout. The failure was confined to the AI Studio *Build editor* chat for app `2e1f6522-…` (personal account).
 
-Ranked hypotheses (none confirmed):
-1. **Unsupported project file sent as context.** `favicon.ico` (root and `public/`) is a 932 KB 1024×1024 **JPEG with an `.ico` extension**; `public/assets/aistudio/` holds chat-uploaded files incl. a PDF. If the Build agent attaches project files by extension-derived MIME type (`image/x-icon`), the Gemini API rejects the request with `400 INVALID_ARGUMENT` — and it would fail on *every* new prompt because the file is part of the project state. [assumption]
-2. Conversation history/context exceeds the model limit or contains a malformed turn (e.g. a failed tool call) replayed on every prompt. [assumption]
-3. Model/config mismatch in the editor (selected model vs. features). [assumption]
+Timeline, from the chat history:
+- Earlier turns with `.md`/`.pdf` attachments ran normally (24–43 min agent runs; one ended "request timed out").
+- **First failure:** the prompt "Set the logo for both dark and light mode" **with attachment `favicon.svg`** returned `Invalid argument`, *Ran for 0s*.
+- Every later turn failed at 0 s with `Invalid argument` (8+ prompts), including after switching models from Gemini 4 Neon to Gemini 4 Carbon and after manual edits to `favicon.ico` files.
+- **2026-12-02:** a diagnostic `ping` in the same (continued) chat succeeded (`pong`, 67 s). A new chat succeeded (`pong`, 10 s). We made no change to the AI Studio project before this.
 
-Discriminating test (≈5 min, needs AI Studio session as `[redacted-email]`):
-1. Open the app in AI Studio → DevTools → Network → send `ping` in chat.
-2. Copy the failing request's **response body** (`error.message`) — it usually names the offending field/part.
-3. If it names a file/MIME type → delete `favicon.ico` duplicates (replace with a real ICO/SVG) and the PDF in AI Studio, retry. If history-related → start a new chat in the same app and retry.
+Conclusion:
+- ✅ Restored: both new and continued conversations work.
+- 🟡 Root cause unconfirmed. The 0 s failures that persisted across models and began on the SVG-attachment turn point to request validation rejecting a replayed history item, probably the SVG (`image/svg+xml` is not an accepted Gemini image input type). That it now succeeds without any project change suggests AI Studio has since fixed or sanitised this server-side. [assumption]
+- The chat's network traffic does not appear in page-level request capture (streaming channel), so the payload could not be inspected.
+
+Prevention (low cost):
+- Attach PNG/JPEG/WebP, never SVG or ICO, in AI Studio chats. Commit logos as files instead.
+- Start a **new chat per task**: 10 s vs 67 s for the same trivial prompt, and long-history agent runs have hit timeouts.
+- Optional confirmatory test: attach the SVG in a throwaway new chat; a 0 s `Invalid argument` would confirm the hypothesis.
 
 ## Backlog (evidence-ranked)
 
