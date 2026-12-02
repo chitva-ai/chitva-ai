@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none">
+  <style>
+    :root {
+      --bg: #FAF9F6;
+      --ink: #1E242B;
+      --accent-primary: #D96B43;
+      --accent-secondary: #E0A952;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #121417;
+        --ink: #F3F2EE;
+        --accent-primary: #E57A54;
+        --accent-secondary: #E8B665;
+      }
+    }
+    .canvas { fill: var(--bg); }
+    .structure-stroke { stroke: var(--ink); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+    .structure-node { fill: var(--ink); }
+    .organic-stroke { stroke: var(--accent-primary); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+    .organic-leaf { fill: var(--accent-secondary); }
+    .organic-dot { fill: var(--accent-primary); }
+  </style>
+
+  <!-- Rounded Squircle Background -->
+  <rect x="2" y="2" width="60" height="60" rx="14" class="canvas" />
+
+  <!-- LEFT HEMISPHERE: Chitvá (Structured Systems & Neural Graph) -->
+  <g class="structure-stroke">
+    <!-- Outer Left Brain Contour & Spine -->
+    <path d="M 30 12 C 21 12, 13 19, 13 28 C 10 31, 10 37, 13 40 C 13 48, 21 52, 30 52 L 30 12 Z" />
+    <!-- Internal Triangulated Lattice -->
+    <line x1="21" y1="15" x2="21" y2="26" />
+    <line x1="21" y1="26" x2="30" y2="22" />
+    <line x1="13" y1="28" x2="21" y2="26" />
+    <line x1="21" y1="26" x2="20" y2="38" />
+    <line x1="21" y1="26" x2="30" y2="34" />
+    <line x1="13" y1="40" x2="20" y2="38" />
+    <line x1="20" y1="38" x2="30" y2="34" />
+    <line x1="20" y1="38" x2="23" y2="50" />
+    <line x1="20" y1="38" x2="30" y2="45" />
+  </g>
+
+  <!-- Left Hemisphere Graph Nodes -->
+  <g class="structure-node">
+    <circle cx="30" cy="12" r="2.2" />
+    <circle cx="21" cy="15" r="2.0" />
+    <circle cx="30" cy="22" r="2.2" />
+    <circle cx="13" cy="28" r="2.1" />
+    <circle cx="21" cy="26" r="2.5" />
+    <circle cx="30" cy="34" r="2.3" />
+    <circle cx="13" cy="40" r="2.1" />
+    <circle cx="20" cy="38" r="2.5" />
+    <circle cx="30" cy="45" r="2.2" />
+    <circle cx="23" cy="50" r="2.0" />
+    <circle cx="30" cy="52" r="2.2" />
+  </g>
+
+  <!-- RIGHT HEMISPHERE: Ài (Organic Care, Growth & Botanical Flow) -->
+  <g class="organic-stroke">
+    <!-- Outer Right Brain Contour & Spine -->
+    <path d="M 34 12 C 43 12, 51 19, 51 28 C 54 31, 54 37, 51 40 C 51 48, 43 52, 34 52 L 34 12 Z" />
+    <!-- Flowing Botanical Spirals -->
+    <path d="M 34 22 C 39 18, 45 20, 44 26 C 43 30, 38 29, 39 25" />
+    <path d="M 34 36 C 40 31, 47 34, 46 41 C 45 45, 39 44, 41 39" />
+  </g>
+
+  <!-- Botanical Leaves & Warm Accents -->
+  <path d="M 38 16 C 41 14, 44 16, 42 19 C 40 19, 38 18, 38 16 Z" class="organic-leaf" />
+  <path d="M 46 29 C 49 28, 51 31, 48 33 C 46 33, 45 31, 46 29 Z" class="organic-leaf" />
+  <circle cx="38" cy="47" r="1.8" class="organic-dot" />
+</svg>
