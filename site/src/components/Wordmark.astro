@@ -1,0 +1,12 @@
+---
+/**
+ * Two-tone wordmark (shared `cv-wordmark`): "Chitvá" (ink, human) + "ài"
+ * (terracotta, AI). BRAND.md §4.1: adjacent spans with no whitespace so it reads
+ * as one word. Global CSS keeps it at >= 24px so the accent meets 3:1.
+ */
+interface Props {
+  class?: string;
+}
+const { class: className } = Astro.props;
+---
+<span class:list={['cv-wordmark', className]}><span>Chitvá</span><span class="cv-wordmark__ai">ài</span></span>

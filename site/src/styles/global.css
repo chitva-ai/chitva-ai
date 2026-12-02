@@ -1,0 +1,303 @@
+/*
+ * chitvaai.com — site styles, layered on the shared design system
+ * (packages/ui/tokens.css + components.css, imported in BaseLayout).
+ * Colour, type, space, shape, motion: tokens only. No raw colour values here.
+ */
+
+/* Self-hosted variable fonts (latin subset; á/à are in Latin-1). Family names
+   match --font-display / --font-body / --font-mono. */
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url('../../node_modules/@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-wght-normal.woff2')
+    format('woff2');
+}
+
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('../../node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2')
+    format('woff2');
+}
+
+/* Only fetched if something on the page renders in it (keyboard hints). */
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 100 800;
+  font-display: swap;
+  src: url('../../node_modules/@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2')
+    format('woff2');
+}
+
+/* ---------- Base ---------- */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  scroll-padding-top: var(--space-6);
+  accent-color: var(--ink-primary);
+}
+
+/* The header is sticky from 56rem up; keep anchored headings clear of it. */
+@media (min-width: 56rem) {
+  html {
+    scroll-padding-top: calc(var(--space-16) + var(--space-6));
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background-color: var(--bg-canvas);
+  color: var(--ink-primary);
+  font-family: var(--font-body);
+  font-size: 1.0625rem;
+  line-height: 1.65;
+  font-size-adjust: from-font;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-wrap: break-word;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  color: var(--ink-primary);
+  margin: 0;
+  text-wrap: balance;
+}
+
+p {
+  margin: 0;
+  text-wrap: pretty;
+}
+
+ul,
+ol {
+  margin: 0;
+  padding: 0;
+}
+
+a {
+  color: inherit;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+
+a:hover {
+  text-decoration-thickness: 2px;
+}
+
+svg {
+  display: block;
+}
+
+:focus-visible {
+  border-radius: var(--space-1);
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.visually-hidden {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip-path: inset(50%) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+
+/* ---------- Layout ---------- */
+
+.container {
+  width: 100%;
+  max-width: 72rem;
+  margin-inline: auto;
+  padding-inline: var(--space-4);
+}
+
+@media (min-width: 40rem) {
+  .container {
+    padding-inline: var(--space-6);
+  }
+}
+
+@media (min-width: 64rem) {
+  .container {
+    padding-inline: var(--space-8);
+  }
+}
+
+.section {
+  padding-block: var(--space-16);
+  border-top: 1px solid var(--border-hairline);
+}
+
+@media (min-width: 48rem) {
+  .section {
+    padding-block: calc(var(--space-16) + var(--space-8));
+  }
+}
+
+.section-head {
+  display: grid;
+  gap: var(--space-4);
+  max-width: 44rem;
+  margin-bottom: var(--space-12);
+}
+
+.eyebrow {
+  font-family: var(--font-body);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-secondary);
+}
+
+.section-title {
+  font-size: clamp(1.625rem, 1.2rem + 1.6vw, 2.25rem);
+  line-height: 1.2;
+  letter-spacing: var(--tracking-heading);
+}
+
+.lede {
+  font-size: 1.125rem;
+  color: var(--ink-secondary);
+}
+
+/* The shared wordmark is SemiBold, so the two-tone lockup needs >= 24px
+   (BRAND.md §4.1). Smaller mentions are plain ink text. */
+.cv-wordmark {
+  font-size: max(1.5rem, 1em);
+}
+
+/* ---------- Buttons: shared cv-button at a marketing size ---------- */
+
+.cv-button.site-cta {
+  min-block-size: 2.75rem;
+  padding-inline: var(--space-6);
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.25rem;
+  letter-spacing: 0;
+  text-decoration: none;
+}
+
+.cv-button.site-cta svg {
+  inline-size: 1rem;
+  block-size: 1rem;
+}
+
+/* ---------- Status labels (honesty rule) ---------- */
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4375rem;
+  padding: 0.125rem 0.625rem 0.125rem var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--bg-subtle);
+  color: var(--ink-secondary);
+  font-size: var(--text-caption);
+  font-weight: 600;
+  letter-spacing: var(--tracking-caption);
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.status::before {
+  content: '';
+  inline-size: 0.4375rem;
+  block-size: 0.4375rem;
+  border-radius: 50%;
+  background: var(--ink-muted);
+  forced-color-adjust: none;
+}
+
+.status[data-status='live']::before {
+  background: var(--semantic-success);
+}
+
+.status[data-status='progress']::before {
+  background: var(--semantic-warning);
+}
+
+.status[data-status='exploring']::before {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--ink-secondary);
+}
+
+/* ---------- Cards (shared cv-surface--node) ---------- */
+
+.card {
+  display: grid;
+  align-content: start;
+  gap: var(--space-3);
+  padding: var(--space-6);
+}
+
+.card h3 {
+  font-size: 1.125rem;
+  line-height: 1.35;
+  letter-spacing: var(--tracking-title);
+}
+
+.card p {
+  color: var(--ink-secondary);
+  font-size: 1rem;
+}
+
+.card-top {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+/* Status sits above the title visually; the heading stays first in the DOM. */
+.card-top > .status {
+  order: -1;
+}
+
+.grid {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+}
+
+@media (min-width: 48rem) {
+  .grid {
+    gap: var(--space-6);
+  }
+}
+
+@media (forced-colors: active) {
+  .status {
+    border: 1px solid CanvasText;
+  }
+}
