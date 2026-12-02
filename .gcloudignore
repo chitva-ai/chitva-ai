@@ -1,0 +1,11 @@
+# Upload only what the buildpack needs; it runs `npm ci` and `npm run build`.
+.gcloudignore
+.git
+.gitignore
+node_modules
+dist/
+build/
+docs/
+*.log
+.env*
+bun.lock
