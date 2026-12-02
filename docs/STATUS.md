@@ -57,7 +57,7 @@ Prevention (low cost):
 
 1. Decide ADR-0002 (own project), then deploy PR #1 as a tagged no-traffic revision there. *(needs founder decision)*
 2. Move `GEMINI_API_KEY` to Secret Manager; dedicated least-privilege service account. *(needs approval: prod)*
-3. Synthesis quality: prod responses omit `summary`/`confidence` (defaults 0.85/0.82 always) and label an obvious Firestore-vs-Postgres tension `relates_to`. Tighten schema (`required` per op), add a small eval set. *(needs a dev Gemini key)*
+3. Synthesis quality. Eval baseline against prod, 2026-12-02 (`npm run eval`, 8 cases): 100% success, 0 invariant violations, p50 ≈ 4 s, **tension recall 50%, summary coverage 0%, model-provided confidence 0%, every node kind = `concept`, every edge = `relates_to`**. Cause [likely]: the flat schema required only `op`, so the normalizer silently defaulted the missing fields. Fix 🟡 in PR #4: per-op `anyOf` schema with required fields, kind/relation rules in the prompt, and `diagnostics` counters logged per request. *(Needs a dev Gemini key to run the candidate eval.)*
 4. Replace runtime `tsx` with a compiled server bundle; right-size memory (3 GiB → 512 MiB) after measuring.
 5. CI: GitHub Actions running the lint/test/build gate on PRs.
 6. Replace 932 KB JPEG favicon with a real multi-size ICO/SVG from `foundation/assets`.

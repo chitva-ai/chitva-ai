@@ -2,6 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ThinkingLevel, type GenerateContentParameters } from '@google/genai';
 import {
+  DELTA_RESPONSE_SCHEMA,
+  emptyDiagnostics,
+  normalizeRawDeltas,
   generateStructuredDeltas,
   synthesizeDialogueTurn,
   SynthesisError,
@@ -137,4 +140,36 @@ test('unparseable model output is a typed parse error', async () => {
     ),
     (err) => err instanceof SynthesisError && err.kind === 'parse'
   );
+});
+
+test('response schema requires the fields the UI depends on, per op', () => {
+  const variants = DELTA_RESPONSE_SCHEMA.properties!.deltas.items!.anyOf!;
+  const byOp = Object.fromEntries(
+    variants.map((v) => [v.properties!.op.enum![0], new Set(v.required)])
+  );
+  for (const f of ['kind', 'title', 'summary', 'confidence']) assert.ok(byOp.ADD_NODE.has(f), f);
+  for (const f of ['sourceRef', 'targetRef', 'relation', 'confidence']) assert.ok(byOp.PROPOSE_EDGE.has(f), f);
+  for (const f of ['targetNodeId', 'appendSummary']) assert.ok(byOp.MERGE_CONCEPT.has(f), f);
+  for (const f of ['title', 'summary', 'confidence']) assert.ok(byOp.FLAG_OPEN_QUESTION.has(f), f);
+});
+
+test('normalizer reports every default it applies', () => {
+  const diag = emptyDiagnostics();
+  normalizeRawDeltas(
+    [
+      { op: 'ADD_NODE', title: 'A' }, // kind, summary, confidence defaulted
+      { op: 'ADD_NODE', title: 'B', kind: 'evidence', summary: 's', confidence: 0.9 }, // clean
+      { op: 'PROPOSE_EDGE', sourceRef: 'a', targetRef: 'b' }, // relation, confidence
+      { op: 'MERGE_CONCEPT', targetNodeId: 'x' }, // dropped (no appendSummary)
+    ],
+    ['t'],
+    diag
+  );
+  assert.deepEqual(diag, {
+    kindDefaulted: 1,
+    relationDefaulted: 1,
+    confidenceDefaulted: 2,
+    summaryMissing: 1,
+    dropped: 1,
+  });
 });
