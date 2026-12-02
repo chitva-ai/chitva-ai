@@ -8,7 +8,14 @@
  * Server-only module: never imported into client bundles.
  */
 
-import { GoogleGenAI, ThinkingLevel, Type, type Schema } from '@google/genai';
+import {
+  GoogleGenAI,
+  ThinkingLevel,
+  Type,
+  type GenerateContentParameters,
+  type Schema,
+} from '@google/genai';
+import { logEvent } from './log';
 import type {
   EdgeRelation,
   GraphDeltaOp,
@@ -165,7 +172,8 @@ const DELTA_RESPONSE_SCHEMA: Schema = {
 function createGeminiClient(): GoogleGenAI {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey || apiKey === 'MY_GEMINI_API_KEY') {
-    throw new Error(
+    throw new SynthesisError(
+      'config',
       'GEMINI_API_KEY is not configured on the server. Add a valid Gemini API key in Settings > Secrets.'
     );
   }
@@ -309,22 +317,69 @@ function isTransientError(err: unknown): boolean {
   );
 }
 
-async function generateStructuredDeltas(
-  ai: GoogleGenAI,
-  systemInstruction: string,
-  prompt: string
-): Promise<{ text: string; model: string }> {
-  const attempts: { model: string; thinkingLevel: ThinkingLevel; delayMs: number }[] = [
-    { model: SYNTHESIS_MODEL, thinkingLevel: ThinkingLevel.LOW, delayMs: 0 },
-    { model: SYNTHESIS_MODEL, thinkingLevel: ThinkingLevel.LOW, delayMs: 700 },
-    { model: FALLBACK_FLASH_MODEL, thinkingLevel: ThinkingLevel.MINIMAL, delayMs: 500 },
-  ];
+/** Failure classes the HTTP layer maps to status codes (503 / 504 / 502). */
+export type SynthesisErrorKind = 'config' | 'timeout' | 'upstream' | 'parse';
 
+export class SynthesisError extends Error {
+  constructor(
+    readonly kind: SynthesisErrorKind,
+    message: string
+  ) {
+    super(message);
+    this.name = 'SynthesisError';
+  }
+}
+
+/** The slice of the Gen AI SDK this module uses — injectable for tests. */
+export interface GenerateContentClient {
+  models: {
+    generateContent(params: GenerateContentParameters): Promise<{ text?: string }>;
+  };
+}
+
+export interface SynthesisAttempt {
+  model: string;
+  thinkingLevel: ThinkingLevel;
+  delayMs: number;
+  timeoutMs: number;
+}
+
+/**
+ * Retry ladder. Worst case is bounded (~20s + 12s + delays) instead of the
+ * unbounded 200s+ waits observed in prod logs on 2026-11-27.
+ * A timeout skips the remaining attempts on the same model: a model that just
+ * took 20s is unlikely to be fast on an immediate retry.
+ */
+export const DEFAULT_ATTEMPTS: SynthesisAttempt[] = [
+  { model: SYNTHESIS_MODEL, thinkingLevel: ThinkingLevel.LOW, delayMs: 0, timeoutMs: 20_000 },
+  { model: SYNTHESIS_MODEL, thinkingLevel: ThinkingLevel.LOW, delayMs: 700, timeoutMs: 20_000 },
+  { model: FALLBACK_FLASH_MODEL, thinkingLevel: ThinkingLevel.MINIMAL, delayMs: 500, timeoutMs: 12_000 },
+];
+
+function isTimeoutError(err: unknown): boolean {
+  if (err instanceof Error && (err.name === 'TimeoutError' || err.name === 'AbortError')) {
+    return true;
+  }
+  const msg = err instanceof Error ? err.message : String(err);
+  return /aborted|timed? ?out|DEADLINE_EXCEEDED/i.test(msg);
+}
+
+export async function generateStructuredDeltas(
+  ai: GenerateContentClient,
+  systemInstruction: string,
+  prompt: string,
+  attempts: SynthesisAttempt[] = DEFAULT_ATTEMPTS,
+  op = 'synthesize'
+): Promise<{ text: string; model: string; attempt: number }> {
   let lastError: unknown;
-  for (const attempt of attempts) {
+  let timedOutModel: string | undefined;
+
+  for (const [index, attempt] of attempts.entries()) {
+    if (attempt.model === timedOutModel) continue;
     if (attempt.delayMs > 0) {
       await new Promise((resolve) => setTimeout(resolve, attempt.delayMs));
     }
+    const startedAt = Date.now();
     try {
       const response = await ai.models.generateContent({
         model: attempt.model,
@@ -334,32 +389,51 @@ async function generateStructuredDeltas(
           responseMimeType: 'application/json',
           responseSchema: DELTA_RESPONSE_SCHEMA,
           thinkingConfig: { thinkingLevel: attempt.thinkingLevel },
+          abortSignal: AbortSignal.timeout(attempt.timeoutMs),
         },
       });
       const text = (response.text ?? '').trim();
       if (!text) {
-        throw new Error('Gemini returned an empty synthesis response.');
+        throw new SynthesisError('upstream', 'Gemini returned an empty synthesis response.');
       }
-      return { text, model: attempt.model };
+      return { text, model: attempt.model, attempt: index + 1 };
     } catch (err) {
       lastError = err;
-      if (!isTransientError(err)) {
-        throw new Error(extractReadableGeminiError(err));
+      const timedOut = isTimeoutError(err);
+      const transient = timedOut || isTransientError(err);
+      logEvent('WARNING', 'gemini_attempt_failed', {
+        op,
+        model: attempt.model,
+        attempt: index + 1,
+        elapsedMs: Date.now() - startedAt,
+        timedOut,
+        transient,
+        error: extractReadableGeminiError(err).slice(0, 300),
+      });
+      if (timedOut) {
+        timedOutModel = attempt.model;
+        continue;
+      }
+      if (!transient) {
+        throw new SynthesisError('upstream', extractReadableGeminiError(err));
       }
     }
   }
 
-  throw new Error(extractReadableGeminiError(lastError));
+  if (isTimeoutError(lastError)) {
+    throw new SynthesisError('timeout', 'Gemini synthesis timed out. Please try again.');
+  }
+  throw new SynthesisError('upstream', extractReadableGeminiError(lastError));
 }
 
 /**
  * Extracts deterministic graph deltas from a single live dialogue turn.
  */
 export async function synthesizeDialogueTurn(
-  req: SynthesizeTurnRequest
+  req: SynthesizeTurnRequest,
+  ai: GenerateContentClient = createGeminiClient()
 ): Promise<SynthesizeTurnResponse> {
   const startedAt = Date.now();
-  const ai = createGeminiClient();
 
   const compactNodes = req.context.nodes.slice(-30).map((n) => ({
     id: n.id,
@@ -403,7 +477,7 @@ Rules:
   try {
     parsed = JSON.parse(text) as { deltas?: RawGeminiDelta[] };
   } catch {
-    throw new Error('Failed to parse structured JSON deltas from Gemini.');
+    throw new SynthesisError('parse', 'Failed to parse structured JSON deltas from Gemini.');
   }
 
   const deltas = normalizeRawDeltas(parsed.deltas ?? [], [req.turnId]);
@@ -419,10 +493,10 @@ Rules:
  * hidden tensions, or blind-spot open questions as AI-suggested drafts.
  */
 export async function synthesizeGraphInsights(
-  context: CompactGraphContext
+  context: CompactGraphContext,
+  ai: GenerateContentClient = createGeminiClient()
 ): Promise<SynthesizeTurnResponse> {
   const startedAt = Date.now();
-  const ai = createGeminiClient();
 
   const systemInstruction = `You are the systems-thinking synthesis partner for Chitváài Map.
 Inspect the existing 2D knowledge graph and propose 1 to 3 genuinely valuable structural observations:
@@ -444,14 +518,16 @@ Inspect the existing 2D knowledge graph and propose 1 to 3 genuinely valuable st
   const { text, model } = await generateStructuredDeltas(
     ai,
     systemInstruction,
-    prompt
+    prompt,
+    DEFAULT_ATTEMPTS,
+    'insights'
   );
 
   let parsed: { deltas?: RawGeminiDelta[] };
   try {
     parsed = JSON.parse(text) as { deltas?: RawGeminiDelta[] };
   } catch {
-    throw new Error('Failed to parse structured JSON insight deltas from Gemini.');
+    throw new SynthesisError('parse', 'Failed to parse structured JSON insight deltas from Gemini.');
   }
 
   const deltas = normalizeRawDeltas(parsed.deltas ?? [], []);
