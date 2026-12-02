@@ -1,0 +1,92 @@
+name: Deploy
+
+# Manual only. Deploys a tagged, NO-TRAFFIC revision, smoke-tests it, and
+# promotes it only when `promote` is true AND the `production` environment's
+# required reviewers approve (configure in repo Settings → Environments).
+on:
+  workflow_dispatch:
+    inputs:
+      promote:
+        description: Shift 100% traffic to the new revision after smoke tests
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  id-token: write # OIDC token for Workload Identity Federation
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+env:
+  SERVICE: chitva-ai
+
+jobs:
+  stage:
+    name: build · deploy (no traffic) · smoke test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    if: vars.GCP_PROJECT_ID != ''
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run lint && npm test && npm run build
+
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SA }}
+      - uses: google-github-actions/setup-gcloud@v2
+
+      - id: tag
+        run: echo "tag=sha-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+
+      - name: Deploy tagged revision with no traffic
+        run: |
+          gcloud run deploy "$SERVICE" \
+            --project "${{ vars.GCP_PROJECT_ID }}" --region "${{ vars.GCP_REGION }}" \
+            --source . \
+            --service-account "${{ vars.GCP_RUNTIME_SA }}" \
+            --set-secrets GEMINI_API_KEY=CHITVA_AI_GEMINI_API_KEY:latest \
+            --set-env-vars NODE_ENV=production,CHITVA_AI_ENV=production \
+            --memory 512Mi --cpu 1 --concurrency 80 --timeout 60 \
+            --min-instances 0 --max-instances 5 \
+            --no-traffic --tag "${{ steps.tag.outputs.tag }}" \
+            --quiet
+
+      - name: Smoke test tagged URL
+        run: |
+          base=$(gcloud run services describe "$SERVICE" \
+            --project "${{ vars.GCP_PROJECT_ID }}" --region "${{ vars.GCP_REGION }}" \
+            --format='value(status.url)')
+          url="https://${{ steps.tag.outputs.tag }}---${base#https://}"
+          curl -fsS "$url/api/health"
+          curl -fsS -o /dev/null "$url/"
+          code=$(curl -s -o /dev/null -w '%{http_code}' -X POST "$url/api/synthesize" \
+            -H 'Content-Type: application/json' -d '{"text":"x"}')
+          test "$code" = 400 # validation path works without spending tokens
+          echo "smoke ok: $url"
+
+  promote:
+    name: promote to 100% traffic
+    needs: stage
+    if: inputs.promote
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SA }}
+      - uses: google-github-actions/setup-gcloud@v2
+      - run: |
+          gcloud run services update-traffic "$SERVICE" \
+            --project "${{ vars.GCP_PROJECT_ID }}" --region "${{ vars.GCP_REGION }}" \
+            --to-tags "${{ needs.stage.outputs.tag }}=100"
