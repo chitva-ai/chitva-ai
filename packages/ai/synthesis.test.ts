@@ -40,7 +40,14 @@ function fakeClient(byModel: Record<string, Behaviour[]>) {
             );
           case 'hang':
             return new Promise((_, reject) => {
-              signal?.addEventListener('abort', () => reject(signal.reason));
+              // AbortSignal.timeout timers are unref'd (Node 22): hold a ref'd
+              // handle so the event loop stays alive until the abort fires,
+              // as the HTTP server does in production.
+              const keepAlive = setInterval(() => {}, 1_000);
+              signal?.addEventListener('abort', () => {
+                clearInterval(keepAlive);
+                reject(signal.reason);
+              });
             });
         }
       },
