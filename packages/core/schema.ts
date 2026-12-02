@@ -208,7 +208,7 @@ export function exportSnapshotToMarkdown(snapshot: CanvasSnapshot): string {
     '',
     session.description ? `> ${session.description}` : '',
     '',
-    `_Exported from Chitváài Map · ${nodes.length} nodes · ${edges.length} connections · ${turns.length} dialogue turns_`,
+    `_Exported from [Chitváài Map](https://chitva.ai.studio) · ${nodes.length} nodes · ${edges.length} connections · ${turns.length} dialogue turns_`,
     '',
   ];
 
