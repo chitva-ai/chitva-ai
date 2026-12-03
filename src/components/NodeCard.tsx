@@ -1,6 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   Check,
+  ChevronDown,
+  ChevronRight,
   GitBranch,
   Link2,
   Pin,
@@ -10,9 +12,9 @@ import {
   NODE_CARD_HEIGHT,
   NODE_CARD_WIDTH,
   NODE_KIND_META,
-  type NodeKind,
   type ThoughtNode,
 } from '../../packages/core';
+import { KindTag } from '../../packages/ui';
 
 interface NodeCardProps {
   node: ThoughtNode;
@@ -20,6 +22,8 @@ interface NodeCardProps {
   isDimmed: boolean;
   isHighlighted: boolean;
   isRecentlySynthesized: boolean;
+  isChitcodePreview?: boolean;
+  isPreviewMuted?: boolean;
   isConnectSource: boolean;
   connectMode: boolean;
   zoom: number;
@@ -32,24 +36,7 @@ interface NodeCardProps {
   onDismissDraft: (nodeId: string) => void;
   onBranchChild: (nodeId: string) => void;
   onStartConnect: (nodeId: string) => void;
-}
-
-function getKindColor(kind: NodeKind): string {
-  switch (kind) {
-    case 'decision':
-      return 'var(--semantic-success)';
-    case 'question':
-      return 'var(--semantic-warning)';
-    case 'insight':
-      return 'var(--accent-primary)';
-    case 'action':
-      return 'var(--accent-secondary)';
-    case 'evidence':
-      return 'var(--ink-secondary)';
-    case 'concept':
-    default:
-      return 'var(--ink-secondary)';
-  }
+  onToggleParkingLot?: (nodeId: string) => void;
 }
 
 export function NodeCard({
@@ -58,6 +45,8 @@ export function NodeCard({
   isDimmed,
   isHighlighted,
   isRecentlySynthesized,
+  isChitcodePreview = false,
+  isPreviewMuted = false,
   isConnectSource,
   connectMode,
   zoom,
@@ -70,6 +59,7 @@ export function NodeCard({
   onDismissDraft,
   onBranchChild,
   onStartConnect,
+  onToggleParkingLot,
 }: NodeCardProps) {
   const [isDragging, setIsDragging] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
@@ -156,17 +146,27 @@ export function NodeCard({
     }
   };
 
-  const borderStyle = isSelected || isConnectSource
-    ? '2px solid var(--accent-primary)'
-    : isDraft
-      ? '1.5px dashed color-mix(in srgb, var(--accent-primary) 65%, transparent)'
-      : '1.5px solid color-mix(in srgb, var(--ink-primary) 72%, transparent)';
+  const borderStyle = isChitcodePreview
+    ? '2px dashed var(--accent-primary)'
+    : isSelected || isConnectSource
+      ? '2px solid var(--ink-primary)'
+      : isDraft
+        ? '1.5px dashed color-mix(in srgb, var(--accent-primary) 65%, transparent)'
+        : '1.5px solid color-mix(in srgb, var(--ink-primary) 72%, transparent)';
 
-  const boxShadow = isRecentlySynthesized || isHighlighted
-    ? 'var(--ring-live), var(--shadow-node)'
-    : isSelected
-      ? 'var(--shadow-floating)'
-      : 'var(--shadow-node)';
+  const boxShadow = isChitcodePreview
+    ? 'var(--ring-live), var(--shadow-floating)'
+    : isRecentlySynthesized || isHighlighted
+      ? 'var(--ring-live), var(--shadow-node)'
+      : isSelected || isConnectSource
+        ? '0 0 0 3px color-mix(in oklab, var(--ink-primary) 12%, transparent), var(--shadow-floating)'
+        : 'var(--shadow-node)';
+
+  const cardBackground = isChitcodePreview
+    ? 'var(--accent-wash)'
+    : 'var(--bg-surface)';
+
+  const cardOpacity = isDimmed ? 0.28 : isPreviewMuted ? 0.56 : 1;
 
   const authorshipText =
     node.authorship === 'human'
@@ -180,6 +180,7 @@ export function NodeCard({
       data-testid={`thought-node-${node.id}`}
       data-authorship={node.authorship}
       data-kind={node.kind}
+      data-chitcode-preview={isChitcodePreview ? 'true' : undefined}
       role="article"
       aria-label={`${NODE_KIND_META[node.kind].label}: ${node.title}, ${authorshipText}`}
       tabIndex={0}
@@ -202,35 +203,36 @@ export function NodeCard({
       }}
       className={`group absolute flex flex-col justify-between rounded-[12px] p-4 outline-none select-none ${
         isDragging ? 'chitva-dragging cursor-grabbing z-30' : 'chitva-node-transition cursor-grab'
-      } ${isSelected ? 'z-20' : 'z-10'}`}
+      } ${isSelected || isChitcodePreview ? 'z-20' : 'z-10'}`}
       style={{
         width: `${NODE_CARD_WIDTH}px`,
         minHeight: `${NODE_CARD_HEIGHT}px`,
         transform: `translate3d(${node.position.x}px, ${node.position.y}px, 0)`,
-        backgroundColor: 'var(--bg-surface)',
+        backgroundColor: cardBackground,
         border: borderStyle,
         boxShadow,
-        opacity: isDimmed ? 0.28 : 1,
+        opacity: cardOpacity,
       }}
     >
       {/* Top Eyebrow Metadata (Clean Unboxed Text, Zero Pills) */}
       <div>
         <div className="mb-1.5 flex items-center justify-between gap-2 text-[11px] font-medium">
           <div className="flex items-center gap-1.5 min-w-0">
-            <span
-              className="tracking-[0.04em] uppercase"
-              style={{ color: getKindColor(node.kind) }}
-            >
-              {NODE_KIND_META[node.kind].label}
-            </span>
+            <KindTag kind={node.kind} />
             <span aria-hidden="true" style={{ color: 'var(--ink-muted)' }}>
               ·
             </span>
             <span
-              style={{
-                color: isDraft ? 'var(--accent-primary)' : 'var(--ink-muted)',
-              }}
+              className="inline-flex items-center gap-1"
+              style={{ color: 'var(--ink-secondary)' }}
             >
+              {isDraft && (
+                <span
+                  aria-hidden="true"
+                  className="h-1.5 w-1.5 rounded-full shrink-0"
+                  style={{ backgroundColor: 'var(--accent-primary)' }}
+                />
+              )}
               {authorshipText}
             </span>
           </div>
@@ -248,7 +250,7 @@ export function NodeCard({
             {isDraft && node.provenance.confidence !== undefined && (
               <span
                 className="font-mono text-[10px] tabular-nums"
-                style={{ color: 'var(--ink-muted)' }}
+                style={{ color: 'var(--ink-secondary)' }}
               >
                 {Math.round(node.provenance.confidence * 100)}%
               </span>
@@ -277,7 +279,7 @@ export function NodeCard({
             className="font-display w-full resize-none rounded-md border px-1.5 py-1 text-[15px] leading-[20px] font-semibold outline-none"
             style={{
               backgroundColor: 'var(--bg-canvas)',
-              borderColor: 'var(--accent-primary)',
+              borderColor: 'var(--ink-primary)',
               color: 'var(--ink-primary)',
             }}
           />
@@ -290,13 +292,88 @@ export function NodeCard({
           </h3>
         )}
 
-        {node.summary && (
-          <p
-            className="mt-1.5 line-clamp-2 text-[13px] leading-[18px]"
-            style={{ color: 'var(--ink-secondary)' }}
-          >
-            {node.summary}
-          </p>
+        {node.metadata?.variant === 'decision_card' ? (
+          <dl className="mt-2.5 space-y-2 border-t border-hairline pt-2.5 text-[12px] leading-[17px]">
+            <div>
+              <dt className="text-[10px] font-semibold uppercase tracking-[0.05em] text-ink-secondary">
+                Decision
+              </dt>
+              <dd className="mt-0.5 text-ink">
+                {node.metadata.decision}
+              </dd>
+            </div>
+            <div className="border-t border-hairline pt-2">
+              <dt className="text-[10px] font-semibold uppercase tracking-[0.05em] text-ink-secondary">
+                Owner
+              </dt>
+              <dd className="mt-0.5 font-medium text-ink">
+                {node.metadata.owner}
+              </dd>
+            </div>
+            <div className="border-t border-hairline pt-2">
+              <dt className="text-[10px] font-semibold uppercase tracking-[0.05em] text-ink-secondary">
+                Open Question
+              </dt>
+              <dd className="mt-0.5 text-ink-secondary">
+                {node.metadata.openQuestion}
+              </dd>
+            </div>
+          </dl>
+        ) : node.metadata?.variant === 'parking_lot' ? (
+          <div className="mt-2">
+            {node.summary && (
+              <p className="text-[12px] leading-[17px] text-ink-secondary">
+                {node.summary}
+              </p>
+            )}
+            <button
+              type="button"
+              data-testid={`parking-lot-toggle-${node.id}`}
+              onClick={(e) => {
+                e.stopPropagation();
+                onToggleParkingLot?.(node.id);
+              }}
+              aria-expanded={!node.metadata.collapsed}
+              className="mt-2 flex w-full items-center justify-between gap-2 border-t border-hairline pt-2 text-left text-[11px] font-medium text-ink transition-colors hover:text-ink-secondary"
+            >
+              <span>
+                {node.metadata.parkedItems.length} parked{' '}
+                {node.metadata.parkedItems.length === 1 ? 'thought' : 'thoughts'}
+              </span>
+              <span className="inline-flex items-center gap-1 text-ink-secondary">
+                <span>{node.metadata.collapsed ? 'Expand' : 'Collapse'}</span>
+                {node.metadata.collapsed ? (
+                  <ChevronRight className="h-3.5 w-3.5" />
+                ) : (
+                  <ChevronDown className="h-3.5 w-3.5" />
+                )}
+              </span>
+            </button>
+
+            {!node.metadata.collapsed && (
+              <ul className="mt-2 space-y-2 border-t border-hairline pt-2">
+                {node.metadata.parkedItems.map((item) => (
+                  <li key={item.id} className="text-[12px] leading-[16px]">
+                    <div className="font-medium text-ink">{item.title}</div>
+                    {item.summary && (
+                      <div className="mt-0.5 text-[11px] text-ink-secondary">
+                        {item.summary}
+                      </div>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        ) : (
+          node.summary && (
+            <p
+              className="mt-1.5 line-clamp-2 text-[13px] leading-[18px]"
+              style={{ color: 'var(--ink-secondary)' }}
+            >
+              {node.summary}
+            </p>
+          )
         )}
       </div>
 
