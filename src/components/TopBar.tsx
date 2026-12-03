@@ -8,6 +8,7 @@ import {
   Sun,
 } from 'lucide-react';
 import type { CanvasSnapshot } from '../../packages/core';
+import { IconButton, Kbd, Wordmark } from '../../packages/ui';
 import type { PresetKey, ThemeMode } from '../hooks/useChitvaStore';
 
 export type NodeFilter = 'all' | 'concept' | 'decision' | 'question' | 'drafts';
@@ -97,14 +98,7 @@ export function TopBar({
     >
       {/* Zone 1: Brand Wordmark + Session Context */}
       <div className="flex min-w-0 items-center gap-3">
-        <span
-          className="font-display text-[17px] font-semibold tracking-[-0.02em] whitespace-nowrap shrink-0"
-          style={{ color: 'var(--ink-primary)' }}
-        >
-          Chitv
-          <span style={{ color: 'var(--accent-primary)' }}>áà</span>
-          i
-        </span>
+        <Wordmark className="text-[17px] shrink-0" />
 
         <span
           aria-hidden="true"
@@ -133,7 +127,7 @@ export function TopBar({
               className="w-60 rounded-md border px-2 py-1 text-sm font-medium outline-none"
               style={{
                 backgroundColor: 'var(--bg-canvas)',
-                borderColor: 'var(--accent-primary)',
+                borderColor: 'var(--ink-primary)',
                 color: 'var(--ink-primary)',
               }}
             />
@@ -187,6 +181,29 @@ export function TopBar({
               >
                 Switch Workspace Session
               </div>
+
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setMenuOpen(false);
+                  onLoadPreset('warmup');
+                }}
+                className="flex w-full flex-col rounded-lg px-3 py-2 text-left transition-colors hover:bg-[var(--bg-subtle)]"
+              >
+                <span
+                  className="text-xs font-medium"
+                  style={{ color: 'var(--ink-primary)' }}
+                >
+                  Q1 Launch Readiness Sync
+                </span>
+                <span
+                  className="text-[11px]"
+                  style={{ color: 'var(--ink-secondary)' }}
+                >
+                  3-step Chitanion first-user warm-up
+                </span>
+              </button>
 
               <button
                 type="button"
@@ -278,25 +295,23 @@ export function TopBar({
               className="flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors whitespace-nowrap shrink-0"
               style={{
                 backgroundColor: isActive ? 'var(--bg-surface)' : 'transparent',
-                color: isActive
-                  ? f.id === 'drafts' && f.count > 0
-                    ? 'var(--accent-primary)'
-                    : 'var(--ink-primary)'
-                  : 'var(--ink-secondary)',
+                color: isActive ? 'var(--ink-primary)' : 'var(--ink-secondary)',
                 boxShadow: isActive
                   ? '0 1px 2px rgba(30, 36, 43, 0.06)'
                   : 'none',
               }}
             >
+              {f.id === 'drafts' && f.count > 0 && (
+                <span
+                  aria-hidden="true"
+                  className="h-1.5 w-1.5 rounded-full shrink-0"
+                  style={{ backgroundColor: 'var(--accent-primary)' }}
+                />
+              )}
               <span>{f.label}</span>
               <span
                 className="font-mono text-[11px] tabular-nums"
-                style={{
-                  color:
-                    f.id === 'drafts' && f.count > 0
-                      ? 'var(--accent-primary)'
-                      : 'var(--ink-muted)',
-                }}
+                style={{ color: 'var(--ink-secondary)' }}
               >
                 {f.count}
               </span>
@@ -319,49 +334,26 @@ export function TopBar({
         >
           <Search className="h-3.5 w-3.5" />
           <span>Search</span>
-          <kbd
-            className="font-mono text-[10px]"
-            style={{ color: 'var(--ink-muted)' }}
-          >
-            ⌘K
-          </kbd>
+          <Kbd>⌘K</Kbd>
         </button>
 
-        <button
-          type="button"
-          onClick={onOpenExport}
-          aria-label="Export map"
-          className="flex h-8 w-8 items-center justify-center rounded-lg border transition-colors hover:bg-[var(--bg-subtle)] shrink-0"
-          style={{
-            borderColor: 'var(--border-hairline)',
-            color: 'var(--ink-secondary)',
-          }}
+        <IconButton
+          label="Export map"
           title="Export Markdown or JSON"
-        >
-          <Download className="h-3.5 w-3.5" />
-        </button>
+          icon={<Download />}
+          onClick={onOpenExport}
+        />
 
-        <button
-          type="button"
-          onClick={onToggleTheme}
-          aria-label={
+        <IconButton
+          label={
             theme === 'light'
               ? 'Switch to Deep Slate dark theme'
               : 'Switch to Warm Paper light theme'
           }
-          className="flex h-8 w-8 items-center justify-center rounded-lg border transition-colors hover:bg-[var(--bg-subtle)] shrink-0"
-          style={{
-            borderColor: 'var(--border-hairline)',
-            color: 'var(--ink-secondary)',
-          }}
           title={theme === 'light' ? 'Deep Slate mode' : 'Warm Paper mode'}
-        >
-          {theme === 'light' ? (
-            <Moon className="h-3.5 w-3.5" />
-          ) : (
-            <Sun className="h-3.5 w-3.5" />
-          )}
-        </button>
+          icon={theme === 'light' ? <Moon /> : <Sun />}
+          onClick={onToggleTheme}
+        />
 
         <button
           type="button"

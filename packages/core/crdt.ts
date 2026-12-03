@@ -11,6 +11,10 @@
 
 import * as Y from 'yjs';
 import {
+  buildChitcodeTransform,
+  type ChitcodeCommand,
+} from './chitanion';
+import {
   arrangeUnpinnedNodes,
   findCollisionFreePosition,
   type Point,
@@ -506,6 +510,70 @@ export class ChitvaGraphStore {
     }, ORIGIN_HUMAN);
 
     return updates.size;
+  }
+
+  /**
+   * Executes a user-consented Chitanion Chitcode structural shortcut inside a
+   * single atomic ORIGIN_HUMAN transaction so Cmd/Ctrl+Z reverses the entire move.
+   */
+  public applyChitcode(command: ChitcodeCommand): {
+    applied: boolean;
+    resultingNodeIds: string[];
+  } {
+    const mapId = (this.sessionMap.get('id') as string) || 'map_default';
+    const nodes = Array.from(this.nodesMap.values());
+    const edges = Array.from(this.edgesMap.values());
+    const transform = buildChitcodeTransform(command, nodes, edges, mapId);
+    if (!transform) {
+      return { applied: false, resultingNodeIds: [] };
+    }
+
+    const now = new Date().toISOString();
+    // Flush any pending undo group so each Chitcode gets its own clean undo step
+    this.undoManager.stopCapturing();
+    this.doc.transact(() => {
+      for (const edgeId of transform.removeEdgeIds) {
+        this.edgesMap.delete(edgeId);
+      }
+      for (const nodeId of transform.removeNodeIds) {
+        this.nodesMap.delete(nodeId);
+      }
+      for (const node of transform.upsertNodes) {
+        this.nodesMap.set(node.id, structuredClone(node));
+      }
+      for (const edge of transform.upsertEdges) {
+        this.edgesMap.set(edge.id, structuredClone(edge));
+      }
+      this.sessionMap.set('updatedAt', now);
+    }, ORIGIN_HUMAN);
+    this.undoManager.stopCapturing();
+
+    return { applied: true, resultingNodeIds: transform.resultingNodeIds };
+  }
+
+  /**
+   * Toggles expand/collapse on a collapsible Parking Lot node created by /park-tangent.
+   */
+  public toggleParkingLot(nodeId: string): boolean {
+    const current = this.nodesMap.get(nodeId);
+    if (!current || current.metadata?.variant !== 'parking_lot') return false;
+
+    const now = new Date().toISOString();
+    const updated: ThoughtNode = {
+      ...current,
+      metadata: {
+        ...current.metadata,
+        collapsed: !current.metadata.collapsed,
+      },
+      updatedAt: now,
+    };
+
+    this.doc.transact(() => {
+      this.nodesMap.set(nodeId, updated);
+      this.sessionMap.set('updatedAt', now);
+    }, ORIGIN_HUMAN);
+
+    return true;
   }
 
   public addDialogueTurn(params: {

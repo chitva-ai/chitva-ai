@@ -4,6 +4,7 @@ import {
   exportSnapshotToMarkdown,
   type CanvasSnapshot,
 } from '../../packages/core';
+import { Button, IconButton } from '../../packages/ui';
 
 interface ExportModalProps {
   open: boolean;
@@ -86,15 +87,11 @@ export function ExportModal({ open, snapshot, onClose }: ExportModalProps) {
               Portable output grounded in @chitva-ai/core provenance
             </p>
           </div>
-          <button
-            type="button"
+          <IconButton
+            label="Close export modal"
+            icon={<X />}
             onClick={onClose}
-            aria-label="Close export modal"
-            className="flex h-7 w-7 items-center justify-center rounded-md hover:bg-[var(--bg-subtle)]"
-            style={{ color: 'var(--ink-muted)' }}
-          >
-            <X className="h-4 w-4" />
-          </button>
+          />
         </div>
 
         <div
@@ -164,18 +161,14 @@ export function ExportModal({ open, snapshot, onClose }: ExportModalProps) {
                 </>
               )}
             </button>
-            <button
-              type="button"
+            <Button
+              variant="primary"
+              size="sm"
+              icon={<Download />}
               onClick={handleDownload}
-              className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium"
-              style={{
-                backgroundColor: 'var(--ink-primary)',
-                color: 'var(--bg-surface)',
-              }}
             >
-              <Download className="h-3.5 w-3.5" />
-              <span>Download .{format === 'markdown' ? 'md' : 'json'}</span>
-            </button>
+              Download .{format === 'markdown' ? 'md' : 'json'}
+            </Button>
           </div>
         </div>
 
