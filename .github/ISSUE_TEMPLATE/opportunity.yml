@@ -1,0 +1,52 @@
+name: Contribution opportunity
+description: A scoped, well-defined piece of work that a contributor can pick up
+labels: ["opportunity"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Opportunities are scoped tasks maintainers have verified against the code. Contributors get learning, recognition and reputation. See CONTRIBUTING.md for what is and is not offered.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why it matters
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope
+      description: Files and areas involved; what is out of scope.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      placeholder: "- [ ] ..."
+    validations:
+      required: true
+  - type: input
+    id: skills
+    attributes:
+      label: Skills
+    validations:
+      required: true
+  - type: dropdown
+    id: size
+    attributes:
+      label: Size estimate
+      options: ["S (hours)", "M (a day or two)", "L (several days)"]
+    validations:
+      required: true
+  - type: input
+    id: contact
+    attributes:
+      label: Mentor / contact
+      description: Who answers questions on this task.
