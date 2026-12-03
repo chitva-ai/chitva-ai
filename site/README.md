@@ -31,3 +31,15 @@ Requires Node ≥ 22.
 ## Hosting
 
 `/firebase.json` (repo root) serves `site/dist` on Firebase Hosting. Hashed files in `/_astro/` are cached for a year as `immutable`; HTML is `no-cache`. Deploys are not automated yet. Do not deploy without founder approval.
+
+## Firebase
+
+- Project `chitva-ai` (alias `default` in `/.firebaserc`), Hosting site `chitva-ai` → https://chitva-ai.web.app
+- Web app "Chitváài Web (chitvaai.com)"; SDK config in `src/lib/firebase.ts` (public identifiers, lazy-initialised, not imported yet, so the site still ships zero JS).
+- Deploy from the repo root after building:
+
+  ```sh
+  (cd site && npm run build) && npx -y firebase-tools@latest deploy --only hosting
+  ```
+
+- Preview channel instead of live: `npx -y firebase-tools@latest hosting:channel:deploy preview --expires 7d`
