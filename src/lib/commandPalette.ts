@@ -5,6 +5,18 @@
  * (nodes first, then quick actions). Arrow keys cycle through all positions.
  */
 
+export type PaletteMode = 'all' | 'actions';
+
+/**
+ * A leading ">" switches to actions-only search, as in VS Code's command
+ * palette. Returns the mode and the search text without the prefix.
+ */
+export function parsePaletteQuery(raw: string): { mode: PaletteMode; text: string } {
+  const trimmed = raw.trimStart();
+  if (trimmed.startsWith('>')) return { mode: 'actions', text: trimmed.slice(1).trim() };
+  return { mode: 'all', text: raw.trim() };
+}
+
 /** Every whitespace-separated query term must appear somewhere in the text. */
 export function matchesQuery(text: string, query: string): boolean {
   const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);

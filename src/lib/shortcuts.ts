@@ -83,6 +83,12 @@ export const SHORTCUT_GROUPS: readonly ShortcutGroup[] = [
       { label: 'Run a quick action', keys: [`Mod+1–${LAST_ACTION}`], note: 'Anywhere, even mid-search' },
       { label: 'Run a quick action', keys: [`1–${LAST_ACTION}`], note: 'From a result or an empty search' },
       { label: 'Back to search', keys: ['/'] },
+      {
+        label: 'Search actions only',
+        keys: ['>'],
+        note: 'Type first in search, as in VS Code',
+        keywords: 'commands vscode prefix filter actions mode greater',
+      },
     ],
   },
   {

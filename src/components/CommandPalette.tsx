@@ -23,6 +23,7 @@ import {
   isPrintableKey,
   matchesQuery,
   moveFocus,
+  parsePaletteQuery,
 } from '../lib/commandPalette';
 
 const MOD = commandKeyLabel(currentPlatform());
@@ -73,6 +74,7 @@ const ROW =
  *   ↑ ↓        move between search, node results and quick actions (cycles)
  *   Home End   first / last result (when a result is focused)
  *   ↵          from search: open the top result; on a result: activate it
+ *   >          as the first character: search actions only (VS Code)
  *   ⌘1–9       run that quick action from anywhere, even mid-query (Raycast);
  *              holding ⌘ reveals the ⌘-prefixed badges. Ctrl on Windows/Linux.
  *   1–9        run that quick action (from a result, or from an empty search)
@@ -127,12 +129,15 @@ export function CommandPalette({
     };
   }, [open]);
 
+  const { mode, text } = parsePaletteQuery(query);
+
   const matchedNodes = useMemo(() => {
-    if (!query.trim()) return nodes.slice(0, 6);
+    if (mode === 'actions') return [];
+    if (!text) return nodes.slice(0, 6);
     return nodes
-      .filter((n) => matchesQuery(`${n.title} ${n.summary ?? ''} ${n.kind}`, query))
+      .filter((n) => matchesQuery(`${n.title} ${n.summary ?? ''} ${n.kind}`, text))
       .slice(0, 8);
-  }, [nodes, query]);
+  }, [nodes, mode, text]);
 
   // Labels, numbers and keywords live in src/lib/shortcuts.ts (shared with ⌘/ help).
   const actions = useMemo<QuickAction[]>(() => {
@@ -161,7 +166,7 @@ export function CommandPalette({
     }));
   }, [theme, systemTheme, onAddNode, onSurfaceInsights, onFitView, onChangeTheme, onOpenExport, onOpenShortcuts]);
 
-  const matchedActions = useMemo(() => filterActions(actions, query), [actions, query]);
+  const matchedActions = useMemo(() => filterActions(actions, text), [actions, text]);
 
   if (!open) return null;
 
@@ -234,7 +239,7 @@ export function CommandPalette({
       return;
     }
 
-    const digit = actionShortcut(e, { inSearch, query });
+    const digit = actionShortcut(e, { inSearch, query: text }); // ">" alone counts as empty
     if (digit !== null) {
       // ⌘N is a deliberate chord: it runs action N even when the query hides it.
       // A bare digit only runs an action that is visible.
@@ -296,51 +301,61 @@ export function CommandPalette({
               onChange={(e) => setQuery(e.target.value)}
               onFocus={() => setInputFocused(true)}
               onBlur={() => setInputFocused(false)}
-              placeholder="Jump to a node or run a workspace command…"
-              aria-label="Search nodes and quick actions"
+              placeholder="Jump to a node, or type > for actions only…"
+              aria-label={mode === 'actions' ? 'Search quick actions' : 'Search nodes and quick actions'}
               aria-keyshortcuts="/"
               className="w-full bg-transparent text-sm outline-none"
               style={{ color: 'var(--ink-primary)' }}
             />
+            {mode === 'actions' && (
+              <span className="shrink-0 text-[11px] font-medium" style={{ color: 'var(--ink-muted)' }}>
+                Actions only
+              </span>
+            )}
             <Kbd className="shrink-0">ESC</Kbd>
           </div>
 
           <div className="max-h-80 overflow-y-auto p-2">
-            <SectionLabel>Nodes on Canvas ({matchedNodes.length})</SectionLabel>
-            {matchedNodes.length === 0 ? (
-              <p className="px-2.5 py-2 text-xs" style={{ color: 'var(--ink-secondary)' }}>
-                No matching nodes found.
-              </p>
-            ) : (
-              matchedNodes.map((n, i) => (
-                <button
-                  key={n.id}
-                  ref={(el) => {
-                    itemRefs.current[i] = el;
-                  }}
-                  type="button"
-                  onClick={() => selectNode(n.id)}
-                  className={`${ROW} justify-between gap-3`}
-                >
-                  <div className="min-w-0">
-                    <div className="truncate text-xs font-medium" style={{ color: 'var(--ink-primary)' }}>
-                      {n.title}
-                    </div>
-                    {n.summary && (
-                      <div className="truncate text-[11px] font-normal" style={{ color: 'var(--ink-secondary)' }}>
-                        {n.summary}
+            {mode === 'all' && (
+              <>
+                <SectionLabel>Nodes on Canvas ({matchedNodes.length})</SectionLabel>
+                {matchedNodes.length === 0 ? (
+                  <p className="px-2.5 py-2 text-xs" style={{ color: 'var(--ink-secondary)' }}>
+                    No matching nodes found.
+                  </p>
+                ) : (
+                  matchedNodes.map((n, i) => (
+                    <button
+                      key={n.id}
+                      ref={(el) => {
+                        itemRefs.current[i] = el;
+                      }}
+                      type="button"
+                      onClick={() => selectNode(n.id)}
+                      className={`${ROW} justify-between gap-3`}
+                    >
+                      <div className="min-w-0">
+                        <div className="truncate text-xs font-medium" style={{ color: 'var(--ink-primary)' }}>
+                          {n.title}
+                        </div>
+                        {n.summary && (
+                          <div className="truncate text-[11px] font-normal" style={{ color: 'var(--ink-secondary)' }}>
+                            {n.summary}
+                          </div>
+                        )}
                       </div>
-                    )}
-                  </div>
-                  <span className="flex shrink-0 items-center gap-1.5">
-                    <KindTag kind={n.kind} />
-                    {enterHint && i === 0 && <Kbd aria-hidden="true">↵</Kbd>}
-                  </span>
-                </button>
-              ))
+                      <span className="flex shrink-0 items-center gap-1.5">
+                        <KindTag kind={n.kind} />
+                        {enterHint && i === 0 && <Kbd aria-hidden="true">↵</Kbd>}
+                      </span>
+                    </button>
+                  ))
+                )}
+
+                <div className="my-2 border-t" style={{ borderColor: 'var(--border-hairline)' }} />
+              </>
             )}
 
-            <div className="my-2 border-t" style={{ borderColor: 'var(--border-hairline)' }} />
             <SectionLabel>Quick Actions ({matchedActions.length})</SectionLabel>
             {matchedActions.length === 0 ? (
               <p className="px-2.5 py-2 text-xs" style={{ color: 'var(--ink-secondary)' }}>

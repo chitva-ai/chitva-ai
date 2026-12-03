@@ -66,6 +66,7 @@ test('help search finds shortcuts by label, synonym, key name or symbol', () => 
   assert.ok(labels('cmd d').includes('Start or stop live voice'));
   assert.ok(labels('escape').includes('Close, cancel or clear selection'));
   assert.ok(labels('dark').includes('Use Deep Slate (dark) canvas'), 'quick actions are searchable');
+  assert.ok(labels('vscode').includes('Search actions only'));
 });
 
 test('a matching group title keeps the whole group; misses drop groups', () => {

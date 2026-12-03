@@ -6,6 +6,7 @@ import {
   isTypingTarget,
   matchesQuery,
   moveFocus,
+  parsePaletteQuery,
   actionShortcut,
 } from './commandPalette';
 
@@ -69,4 +70,12 @@ test('typing targets suppress global shortcuts such as "/"', () => {
   assert.ok(isTypingTarget({ tagName: 'DIV', isContentEditable: true }));
   assert.ok(!isTypingTarget({ tagName: 'BUTTON' }));
   assert.ok(!isTypingTarget(null));
+});
+
+test('a leading ">" searches actions only (VS Code), with or without a space', () => {
+  assert.deepEqual(parsePaletteQuery('>theme'), { mode: 'actions', text: 'theme' });
+  assert.deepEqual(parsePaletteQuery('  > dark  '), { mode: 'actions', text: 'dark' });
+  assert.deepEqual(parsePaletteQuery('>'), { mode: 'actions', text: '' });
+  assert.deepEqual(parsePaletteQuery('roadmap > beta'), { mode: 'all', text: 'roadmap > beta' }, 'only a prefix counts');
+  assert.deepEqual(parsePaletteQuery(''), { mode: 'all', text: '' });
 });
