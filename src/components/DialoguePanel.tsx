@@ -519,7 +519,7 @@ export function DialoguePanel({
               borderColor: isListening
                 ? 'var(--accent-primary)'
                 : 'var(--border-hairline)',
-              color: isListening ? '#FFFFFF' : 'var(--ink-primary)',
+              color: isListening ? 'var(--on-accent)' : 'var(--ink-primary)',
             }}
           >
             {isListening ? (
@@ -608,7 +608,7 @@ export function DialoguePanel({
               className="flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-medium transition-colors disabled:opacity-45"
               style={{
                 backgroundColor: 'var(--accent-primary)',
-                color: '#FFFFFF',
+                color: 'var(--on-accent)',
               }}
             >
               <Send className="h-3.5 w-3.5" />

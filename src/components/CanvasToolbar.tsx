@@ -8,6 +8,7 @@ import {
   Redo2,
   Undo2,
 } from 'lucide-react';
+import { IconButton } from '../../packages/ui';
 import type { NodeKind } from '../../packages/core';
 
 interface CanvasToolbarProps {
@@ -97,7 +98,7 @@ export function CanvasToolbar({
             backgroundColor: connectMode
               ? 'var(--accent-primary)'
               : 'transparent',
-            color: connectMode ? '#FFFFFF' : 'var(--ink-secondary)',
+            color: connectMode ? 'var(--on-accent)' : 'var(--ink-secondary)',
           }}
         >
           <Link2 className="h-3.5 w-3.5" />
@@ -140,28 +141,20 @@ export function CanvasToolbar({
 
       {/* Undo / Redo */}
       <div className="hidden sm:flex items-center gap-0.5">
-        <button
-          type="button"
+        <IconButton
+          label="Undo"
+          icon={<Undo2 />}
           onClick={onUndo}
           disabled={!canUndo}
-          aria-label="Undo"
           title="Undo (Cmd+Z)"
-          className="flex h-7 w-7 items-center justify-center rounded-md transition-colors hover:bg-[var(--bg-subtle)] disabled:opacity-35"
-          style={{ color: 'var(--ink-secondary)' }}
-        >
-          <Undo2 className="h-3.5 w-3.5" />
-        </button>
-        <button
-          type="button"
+        />
+        <IconButton
+          label="Redo"
+          icon={<Redo2 />}
           onClick={onRedo}
           disabled={!canRedo}
-          aria-label="Redo"
           title="Redo (Cmd+Shift+Z)"
-          className="flex h-7 w-7 items-center justify-center rounded-md transition-colors hover:bg-[var(--bg-subtle)] disabled:opacity-35"
-          style={{ color: 'var(--ink-secondary)' }}
-        >
-          <Redo2 className="h-3.5 w-3.5" />
-        </button>
+        />
       </div>
 
       <div
@@ -171,30 +164,22 @@ export function CanvasToolbar({
 
       {/* Zoom & Fit Viewport */}
       <div className="hidden md:flex items-center gap-0.5">
-        <button
-          type="button"
+        <IconButton
+          label="Zoom out"
+          icon={<Minus />}
           onClick={onZoomOut}
-          aria-label="Zoom out"
-          className="flex h-7 w-7 items-center justify-center rounded-md transition-colors hover:bg-[var(--bg-subtle)]"
-          style={{ color: 'var(--ink-secondary)' }}
-        >
-          <Minus className="h-3.5 w-3.5" />
-        </button>
+        />
         <span
           className="w-11 text-center font-mono text-[11px] tabular-nums"
           style={{ color: 'var(--ink-secondary)' }}
         >
           {Math.round(zoom * 100)}%
         </span>
-        <button
-          type="button"
+        <IconButton
+          label="Zoom in"
+          icon={<Plus />}
           onClick={onZoomIn}
-          aria-label="Zoom in"
-          className="flex h-7 w-7 items-center justify-center rounded-md transition-colors hover:bg-[var(--bg-subtle)]"
-          style={{ color: 'var(--ink-secondary)' }}
-        >
-          <Plus className="h-3.5 w-3.5" />
-        </button>
+        />
         <button
           type="button"
           onClick={onFitView}
