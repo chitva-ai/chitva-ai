@@ -86,3 +86,7 @@ Be clear-eyed about this before investing time.
 ## Questions
 
 Open an issue using one of the templates, or comment on the opportunity you are interested in. Report security issues privately per [SECURITY.md](SECURITY.md).
+
+## Licensing of contributions
+
+Code is licensed under [Apache-2.0](LICENSE) and documentation under [CC-BY-4.0](docs/LICENSE.md). By signing off your commits (DCO) you certify you have the right to submit your contribution under these licences.

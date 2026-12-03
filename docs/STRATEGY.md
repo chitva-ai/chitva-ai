@@ -79,7 +79,7 @@ Every product and interface decision is also checked against these four:
 - Provenance is visible. AI drafts look different until a person accepts or edits them. Human-owned nodes are protected from AI changes.
 - Maps persist locally in the browser and export to Markdown or JSON.
 - Reliability: every Gemini call has a deadline with a fallback model ([ADR-0001](./decisions/0001-bounded-gemini-latency.md)), and failures are logged as structured JSON.
-- Quality is measured. A black-box eval (8 cases) runs against production. The latest run (revision `chitva-ai-00005-6h9`): 100% success, 0 invariant violations, tension, question and summary coverage at 100%, p50 latency about 4.6 s. See [`evals/reports/`](../evals/reports/).
+- Quality is measured. A black-box eval (8 cases) runs against production. The latest run (revision 5): 100% success, 0 invariant violations, tension, question and summary coverage at 100%, p50 latency about 4.6 s. See [`evals/reports/`](../evals/reports/).
 
 **In progress:**
 

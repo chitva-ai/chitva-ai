@@ -1,4 +1,4 @@
-# Code-split the main JS bundle (~532 kB)
+# Code-split the main JS bundle (about 530 kB)
 
 **Suggested labels:** `opportunity`, `performance`, `good first issue`
 **Size:** S  **Good first issue:** yes
