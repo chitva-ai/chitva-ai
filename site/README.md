@@ -30,7 +30,7 @@ Requires Node ≥ 22.
 
 ## Hosting
 
-`/firebase.json` (repo root) serves `site/dist` on Firebase Hosting. Hashed files in `/_astro/` are cached for a year as `immutable`; HTML is `no-cache`. Deploys are not automated yet. Do not deploy without founder approval.
+`/firebase.json` (repo root) serves `site/dist` on Firebase Hosting. Hashed files in `/_astro/` are cached for a year as `immutable`; HTML is `no-cache`. Deploys are not automated yet. Deploys are made by maintainers.
 
 ## Firebase
 

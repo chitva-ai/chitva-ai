@@ -121,6 +121,32 @@ const links = [
     background: var(--bg-subtle);
   }
 
+  /* Very narrow (below 24rem, e.g. 320px phones): brand and CTA share the
+     first row; the theme toggle moves to the end of the nav row so the
+     header never overflows horizontally. */
+  @media (max-width: 23.999rem) {
+    .header-inner {
+      grid-template-columns: minmax(0, 1fr) auto auto;
+      grid-template-areas:
+        'brand cta cta'
+        'nav nav toggle';
+    }
+
+    .header-actions {
+      display: contents;
+    }
+
+    .header-cta.site-cta {
+      grid-area: cta;
+    }
+
+    .theme-toggle {
+      grid-area: toggle;
+      align-self: start;
+      justify-self: end;
+    }
+  }
+
   /* Wide: one row, nav between brand and actions; sticky. */
   @media (min-width: 56rem) {
     .site-header {
