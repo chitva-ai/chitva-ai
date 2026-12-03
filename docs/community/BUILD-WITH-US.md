@@ -4,7 +4,7 @@ Chitváài (Chitva AI) is an open-source, AI-native thinking environment. Its fi
 
 We are looking for a small founding group of 3–5 people to help shape it. This page explains what exists, what is open, what we look for, and what you can and cannot expect from contributing.
 
-*Last reviewed: 2 December 2026. Strategy and principles: [`../STRATEGY.md`](../STRATEGY.md).*
+*Last reviewed: 3 December 2026. Strategy and principles: [`../STRATEGY.md`](../STRATEGY.md). What is live and what comes next: [`../ROADMAP.md`](../ROADMAP.md).*
 
 ---
 
@@ -16,14 +16,15 @@ Chitváài takes a different position. AI should make the shape of a conversatio
 
 ## What exists today (verified)
 
-Everything below has evidence in this repository. See [`../STATUS.md`](../STATUS.md) for details.
+Everything below has evidence in this repository. See the [roadmap](../ROADMAP.md) for details.
 
 - **A live product:** [app.chitvaai.com](https://app.chitvaai.com). You type turns, or speak them where the browser supports speech recognition. Gemini proposes typed nodes and relations on a spatial canvas. AI drafts look different until a person accepts them. Maps are stored in your browser and export to Markdown or JSON.
+- **A guided first run (Chitanion):** on a sample map, three structural moves (park a tangent, surface a tension, lock a decision) are offered one at a time. Each is previewed on hover, applied only when you click, and undone in one step.
 - **Tested invariants:** AI never overwrites human-written, accepted or pinned nodes, and never re-proposes something you dismissed.
 - **Bounded latency and visible failures:** every model call has a deadline and a fallback, and failures produce structured logs. Before this change, the worst requests took about 240 s ([ADR-0001](../decisions/0001-bounded-gemini-latency.md)).
 - **An eval harness:** 8 black-box cases that measure invariant violations, tension and question recall, summary coverage and latency. The latest production run: 0 violations, 100% on recall and coverage, p50 about 4.6 s ([`../../evals/reports/`](../../evals/reports/)).
 - **A CI gate:** every pull request is type-checked, tested and built.
-- **Written decisions and lessons:** [ADRs](../decisions/), a [learning log](../LEARNING-LOG.md) and release runbooks ([`../runbooks/`](../runbooks/)).
+- **Written decisions:** [ADRs](../decisions/), release runbooks ([`../runbooks/`](../runbooks/)) and a [changelog](../../CHANGELOG.md).
 
 Most of this was built by AI agents directed and reviewed by the founder. That is how we work, not a shortcut (see "How contribution and attribution work" below).
 
@@ -31,8 +32,8 @@ Most of this was built by AI agents directed and reviewed by the founder. That i
 
 - Maps are single-user and stored in one browser. Nothing is shared or synced yet.
 - The eval suite is small (8 cases) and does not cover many real conversation patterns.
-- The production server still compiles TypeScript at start-up, and the main JavaScript bundle is about 530 kB with no code-splitting.
-- Design tokens in code have drifted from the design system. Some naming in code differs from the documentation (provenance labels, environment variable prefix).
+- The production server may still compile TypeScript at start-up (the compiled bundle is not yet verified on the release path), and the main JavaScript bundle is about 530 kB with no code-splitting.
+- Some naming in code differs from the documentation (provenance labels, environment variable prefix).
 - Accessibility, keyboard flow and first-run experience on the canvas have not been reviewed.
 - Releases go through Google AI Studio, not CI ([runbook](../runbooks/release-ai-studio.md)). Owning the production environment is deferred.
 - Chitváài Graph and Studio are ideas to explore, not designs.
@@ -60,7 +61,7 @@ We also welcome researchers and domain experts (facilitation, sense-making, know
 
 ## First work-package areas
 
-Each area will be split into bounded GitHub issues with acceptance criteria. Until those are published, pick an area and ask.
+The first areas are already split into bounded GitHub issues with acceptance criteria: see the [open work packages](https://github.com/chitva-ai/chitva-ai/issues?q=is%3Aopen+label%3Aopportunity) and the [good first issues](https://github.com/chitva-ai/chitva-ai/issues?q=is%3Aopen+label%3A%22good+first+issue%22). For an area without an issue yet, open one and say what you would like to take on.
 
 1. **AI-native engineering harness and evaluation.** Grow the eval from 8 cases to at least 20, built from realistic conversation patterns. Make eval comparisons easy to read across runs.
 2. **MCP and API integrations** *(Exploring)*. Propose how a map could be read from, or fed into, other tools. Start with a short design note, not code.
@@ -95,13 +96,12 @@ Each area will be split into bounded GitHub issues with acceptance criteria. Unt
 1. Read [`../STRATEGY.md`](../STRATEGY.md) (about 10 minutes) and try [app.chitvaai.com](https://app.chitvaai.com).
 2. Run it locally (Node 22 or later):
    ```sh
-   npm install
+   npm ci
    npm run dev          # http://localhost:3000; /api/health for liveness
    npm run lint && npm test && npm run build   # the CI gate
    ```
    Without a Gemini API key the canvas works but synthesis returns 503. To try synthesis, use your own key from Google AI Studio in a `GEMINI_API_KEY` environment variable. Never commit a key. To compare quality, run `EVAL_BASE_URL=http://localhost:3000 npm run eval`.
 3. Read the contribution guide ([`CONTRIBUTING.md`](../../CONTRIBUTING.md)), then find an issue or comment on one of the areas above. Say what you would like to take on and how you would approach it.
-4. Join the community on Slack to say hello and ask questions. <!-- TODO founder: Slack invite URL -->
-   Decisions and answers that matter are moved from Slack to GitHub, so nothing important lives only in chat.
+4. Ask questions on the relevant GitHub issue. A community chat is coming soon; when it opens, decisions and answers that matter will still be recorded on GitHub, so nothing important lives only in chat.
 
 You can also write to hello@chitvaai.com.
