@@ -6,7 +6,8 @@ import {
   isTypingTarget,
   matchesQuery,
   moveFocus,
-  shortcutDigit,
+  actionShortcut,
+  commandKeyLabel,
 } from './commandPalette';
 
 const key = (k: string, mods: Partial<{ metaKey: boolean; ctrlKey: boolean; altKey: boolean }> = {}) => ({
@@ -41,11 +42,25 @@ test('arrow focus cycles input → results → input in both directions', () => 
   assert.equal(moveFocus(-1, 1, 0), -1, 'no results keeps focus in the input');
 });
 
-test('digits 1–9 are shortcuts only without modifiers', () => {
-  assert.equal(shortcutDigit(key('3')), 3);
-  assert.equal(shortcutDigit(key('0')), null);
-  assert.equal(shortcutDigit(key('1', { metaKey: true })), null, '⌘1 belongs to the browser');
-  assert.equal(shortcutDigit(key('a')), null);
+test('⌘/Ctrl + digit runs an action from anywhere, even mid-query', () => {
+  const typing = { inSearch: true, query: 'roadmap' };
+  assert.equal(actionShortcut(key('3', { metaKey: true }), typing), 3);
+  assert.equal(actionShortcut(key('3', { ctrlKey: true }), typing), 3);
+  assert.equal(actionShortcut(key('0', { metaKey: true }), typing), null);
+  assert.equal(actionShortcut(key('3', { metaKey: true, altKey: true }), typing), null);
+});
+
+test('bare digits act from a result or an empty search, otherwise they type', () => {
+  assert.equal(actionShortcut(key('4'), { inSearch: false, query: 'theme' }), 4);
+  assert.equal(actionShortcut(key('4'), { inSearch: true, query: '' }), 4);
+  assert.equal(actionShortcut(key('4'), { inSearch: true, query: 'v' }), null, '"v4" stays searchable');
+  assert.equal(actionShortcut(key('a'), { inSearch: false, query: '' }), null);
+});
+
+test('command key label follows the platform', () => {
+  assert.equal(commandKeyLabel('MacIntel'), '⌘');
+  assert.equal(commandKeyLabel('macOS'), '⌘');
+  assert.equal(commandKeyLabel('Win32'), 'Ctrl');
 });
 
 test('printable keys exclude space and modifier chords', () => {

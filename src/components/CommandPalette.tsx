@@ -15,12 +15,21 @@ import { type NodeKind, type ThoughtNode } from '../../packages/core';
 import { Kbd, KindTag } from '../../packages/ui';
 import type { ResolvedTheme, ThemeMode } from '../hooks/useChitvaStore';
 import {
+  actionShortcut,
+  commandKeyLabel,
   filterActions,
   isPrintableKey,
   matchesQuery,
   moveFocus,
-  shortcutDigit,
 } from '../lib/commandPalette';
+
+const MOD =
+  typeof navigator === 'undefined'
+    ? '⌘'
+    : commandKeyLabel(
+        (navigator as Navigator & { userAgentData?: { platform?: string } }).userAgentData?.platform ??
+          navigator.platform
+      );
 
 interface CommandPaletteProps {
   open: boolean;
@@ -56,6 +65,8 @@ const ROW =
  *   ↑ ↓        move between search, node results and quick actions (cycles)
  *   Home End   first / last result (when a result is focused)
  *   ↵          from search: open the top result; on a result: activate it
+ *   ⌘1–9       run that quick action from anywhere, even mid-query (Raycast);
+ *              holding ⌘ reveals the ⌘-prefixed badges. Ctrl on Windows/Linux.
  *   1–9        run that quick action (from a result, or from an empty search)
  *   /          back to search (select its text)
  *   any letter back to search and keep typing
@@ -76,12 +87,22 @@ export function CommandPalette({
 }: CommandPaletteProps) {
   const [query, setQuery] = useState('');
   const [inputFocused, setInputFocused] = useState(true);
+  const [modHeld, setModHeld] = useState(false);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const itemRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
   useEffect(() => {
     if (open) setQuery('');
+    setModHeld(false);
+  }, [open]);
+
+  // Cmd+Tab away never delivers the Meta keyup: drop the reveal on blur.
+  useEffect(() => {
+    if (!open) return;
+    const reset = () => setModHeld(false);
+    window.addEventListener('blur', reset);
+    return () => window.removeEventListener('blur', reset);
   }, [open]);
 
   // Native modal dialog: the rest of the app becomes inert, so Tab cannot
@@ -238,9 +259,17 @@ export function CommandPalette({
         return;
     }
 
-    const digit = shortcutDigit(e);
-    if (digit !== null && (!inSearch || query === '')) {
-      const action = matchedActions.find((a) => a.shortcut === digit);
+    if (e.key === 'Meta' || e.key === 'Control') {
+      setModHeld(true);
+      return;
+    }
+
+    const digit = actionShortcut(e, { inSearch, query });
+    if (digit !== null) {
+      // ⌘N is a deliberate chord: it runs action N even when the query hides it.
+      // A bare digit only runs an action that is visible.
+      const pool = e.metaKey || e.ctrlKey ? actions : matchedActions;
+      const action = pool.find((a) => a.shortcut === digit);
       if (action) {
         e.preventDefault();
         runAction(action);
@@ -281,6 +310,9 @@ export function CommandPalette({
             boxShadow: 'var(--shadow-floating)',
           }}
           onKeyDown={handleKeyDown}
+          onKeyUp={(e) => {
+            if (!e.metaKey && !e.ctrlKey) setModHeld(false);
+          }}
         >
           <div
             className="flex items-center gap-2.5 border-b px-4 py-3"
@@ -356,7 +388,7 @@ export function CommandPalette({
                     }}
                     type="button"
                     onClick={() => runAction(action)}
-                    aria-keyshortcuts={String(action.shortcut)}
+                    aria-keyshortcuts={`${action.shortcut} Meta+${action.shortcut} Control+${action.shortcut}`}
                     aria-current={action.active ? 'true' : undefined}
                     className={`${ROW} justify-between`}
                     style={{ color: action.accent ? 'var(--accent-primary)' : 'var(--ink-primary)' }}
@@ -374,7 +406,9 @@ export function CommandPalette({
                         <Check aria-hidden="true" className="h-3.5 w-3.5" style={{ color: 'var(--ink-secondary)' }} />
                       )}
                       {enterHint && index === 0 && <Kbd aria-hidden="true">↵</Kbd>}
-                      <Kbd aria-hidden="true">{action.shortcut}</Kbd>
+                      <Kbd aria-hidden="true">
+                        {modHeld ? `${MOD}${MOD === '⌘' ? '' : '+'}${action.shortcut}` : action.shortcut}
+                      </Kbd>
                     </span>
                   </button>
                 );
@@ -389,7 +423,7 @@ export function CommandPalette({
           >
             <Hint keys={['↑', '↓']}>navigate</Hint>
             <Hint keys={['↵']}>open</Hint>
-            <Hint keys={[`1–${actions.length}`]}>action</Hint>
+            <Hint keys={[MOD, `1–${actions.length}`]}>action</Hint>
             <Hint keys={['/']}>search</Hint>
           </div>
         </div>

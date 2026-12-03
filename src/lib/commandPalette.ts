@@ -35,10 +35,25 @@ interface KeyLike {
   altKey: boolean;
 }
 
-/** 1–9 when a bare digit key was pressed, otherwise null. */
-export function shortcutDigit(e: KeyLike): number | null {
-  if (e.metaKey || e.ctrlKey || e.altKey) return null;
-  return /^[1-9]$/.test(e.key) ? Number(e.key) : null;
+/**
+ * Quick-action number for a key press, or null.
+ *   ⌘1–9 / Ctrl+1–9  anywhere in the palette, even mid-query (Raycast-style)
+ *   bare 1–9          from a focused result, or from an empty search box
+ *                     (otherwise digits are typed into the query)
+ */
+export function actionShortcut(
+  e: KeyLike & { shiftKey?: boolean },
+  context: { inSearch: boolean; query: string }
+): number | null {
+  if (e.altKey || e.shiftKey || !/^[1-9]$/.test(e.key)) return null;
+  const digit = Number(e.key);
+  if (e.metaKey || e.ctrlKey) return digit;
+  return !context.inSearch || context.query === '' ? digit : null;
+}
+
+/** "⌘" on Apple platforms, "Ctrl" elsewhere. */
+export function commandKeyLabel(platform: string): string {
+  return /mac|iphone|ipad|ipod/i.test(platform) ? '⌘' : 'Ctrl';
 }
 
 /** A single printable character typed without command modifiers. */
