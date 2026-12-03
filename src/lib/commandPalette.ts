@@ -51,11 +51,6 @@ export function actionShortcut(
   return !context.inSearch || context.query === '' ? digit : null;
 }
 
-/** "⌘" on Apple platforms, "Ctrl" elsewhere. */
-export function commandKeyLabel(platform: string): string {
-  return /mac|iphone|ipad|ipod/i.test(platform) ? '⌘' : 'Ctrl';
-}
-
 /** A single printable character typed without command modifiers. */
 export function isPrintableKey(e: KeyLike): boolean {
   return e.key.length === 1 && e.key !== ' ' && !e.metaKey && !e.ctrlKey && !e.altKey;

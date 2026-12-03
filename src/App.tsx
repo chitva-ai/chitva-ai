@@ -565,6 +565,7 @@ export default function App() {
           synthesisError={synthesisError}
           lastLatencyMs={lastLatencyMs}
           onClose={() => setDialogueOpen(false)}
+          onOpen={() => setDialogueOpen(true)}
           onClearError={() => setSynthesisError(null)}
           onSubmitTurn={handleSubmitDialogueTurn}
           onFocusTurnNodes={(nodeIds) => {

@@ -14,22 +14,16 @@ import {
 import { type NodeKind, type ThoughtNode } from '../../packages/core';
 import { Kbd, KindTag } from '../../packages/ui';
 import type { ResolvedTheme, ThemeMode } from '../hooks/useChitvaStore';
+import { commandKeyLabel, currentPlatform } from '../lib/keyboard';
 import {
   actionShortcut,
-  commandKeyLabel,
   filterActions,
   isPrintableKey,
   matchesQuery,
   moveFocus,
 } from '../lib/commandPalette';
 
-const MOD =
-  typeof navigator === 'undefined'
-    ? '⌘'
-    : commandKeyLabel(
-        (navigator as Navigator & { userAgentData?: { platform?: string } }).userAgentData?.platform ??
-          navigator.platform
-      );
+const MOD = commandKeyLabel(currentPlatform());
 
 interface CommandPaletteProps {
   open: boolean;

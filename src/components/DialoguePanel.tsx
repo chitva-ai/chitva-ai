@@ -14,6 +14,11 @@ import {
   type DialogueTurn,
 } from '../../packages/core';
 import { IconButton } from '../../packages/ui';
+import { chordLabel, currentPlatform, isVoiceToggle } from '../lib/keyboard';
+
+const PLATFORM = currentPlatform();
+const VOICE_CHORD = chordLabel(PLATFORM, 'D');
+const SUBMIT_CHORD = chordLabel(PLATFORM, '↵');
 
 interface SpeechRecognitionEventLike {
   resultIndex: number;
@@ -46,6 +51,8 @@ interface DialoguePanelProps {
   synthesisError: string | null;
   lastLatencyMs: number | null;
   onClose: () => void;
+  /** Opens the pane (⌘D starts voice even when the pane is closed). */
+  onOpen: () => void;
   onClearError: () => void;
   onSubmitTurn: (params: {
     speaker: string;
@@ -65,6 +72,7 @@ export function DialoguePanel({
   synthesisError,
   lastLatencyMs,
   onClose,
+  onOpen,
   onClearError,
   onSubmitTurn,
   onFocusTurnNodes,
@@ -95,7 +103,17 @@ export function DialoguePanel({
     };
   }, []);
 
-  if (!open) return null;
+  // ⌘D / Ctrl+D toggles live voice from anywhere, like mute in Google Meet.
+  const voiceShortcutRef = useRef<() => void>(() => {});
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (!isVoiceToggle(e, PLATFORM)) return;
+      e.preventDefault(); // also suppresses the browser's bookmark dialog
+      voiceShortcutRef.current();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
 
   const toggleVoiceCapture = () => {
     setVoiceNote(null);
@@ -170,6 +188,15 @@ export function DialoguePanel({
       setIsListening(false);
     }
   };
+
+  voiceShortcutRef.current = () => {
+    // Starting from a closed pane opens it so the transcript is visible;
+    // stopping never forces the pane open.
+    if (!open && !isListening) onOpen();
+    toggleVoiceCapture();
+  };
+
+  if (!open) return null;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -508,6 +535,8 @@ export function DialoguePanel({
             type="button"
             onClick={toggleVoiceCapture}
             aria-pressed={isListening}
+            aria-keyshortcuts="Meta+D Control+D"
+            title={`${isListening ? 'Stop listening' : 'Start live voice'} (${VOICE_CHORD})`}
             className="flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors"
             style={{
               backgroundColor: isListening
@@ -597,7 +626,7 @@ export function DialoguePanel({
 
           <div className="flex items-center justify-between gap-2">
             <span className="text-[11px]" style={{ color: 'var(--ink-muted)' }}>
-              ⌘↵ to synthesize
+              {SUBMIT_CHORD} to synthesize · {VOICE_CHORD} voice
             </span>
             <button
               type="submit"

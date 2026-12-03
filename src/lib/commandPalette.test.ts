@@ -7,7 +7,6 @@ import {
   matchesQuery,
   moveFocus,
   actionShortcut,
-  commandKeyLabel,
 } from './commandPalette';
 
 const key = (k: string, mods: Partial<{ metaKey: boolean; ctrlKey: boolean; altKey: boolean }> = {}) => ({
@@ -55,12 +54,6 @@ test('bare digits act from a result or an empty search, otherwise they type', ()
   assert.equal(actionShortcut(key('4'), { inSearch: true, query: '' }), 4);
   assert.equal(actionShortcut(key('4'), { inSearch: true, query: 'v' }), null, '"v4" stays searchable');
   assert.equal(actionShortcut(key('a'), { inSearch: false, query: '' }), null);
-});
-
-test('command key label follows the platform', () => {
-  assert.equal(commandKeyLabel('MacIntel'), '⌘');
-  assert.equal(commandKeyLabel('macOS'), '⌘');
-  assert.equal(commandKeyLabel('Win32'), 'Ctrl');
 });
 
 test('printable keys exclude space and modifier chords', () => {
