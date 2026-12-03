@@ -3,6 +3,7 @@ import {
   Check,
   Compass,
   Download,
+  Keyboard,
   Maximize2,
   Monitor,
   Moon,
@@ -15,6 +16,7 @@ import { type NodeKind, type ThoughtNode } from '../../packages/core';
 import { Kbd, KindTag } from '../../packages/ui';
 import type { ResolvedTheme, ThemeMode } from '../hooks/useChitvaStore';
 import { commandKeyLabel, currentPlatform } from '../lib/keyboard';
+import { QUICK_ACTIONS, type QuickActionId } from '../lib/shortcuts';
 import {
   actionShortcut,
   filterActions,
@@ -37,10 +39,22 @@ interface CommandPaletteProps {
   onChangeTheme: (theme: ThemeMode) => void;
   onOpenExport: () => void;
   onSurfaceInsights: () => void;
+  onOpenShortcuts: () => void;
 }
 
+const ICONS: Record<QuickActionId, LucideIcon> = {
+  'add-concept': Plus,
+  insights: Compass,
+  fit: Maximize2,
+  'theme-light': Sun,
+  'theme-dark': Moon,
+  'theme-system': Monitor,
+  export: Download,
+  shortcuts: Keyboard,
+};
+
 interface QuickAction {
-  id: string;
+  id: QuickActionId;
   /** Stable 1–9 shortcut, so muscle memory survives filtering. */
   shortcut: number;
   label: string;
@@ -78,6 +92,7 @@ export function CommandPalette({
   onChangeTheme,
   onOpenExport,
   onSurfaceInsights,
+  onOpenShortcuts,
 }: CommandPaletteProps) {
   const [query, setQuery] = useState('');
   const [inputFocused, setInputFocused] = useState(true);
@@ -119,71 +134,32 @@ export function CommandPalette({
       .slice(0, 8);
   }, [nodes, query]);
 
-  const actions = useMemo<QuickAction[]>(
-    () => [
-      {
-        id: 'add-concept',
-        shortcut: 1,
-        label: 'Add new Concept node',
-        keywords: 'create new concept node idea',
-        icon: Plus,
-        run: () => onAddNode('concept'),
-      },
-      {
-        id: 'insights',
-        shortcut: 2,
-        label: 'Surface cross-graph insights with Gemini',
-        keywords: 'ai insights gemini synthesize connections',
-        icon: Compass,
-        accent: true,
-        run: onSurfaceInsights,
-      },
-      {
-        id: 'fit',
-        shortcut: 3,
-        label: 'Fit entire map into viewport',
-        keywords: 'fit zoom view viewport center reset',
-        icon: Maximize2,
-        run: onFitView,
-      },
-      {
-        id: 'theme-light',
-        shortcut: 4,
-        label: 'Use Warm Paper (light) canvas',
-        keywords: 'theme appearance light mode day',
-        icon: Sun,
-        active: theme === 'light',
-        run: () => onChangeTheme('light'),
-      },
-      {
-        id: 'theme-dark',
-        shortcut: 5,
-        label: 'Use Deep Slate (dark) canvas',
-        keywords: 'theme appearance dark mode night',
-        icon: Moon,
-        active: theme === 'dark',
-        run: () => onChangeTheme('dark'),
-      },
-      {
-        id: 'theme-system',
-        shortcut: 6,
-        label: `Use System theme (currently ${systemTheme})`,
-        keywords: 'theme appearance system auto os mode',
-        icon: Monitor,
-        active: theme === 'system',
-        run: () => onChangeTheme('system'),
-      },
-      {
-        id: 'export',
-        shortcut: 7,
-        label: 'Export Markdown brief or JSON graph',
-        keywords: 'export download save markdown json brief',
-        icon: Download,
-        run: onOpenExport,
-      },
-    ],
-    [theme, systemTheme, onAddNode, onSurfaceInsights, onFitView, onChangeTheme, onOpenExport]
-  );
+  // Labels, numbers and keywords live in src/lib/shortcuts.ts (shared with ⌘/ help).
+  const actions = useMemo<QuickAction[]>(() => {
+    const run: Record<QuickActionId, () => void> = {
+      'add-concept': () => onAddNode('concept'),
+      insights: onSurfaceInsights,
+      fit: onFitView,
+      'theme-light': () => onChangeTheme('light'),
+      'theme-dark': () => onChangeTheme('dark'),
+      'theme-system': () => onChangeTheme('system'),
+      export: onOpenExport,
+      shortcuts: onOpenShortcuts,
+    };
+    const activeTheme: Partial<Record<QuickActionId, boolean>> = {
+      'theme-light': theme === 'light',
+      'theme-dark': theme === 'dark',
+      'theme-system': theme === 'system',
+    };
+    return QUICK_ACTIONS.map((spec) => ({
+      ...spec,
+      label: spec.id === 'theme-system' ? `${spec.label} (currently ${systemTheme})` : spec.label,
+      icon: ICONS[spec.id],
+      accent: spec.id === 'insights',
+      active: activeTheme[spec.id],
+      run: run[spec.id],
+    }));
+  }, [theme, systemTheme, onAddNode, onSurfaceInsights, onFitView, onChangeTheme, onOpenExport, onOpenShortcuts]);
 
   const matchedActions = useMemo(() => filterActions(actions, query), [actions, query]);
 
@@ -419,6 +395,7 @@ export function CommandPalette({
             <Hint keys={['↵']}>open</Hint>
             <Hint keys={[MOD, `1–${actions.length}`]}>action</Hint>
             <Hint keys={['/']}>search</Hint>
+            <Hint keys={[`${MOD}${MOD === '⌘' ? '' : '+'}/`]}>all shortcuts</Hint>
           </div>
         </div>
       </div>
