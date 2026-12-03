@@ -391,6 +391,8 @@ export function TopBar({
           type="button"
           onClick={onOpenCommandPalette}
           aria-label="Search nodes and commands"
+          aria-keyshortcuts="Meta+K Control+K /"
+          title="Search (⌘K or /)"
           className="hidden sm:flex items-center gap-2 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors hover:bg-[var(--bg-subtle)] whitespace-nowrap shrink-0"
           style={{
             borderColor: 'var(--border-hairline)',

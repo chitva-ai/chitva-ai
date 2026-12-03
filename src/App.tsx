@@ -10,6 +10,7 @@ import {
 import { CanvasToolbar } from './components/CanvasToolbar';
 import { ChitanionPill } from './components/ChitanionPill';
 import { CommandPalette } from './components/CommandPalette';
+import { isTypingTarget } from './lib/commandPalette';
 import { DialoguePanel } from './components/DialoguePanel';
 import { ExportModal } from './components/ExportModal';
 import { FoundationBanner } from './components/FoundationBanner';
@@ -159,17 +160,21 @@ export default function App() {
     onCloseDialogue: handleCloseDialogue,
   });
 
-  // Global keyboard shortcuts (Cmd+K, Cmd+Z, Escape)
+  // Global keyboard shortcuts (Cmd+K or /, Cmd+Z, Escape)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      const inInput =
-        e.target instanceof HTMLInputElement ||
-        e.target instanceof HTMLTextAreaElement ||
-        e.target instanceof HTMLSelectElement;
+      const inInput = isTypingTarget(e.target);
 
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         setCommandOpen((o) => !o);
+        return;
+      }
+
+      // "/" opens search, as on GitHub and Google (never while typing).
+      if (e.key === '/' && !inInput && !commandOpen && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        e.preventDefault();
+        setCommandOpen(true);
         return;
       }
 
