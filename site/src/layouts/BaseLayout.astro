@@ -9,6 +9,7 @@ import bodyFontUrl from '@fontsource-variable/inter/files/inter-latin-wght-norma
 
 import SiteHeader from '../components/SiteHeader.astro';
 import SiteFooter from '../components/SiteFooter.astro';
+import SitePalette from '../components/SitePalette.astro';
 
 interface Props {
   title: string;
@@ -94,6 +95,7 @@ const jsonLd = {
       <slot />
     </main>
     <SiteFooter />
+    <SitePalette />
 
     <!-- Three-state theme menu (light / dark / system), per DESIGN.md: data-theme on <html>. -->
     <script is:inline>
