@@ -8,7 +8,8 @@ import {
   Search,
   Sun,
 } from 'lucide-react';
-import { NODE_KIND_META, type NodeKind, type ThoughtNode } from '../../packages/core';
+import { type NodeKind, type ThoughtNode } from '../../packages/core';
+import { Kbd, KindTag } from '../../packages/ui';
 import type { ThemeMode } from '../hooks/useChitvaStore';
 
 interface CommandPaletteProps {
@@ -97,12 +98,7 @@ export function CommandPalette({
             className="w-full bg-transparent text-sm outline-none"
             style={{ color: 'var(--ink-primary)' }}
           />
-          <kbd
-            className="font-mono text-[10px] shrink-0"
-            style={{ color: 'var(--ink-muted)' }}
-          >
-            ESC
-          </kbd>
+          <Kbd className="shrink-0">ESC</Kbd>
         </div>
 
         <div className="max-h-80 overflow-y-auto p-2">
@@ -146,12 +142,7 @@ export function CommandPalette({
                     </div>
                   )}
                 </div>
-                <span
-                  className="text-[11px] shrink-0"
-                  style={{ color: 'var(--ink-muted)' }}
-                >
-                  {NODE_KIND_META[n.kind].label}
-                </span>
+                <KindTag kind={n.kind} className="shrink-0" />
               </button>
             ))
           )}

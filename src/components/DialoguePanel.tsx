@@ -13,6 +13,7 @@ import {
   type DeltaLogEntry,
   type DialogueTurn,
 } from '../../packages/core';
+import { IconButton } from '../../packages/ui';
 
 interface SpeechRecognitionEventLike {
   resultIndex: number;
@@ -215,15 +216,11 @@ export function DialoguePanel({
             Gemini stages structured deltas · Humans own truth
           </p>
         </div>
-        <button
-          type="button"
+        <IconButton
+          label="Close dialogue panel"
+          icon={<X />}
           onClick={onClose}
-          aria-label="Close dialogue panel"
-          className="flex h-7 w-7 items-center justify-center rounded-md transition-colors hover:bg-[var(--bg-subtle)]"
-          style={{ color: 'var(--ink-secondary)' }}
-        >
-          <X className="h-4 w-4" />
-        </button>
+        />
       </div>
 
       {/* Segmented View Tabs */}
@@ -564,7 +561,7 @@ export function DialoguePanel({
               value={speaker}
               onChange={(e) => setSpeaker(e.target.value)}
               placeholder="Speaker"
-              className="w-full rounded-lg border px-2.5 py-1.5 text-xs outline-none focus:border-[var(--accent-primary)]"
+              className="w-full rounded-lg border px-2.5 py-1.5 text-xs outline-none focus:border-[var(--ink-primary)]"
               style={{
                 backgroundColor: 'var(--bg-canvas)',
                 borderColor: 'var(--border-hairline)',
@@ -589,7 +586,7 @@ export function DialoguePanel({
                 }
               }}
               placeholder="Share a spoken thought, decision, or tension to map onto the canvas…"
-              className="w-full resize-none rounded-lg border p-2.5 text-xs leading-5 outline-none focus:border-[var(--accent-primary)]"
+              className="w-full resize-none rounded-lg border p-2.5 text-xs leading-5 outline-none focus:border-[var(--ink-primary)]"
               style={{
                 backgroundColor: 'var(--bg-canvas)',
                 borderColor: 'var(--border-hairline)',

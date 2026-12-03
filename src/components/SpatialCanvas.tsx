@@ -21,6 +21,7 @@ interface SpatialCanvasProps {
   selectedEdgeId: string | null;
   highlightedNodeIds: Set<string>;
   recentNodeIds: Set<string>;
+  previewNodeIds?: Set<string>;
   connectSourceId: string | null;
   connectMode: boolean;
   onSelectNode: (nodeId: string | null) => void;
@@ -31,6 +32,7 @@ interface SpatialCanvasProps {
   onDismissDraft: (nodeId: string) => void;
   onBranchChild: (nodeId: string) => void;
   onStartConnect: (nodeId: string) => void;
+  onToggleParkingLot: (nodeId: string) => void;
   onCreateFirstNode: (kind: NodeKind) => void;
   onOpenDialogue: () => void;
   canvasContainerRef: React.RefObject<HTMLDivElement | null>;
@@ -52,6 +54,7 @@ export function SpatialCanvas({
   selectedEdgeId,
   highlightedNodeIds,
   recentNodeIds,
+  previewNodeIds,
   connectSourceId,
   connectMode,
   onSelectNode,
@@ -62,6 +65,7 @@ export function SpatialCanvas({
   onDismissDraft,
   onBranchChild,
   onStartConnect,
+  onToggleParkingLot,
   onCreateFirstNode,
   onOpenDialogue,
   canvasContainerRef,
@@ -319,7 +323,7 @@ export function SpatialCanvas({
                 className="rounded-lg px-4 py-2 text-xs font-medium transition-colors"
                 style={{
                   backgroundColor: 'var(--ink-primary)',
-                  color: 'var(--bg-surface)',
+                  color: 'var(--on-ink)',
                 }}
               >
                 Place First Concept
@@ -346,7 +350,7 @@ export function SpatialCanvas({
           className="pointer-events-none absolute left-1/2 top-4 z-30 -translate-x-1/2 rounded-lg border px-3.5 py-1.5 text-xs font-medium"
           style={{
             backgroundColor: 'var(--bg-surface)',
-            borderColor: 'var(--accent-primary)',
+            borderColor: 'var(--ink-primary)',
             color: 'var(--ink-primary)',
             boxShadow: 'var(--shadow-floating)',
           }}
@@ -386,14 +390,24 @@ export function SpatialCanvas({
               !matchesFilter(source, activeFilter) &&
               !matchesFilter(target, activeFilter);
 
+            const isPreviewActive = (previewNodeIds?.size ?? 0) > 0;
+            const isPreviewEdge =
+              isPreviewActive &&
+              (previewNodeIds!.has(edge.sourceId) ||
+                previewNodeIds!.has(edge.targetId));
+
             const strokeColor =
-              isEdgeSelected || isNewEdge
+              isNewEdge || isPreviewEdge
                 ? 'var(--accent-primary)'
-                : isTension
-                  ? 'var(--semantic-warning)'
-                  : isDraftEdge
+                : isEdgeSelected
+                  ? isDraftEdge
                     ? 'var(--accent-primary)'
-                    : 'var(--ink-muted)';
+                    : 'var(--ink-primary)'
+                  : isTension
+                    ? 'var(--semantic-warning)'
+                    : isDraftEdge
+                      ? 'var(--accent-primary)'
+                      : 'var(--ink-muted)';
 
             const labelText = edge.label || EDGE_RELATION_LABELS[edge.relation];
 
@@ -404,7 +418,13 @@ export function SpatialCanvas({
                 data-edge-id={edge.id}
                 data-edge-new={isNewEdge ? 'true' : undefined}
                 className="chitva-edge-group"
-                style={{ opacity: isEndpointDimmed ? 0.2 : 1 }}
+                style={{
+                  opacity: isEndpointDimmed
+                    ? 0.2
+                    : isPreviewActive && !isPreviewEdge
+                      ? 0.35
+                      : 1,
+                }}
               >
                 {/* Invisible generous hit area for clicking edges */}
                 <path
@@ -537,9 +557,13 @@ export function SpatialCanvas({
                       rx={4}
                       fill="var(--bg-canvas)"
                       stroke={
-                        isEdgeSelected || isNewEdge
+                        isNewEdge
                           ? 'var(--accent-primary)'
-                          : 'none'
+                          : isEdgeSelected
+                            ? isDraftEdge
+                              ? 'var(--accent-primary)'
+                              : 'var(--ink-primary)'
+                            : 'none'
                       }
                       strokeWidth={1}
                       className="chitva-edge-path"
@@ -552,9 +576,11 @@ export function SpatialCanvas({
                       fill={
                         isTension
                           ? 'var(--semantic-warning)'
-                          : isDraftEdge || isEdgeSelected || isNewEdge
+                          : isDraftEdge || isNewEdge
                             ? 'var(--accent-primary)'
-                            : 'var(--ink-secondary)'
+                            : isEdgeSelected
+                              ? 'var(--ink-primary)'
+                              : 'var(--ink-secondary)'
                       }
                       style={{ fontFamily: 'var(--font-body)' }}
                     >
@@ -570,6 +596,9 @@ export function SpatialCanvas({
         {/* Accessible Interactive Spatial Node Cards */}
         {renderedNodes.map((node) => {
           const isDimmed = !matchesFilter(node, activeFilter);
+          const hasPreview = (previewNodeIds?.size ?? 0) > 0;
+          const isChitcodePreview = hasPreview && previewNodeIds!.has(node.id);
+          const isPreviewMuted = hasPreview && !isChitcodePreview;
           return (
             <NodeCard
               key={node.id}
@@ -578,6 +607,8 @@ export function SpatialCanvas({
               isDimmed={isDimmed}
               isHighlighted={highlightedNodeIds.has(node.id)}
               isRecentlySynthesized={recentNodeIds.has(node.id)}
+              isChitcodePreview={isChitcodePreview}
+              isPreviewMuted={isPreviewMuted}
               isConnectSource={connectSourceId === node.id}
               connectMode={connectMode}
               zoom={viewport.zoom}
@@ -599,6 +630,7 @@ export function SpatialCanvas({
               onDismissDraft={onDismissDraft}
               onBranchChild={onBranchChild}
               onStartConnect={onStartConnect}
+              onToggleParkingLot={onToggleParkingLot}
             />
           );
         })}

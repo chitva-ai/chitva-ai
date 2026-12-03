@@ -96,7 +96,7 @@ export function InspectorPanel({
     return (
       <aside
         aria-label="Selected connection inspector"
-        className="pointer-events-auto absolute left-5 top-5 z-30 w-80 rounded-2xl border p-4"
+        className="pointer-events-auto absolute left-4 top-4 z-20 max-h-[calc(100%-88px)] @3xl:max-h-[calc(100%-32px)] w-80 overflow-y-auto rounded-2xl border p-4"
         style={{
           backgroundColor: 'var(--bg-surface)',
           borderColor: 'var(--border-hairline)',
@@ -177,7 +177,7 @@ export function InspectorPanel({
   return (
     <aside
       aria-label="Selected node inspector"
-      className="pointer-events-auto absolute left-4 top-4 z-30 flex max-h-[calc(100%-88px)] w-[284px] flex-col overflow-y-auto rounded-2xl border p-4"
+      className="pointer-events-auto absolute left-4 top-4 z-20 flex max-h-[calc(100%-88px)] @3xl:max-h-[calc(100%-32px)] w-[284px] flex-col overflow-y-auto rounded-2xl border p-4"
       style={{
         backgroundColor: 'var(--bg-surface)',
         borderColor: 'var(--border-hairline)',
@@ -289,7 +289,7 @@ export function InspectorPanel({
           onChange={(e) =>
             onUpdateNode(selectedNode.id, { kind: e.target.value as NodeKind })
           }
-          className="mt-1 w-full rounded-lg border px-2.5 py-1.5 text-xs outline-none focus:border-[var(--accent-primary)]"
+          className="mt-1 w-full rounded-lg border px-2.5 py-1.5 text-xs outline-none focus:border-[var(--ink-primary)]"
           style={{
             backgroundColor: 'var(--bg-canvas)',
             borderColor: 'var(--border-hairline)',
@@ -328,7 +328,7 @@ export function InspectorPanel({
               onUpdateNode(selectedNode.id, { title: title.trim() });
             }
           }}
-          className="mt-1 w-full rounded-lg border px-2.5 py-1.5 text-xs font-medium outline-none focus:border-[var(--accent-primary)]"
+          className="mt-1 w-full rounded-lg border px-2.5 py-1.5 text-xs font-medium outline-none focus:border-[var(--ink-primary)]"
           style={{
             backgroundColor: 'var(--bg-canvas)',
             borderColor: 'var(--border-hairline)',
@@ -357,7 +357,7 @@ export function InspectorPanel({
             }
           }}
           placeholder="Add clarifying context or reasoning…"
-          className="mt-1 w-full resize-none rounded-lg border p-2 text-xs leading-5 outline-none focus:border-[var(--accent-primary)]"
+          className="mt-1 w-full resize-none rounded-lg border p-2 text-xs leading-5 outline-none focus:border-[var(--ink-primary)]"
           style={{
             backgroundColor: 'var(--bg-canvas)',
             borderColor: 'var(--border-hairline)',
@@ -428,7 +428,7 @@ export function InspectorPanel({
                 className="flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium shrink-0"
                 style={{
                   backgroundColor: 'var(--ink-primary)',
-                  color: 'var(--bg-surface)',
+                  color: 'var(--on-ink)',
                 }}
               >
                 <Link2 className="h-3 w-3" />
