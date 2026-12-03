@@ -1,4 +1,6 @@
-# Runbook: deploy & roll back (owned project, ADR-0002)
+# Runbook: deploy & roll back (owned project, ADR-0002) — FUTURE
+
+> **Not the current release path.** ADR-0002 is deferred; production releases go through AI Studio (`docs/runbooks/release-ai-studio.md`). This runbook applies only once an owned project exists.
 
 Prerequisite: ADR-0002 approved and `infra/bootstrap.sh --apply` run once.
 
@@ -19,7 +21,7 @@ gcloud run services update-traffic chitva-ai --region asia-east1 --project chitv
 1. Deploy to `chitva-ai-prod` and verify the `*.run.app` URL plus the eval.
 2. `gcloud domains verify chitvaai.com` (Search Console) with the account that owns the new project.
 3. Create the `app.chitvaai.com` domain mapping in `chitva-ai-prod`. Wait for the managed certificate (`gcloud beta run domain-mappings describe …` → `CertificateProvisioned=True`).
-   - A domain can only be mapped once. The mapping in `<prod-project>` must be deleted first, and that requires AI Studio/project access. **Expect a short TLS gap.** Schedule it, or front both projects with a global external HTTPS load balancer to avoid the gap.
+   - A domain can only be mapped once. The mapping in the AI Studio-managed project must be deleted first, and that requires AI Studio/project access. **Expect a short TLS gap.** Schedule it, or front both projects with a global external HTTPS load balancer to avoid the gap.
 4. Cloudflare DNS stays `app CNAME ghs.googlehosted.com` (DNS only).
 5. Keep the AI Studio project running for ~7 days as fallback, then retire its domain use.
 
