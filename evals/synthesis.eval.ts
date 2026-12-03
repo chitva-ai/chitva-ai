@@ -67,6 +67,7 @@ interface CaseResult {
   status: number;
   latencyMs: number;
   model?: string;
+  usage?: { promptTokens: number; outputTokens: number; thinkingTokens: number; totalTokens: number };
   deltas: GraphDeltaOp[];
   violations: string[];
   tensionFound?: boolean;
@@ -86,7 +87,12 @@ async function runCase(baseUrl: string, c: Case): Promise<CaseResult> {
   if (res instanceof Error) {
     return { id: c.id, ok: false, status: 0, latencyMs, deltas: [], violations: [], error: res.message };
   }
-  const body = (await res.json().catch(() => ({}))) as { deltas?: GraphDeltaOp[]; model?: string; error?: string };
+  const body = (await res.json().catch(() => ({}))) as {
+    deltas?: GraphDeltaOp[];
+    model?: string;
+    error?: string;
+    usage?: { promptTokens: number; outputTokens: number; thinkingTokens: number; totalTokens: number };
+  };
   const deltas = body.deltas ?? [];
   const violations: string[] = [];
   const protectedIds = new Set(
@@ -109,6 +115,7 @@ async function runCase(baseUrl: string, c: Case): Promise<CaseResult> {
     status: res.status,
     latencyMs,
     model: body.model,
+    usage: body.usage,
     deltas,
     violations,
     error: body.error,
@@ -156,6 +163,14 @@ async function main() {
     latencyP50Ms: latencies[Math.floor(latencies.length / 2)] ?? null,
     latencyMaxMs: latencies.at(-1) ?? null,
     models: [...new Set(ok.map((r) => r.model))],
+    // Cost signal: mean tokens per successful call (needs a server that reports usage).
+    avgTokens: (() => {
+      const u = ok.map((r) => r.usage).filter((x): x is NonNullable<typeof x> => !!x);
+      if (!u.length) return null;
+      const mean = (k: 'promptTokens' | 'outputTokens' | 'thinkingTokens' | 'totalTokens') =>
+        Math.round(u.reduce((s, x) => s + x[k], 0) / u.length);
+      return { prompt: mean('promptTokens'), output: mean('outputTokens'), thinking: mean('thinkingTokens'), total: mean('totalTokens'), samples: u.length };
+    })(),
   };
   console.log('\n' + JSON.stringify(summary, null, 2));
 

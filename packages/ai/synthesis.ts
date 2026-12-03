@@ -16,6 +16,16 @@ import {
   type Schema,
 } from '@google/genai';
 import { logEvent } from './log';
+import {
+  classifyGeminiError,
+  DEFAULT_FALLBACK_MODEL,
+  DEFAULT_PRIMARY_MODEL,
+  readCostConfig,
+  toTokenUsage,
+  type AiCostConfig,
+  type TokenUsage,
+  type UsageMetadataLike,
+} from './cost';
 import type {
   EdgeRelation,
   GraphDeltaOp,
@@ -24,7 +34,8 @@ import type {
   ThoughtNode,
 } from '../core/schema';
 
-export const SYNTHESIS_MODEL = 'gemini-4-hydrogen';
+/** Default primary model; override with CHITVA_AI_SYNTHESIS_MODEL (see cost.ts). */
+export const SYNTHESIS_MODEL = DEFAULT_PRIMARY_MODEL;
 
 export interface CompactGraphContext {
   sessionTitle: string;
@@ -57,6 +68,8 @@ export interface SynthesizeTurnResponse {
   deltas: GraphDeltaOp[];
   model: string;
   latencyMs: number;
+  /** Token usage of the successful call (absent if the provider omits it). */
+  usage?: TokenUsage;
   diagnostics?: OutputDiagnostics;
 }
 
@@ -301,7 +314,7 @@ export function normalizeRawDeltas(
   return result;
 }
 
-const FALLBACK_FLASH_MODEL = 'gemini-3.1-flash-lite';
+const FALLBACK_FLASH_MODEL = DEFAULT_FALLBACK_MODEL;
 
 function extractReadableGeminiError(err: unknown): string {
   const raw = err instanceof Error ? err.message : String(err);
@@ -330,18 +343,15 @@ function extractReadableGeminiError(err: unknown): string {
 }
 
 function isTransientError(err: unknown): boolean {
-  const msg = (err instanceof Error ? err.message : String(err)).toUpperCase();
-  return (
-    msg.includes('503') ||
-    msg.includes('UNAVAILABLE') ||
-    msg.includes('429') ||
-    msg.includes('RESOURCE_EXHAUSTED') ||
-    msg.includes('HIGH DEMAND')
-  );
+  return classifyGeminiError(err) === 'transient';
 }
 
+/** Shown to users when the AI budget is exhausted. Never leak provider text. */
+export const BUDGET_PAUSED_MESSAGE =
+  'AI suggestions are paused for now because the usage limit was reached. Your map still works; please try again later.';
+
 /** Failure classes the HTTP layer maps to status codes (503 / 504 / 502). */
-export type SynthesisErrorKind = 'config' | 'timeout' | 'upstream' | 'parse';
+export type SynthesisErrorKind = 'config' | 'budget' | 'timeout' | 'upstream' | 'parse';
 
 export class SynthesisError extends Error {
   constructor(
@@ -356,7 +366,9 @@ export class SynthesisError extends Error {
 /** The slice of the Gen AI SDK this module uses — injectable for tests. */
 export interface GenerateContentClient {
   models: {
-    generateContent(params: GenerateContentParameters): Promise<{ text?: string }>;
+    generateContent(
+      params: GenerateContentParameters
+    ): Promise<{ text?: string; usageMetadata?: UsageMetadataLike }>;
   };
 }
 
@@ -373,11 +385,23 @@ export interface SynthesisAttempt {
  * A timeout skips the remaining attempts on the same model: a model that just
  * took 20s is unlikely to be fast on an immediate retry.
  */
-export const DEFAULT_ATTEMPTS: SynthesisAttempt[] = [
-  { model: SYNTHESIS_MODEL, thinkingLevel: ThinkingLevel.LOW, delayMs: 0, timeoutMs: 20_000 },
-  { model: SYNTHESIS_MODEL, thinkingLevel: ThinkingLevel.LOW, delayMs: 700, timeoutMs: 20_000 },
-  { model: FALLBACK_FLASH_MODEL, thinkingLevel: ThinkingLevel.MINIMAL, delayMs: 500, timeoutMs: 12_000 },
-];
+export function buildAttempts(config: AiCostConfig): SynthesisAttempt[] {
+  const primary = { model: config.primaryModel, thinkingLevel: config.primaryThinking, timeoutMs: 20_000 };
+  const attempts: SynthesisAttempt[] = [{ ...primary, delayMs: 0 }];
+  if (config.retryPrimary) attempts.push({ ...primary, delayMs: 700 });
+  if (config.fallbackModel !== config.primaryModel) {
+    attempts.push({
+      model: config.fallbackModel,
+      thinkingLevel: config.fallbackThinking,
+      delayMs: 500,
+      timeoutMs: 12_000,
+    });
+  }
+  return attempts;
+}
+
+/** Resolved once at start-up from the environment (see cost.ts). */
+export const DEFAULT_ATTEMPTS: SynthesisAttempt[] = buildAttempts(readCostConfig());
 
 function isTimeoutError(err: unknown): boolean {
   if (err instanceof Error && (err.name === 'TimeoutError' || err.name === 'AbortError')) {
@@ -393,7 +417,7 @@ export async function generateStructuredDeltas(
   prompt: string,
   attempts: SynthesisAttempt[] = DEFAULT_ATTEMPTS,
   op = 'synthesize'
-): Promise<{ text: string; model: string; attempt: number }> {
+): Promise<{ text: string; model: string; attempt: number; usage?: TokenUsage }> {
   let lastError: unknown;
   let timedOutModel: string | undefined;
 
@@ -419,9 +443,25 @@ export async function generateStructuredDeltas(
       if (!text) {
         throw new SynthesisError('upstream', 'Gemini returned an empty synthesis response.');
       }
-      return { text, model: attempt.model, attempt: index + 1 };
+      return {
+        text,
+        model: attempt.model,
+        attempt: index + 1,
+        usage: toTokenUsage(response.usageMetadata),
+      };
     } catch (err) {
       lastError = err;
+      if (classifyGeminiError(err) === 'spend_cap') {
+        // Billing/spend-cap blocks cannot succeed on retry or on another model
+        // in the same project: stop now instead of multiplying failed calls.
+        logEvent('ERROR', 'gemini_budget_exhausted', {
+          op,
+          model: attempt.model,
+          attempt: index + 1,
+          error: extractReadableGeminiError(err).slice(0, 300),
+        });
+        throw new SynthesisError('budget', BUDGET_PAUSED_MESSAGE);
+      }
       const timedOut = isTimeoutError(err);
       const transient = timedOut || isTransientError(err);
       logEvent('WARNING', 'gemini_attempt_failed', {
@@ -489,11 +529,9 @@ Rules:
         text: req.text,
       },
     },
-    null,
-    2
   );
 
-  const { text, model } = await generateStructuredDeltas(
+  const { text, model, usage } = await generateStructuredDeltas(
     ai,
     systemInstruction,
     prompt
@@ -513,6 +551,7 @@ Rules:
     model,
     latencyMs: Date.now() - startedAt,
     diagnostics,
+    usage,
   };
 }
 
@@ -539,11 +578,9 @@ Inspect the existing 2D knowledge graph and propose 1 to 3 genuinely valuable st
       edges: context.edges.slice(-50),
       dismissedTitles: context.dismissedTitles,
     },
-    null,
-    2
   );
 
-  const { text, model } = await generateStructuredDeltas(
+  const { text, model, usage } = await generateStructuredDeltas(
     ai,
     systemInstruction,
     prompt,
@@ -565,5 +602,6 @@ Inspect the existing 2D knowledge graph and propose 1 to 3 genuinely valuable st
     model,
     latencyMs: Date.now() - startedAt,
     diagnostics,
+    usage,
   };
 }
