@@ -31,7 +31,7 @@ Most of this was built by AI agents directed and reviewed by the founder. That i
 
 - Maps are single-user and stored in one browser. Nothing is shared or synced yet.
 - The eval suite is small (8 cases) and does not cover many real conversation patterns.
-- The production server still compiles TypeScript at start-up, and the main JavaScript bundle is about 524 kB with no code-splitting.
+- The production server still compiles TypeScript at start-up, and the main JavaScript bundle is about 530 kB with no code-splitting.
 - Design tokens in code have drifted from the design system. Some naming in code differs from the documentation (provenance labels, environment variable prefix).
 - Accessibility, keyboard flow and first-run experience on the canvas have not been reviewed.
 - Releases go through Google AI Studio, not CI ([runbook](../runbooks/release-ai-studio.md)). Owning the production environment is deferred.

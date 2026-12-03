@@ -1,7 +1,7 @@
 # PR #4 candidate vs prod — paired eval, 2026-12-02 (~03:03–03:07Z)
 
 Same 8 cases (`evals/synthesis.eval.ts`), 2 runs each, same time window, same model (`gemini-4-hydrogen`).
-- **Prod**: `https://app.chitvaai.com`, revision `chitva-ai-00002-wrh` (PR #1 code, flat schema). JSON reports `2026-12-02T030313-*` and `T030408-*`.
+- **Prod**: `https://app.chitvaai.com`, revision 2 (PR #1 code, flat schema). JSON reports `2026-12-02T030313-*` and `T030408-*`.
 - **Candidate**: AI Studio dev server running the PR #4 files (hash-verified: synthesis.ts `f66b0ab70ef6e00a`, server.ts `354f3ba21df7c51a`). Cases run in-browser against `/api/synthesize` with the same metric code.
 
 | metric | prod r1 / r2 | candidate r1 / r2 |
