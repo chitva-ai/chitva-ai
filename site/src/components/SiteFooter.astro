@@ -1,0 +1,92 @@
+---
+import Emblem from './Emblem.astro';
+import Wordmark from './Wordmark.astro';
+
+const year = new Date().getFullYear();
+---
+<footer class="site-footer">
+  <div class="container footer-inner">
+    <div class="footer-brand">
+      <p class="footer-mark">
+        <Emblem size={36} />
+        <Wordmark />
+      </p>
+      <p class="footer-tagline">Amplify human intelligence to elevate life experiences.</p>
+    </div>
+
+    <nav class="footer-nav" aria-label="Footer">
+      <ul>
+        <li><a href="https://app.chitvaai.com">Chitváài Map</a></li>
+        <li><a href="https://github.com/chitva-ai/chitva-ai">GitHub</a></li>
+        <li><a href="https://www.linkedin.com/company/chitvaai">LinkedIn</a></li>
+      </ul>
+    </nav>
+
+    <p class="footer-meta">
+      © {year} Chitváài (Chitva AI). Open source under the Apache License 2.0. Built in the open by people, with AI.
+    </p>
+  </div>
+</footer>
+
+<style>
+  .site-footer {
+    border-top: 1px solid var(--border-hairline);
+    /* Surface, not --bg-subtle: the two-tone wordmark needs >= 3:1 for "ài". */
+    background: var(--bg-surface);
+    padding-block: var(--space-12);
+  }
+
+  .footer-inner {
+    display: grid;
+    gap: var(--space-8);
+  }
+
+  @media (min-width: 48rem) {
+    .footer-inner {
+      grid-template-columns: 1fr auto;
+      align-items: start;
+    }
+    .footer-meta {
+      grid-column: 1 / -1;
+    }
+  }
+
+  .footer-brand {
+    display: grid;
+    gap: var(--space-3);
+  }
+
+  .footer-mark {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: 1.5rem;
+    line-height: 1;
+  }
+
+  .footer-tagline {
+    color: var(--ink-secondary);
+    max-width: 30rem;
+  }
+
+  .footer-nav ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-6);
+    list-style: none;
+  }
+
+  .footer-nav a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 2.5rem;
+    font-weight: 500;
+  }
+
+  .footer-meta {
+    padding-top: var(--space-6);
+    border-top: 1px solid var(--border-hairline);
+    color: var(--ink-secondary);
+    font-size: 0.875rem;
+  }
+</style>

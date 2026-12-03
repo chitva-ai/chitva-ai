@@ -6,4 +6,7 @@ coverage/
 *.log
 .env*
 !.env.example
+
+# Firebase Hosting (chitvaai.com website)
+.firebase/
 CLAUDE.local.md
