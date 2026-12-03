@@ -61,7 +61,7 @@ exists gcloud iam service-accounts describe "$RUNTIME_SA" --project "$PROJECT_ID
 if ! exists gcloud secrets describe "$SECRET" --project "$PROJECT_ID"; then
   run gcloud secrets create "$SECRET" --project "$PROJECT_ID" --replication-policy=automatic
   echo "# then add the value without echoing it:"
-  echo "#   aos-secret get $SECRET | gcloud secrets versions add $SECRET --project $PROJECT_ID --data-file=-"
+  echo "#   read -rs KEY; printf %s \"\$KEY\" | gcloud secrets versions add $SECRET --project $PROJECT_ID --data-file=-"
 fi
 run gcloud secrets add-iam-policy-binding "$SECRET" --project "$PROJECT_ID" \
   --member="serviceAccount:${RUNTIME_SA}" --role=roles/secretmanager.secretAccessor

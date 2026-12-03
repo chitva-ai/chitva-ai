@@ -8,6 +8,7 @@ import {
   type ViewportTransform,
 } from '../packages/core';
 import { CanvasToolbar } from './components/CanvasToolbar';
+import { ChitanionPill } from './components/ChitanionPill';
 import { CommandPalette } from './components/CommandPalette';
 import { DialoguePanel } from './components/DialoguePanel';
 import { ExportModal } from './components/ExportModal';
@@ -15,6 +16,7 @@ import { FoundationBanner } from './components/FoundationBanner';
 import { InspectorPanel } from './components/InspectorPanel';
 import { SpatialCanvas } from './components/SpatialCanvas';
 import { TopBar, type NodeFilter } from './components/TopBar';
+import { hasSeenChitanionWarmup, useChitanion } from './hooks/useChitanion';
 import { useChitvaStore, type PresetKey } from './hooks/useChitvaStore';
 import { requestGraphInsights, requestTurnSynthesis } from './lib/api';
 
@@ -47,7 +49,9 @@ export default function App() {
 
   const [connectMode, setConnectMode] = useState(false);
   const [connectSourceId, setConnectSourceId] = useState<string | null>(null);
-  const [dialogueOpen, setDialogueOpen] = useState(true);
+  const [dialogueOpen, setDialogueOpen] = useState(() =>
+    hasSeenChitanionWarmup()
+  );
   const [commandOpen, setCommandOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
   const [bannerVisible, setBannerVisible] = useState(true);
@@ -115,6 +119,45 @@ export default function App() {
     [store, viewport.zoom]
   );
 
+  const flashRecentNodes = useCallback((nodeIds: string[]) => {
+    if (nodeIds.length === 0) return;
+    setRecentNodeIds(new Set(nodeIds));
+    window.setTimeout(() => {
+      setRecentNodeIds(new Set());
+    }, 3600);
+  }, []);
+
+  const handleLoadPresetRaw = useCallback(
+    (preset: PresetKey) => {
+      userInteractedViewportRef.current = false;
+      loadPreset(preset);
+      setSelectedNodeId(null);
+      setSelectedEdgeId(null);
+      setActiveFilter('all');
+      setSynthesisError(null);
+      window.requestAnimationFrame(() => {
+        fitViewportToNodes(store.getSnapshot().nodes);
+      });
+    },
+    [loadPreset, fitViewportToNodes, store]
+  );
+
+  const handleCloseDialogue = useCallback(() => {
+    setDialogueOpen(false);
+  }, []);
+
+  const chitanion = useChitanion({
+    store,
+    sessionId: snapshot.session.id,
+    onLoadPreset: handleLoadPresetRaw,
+    onFlashNodes: flashRecentNodes,
+    onFitCanvas: () => {
+      userInteractedViewportRef.current = false;
+      fitViewportToNodes(store.getSnapshot().nodes);
+    },
+    onCloseDialogue: handleCloseDialogue,
+  });
+
   // Global keyboard shortcuts (Cmd+K, Cmd+Z, Escape)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -134,7 +177,7 @@ export default function App() {
         if (e.shiftKey) {
           store.redo();
         } else {
-          store.undo();
+          chitanion.undoWithSync();
         }
         return;
       }
@@ -147,17 +190,37 @@ export default function App() {
         } else if (connectMode) {
           setConnectMode(false);
           setConnectSourceId(null);
-        } else {
+        } else if (
+          selectedNodeId ||
+          selectedEdgeId ||
+          highlightedNodeIds.size > 0
+        ) {
           setSelectedNodeId(null);
           setSelectedEdgeId(null);
           setHighlightedNodeIds(new Set());
+        } else if (
+          chitanion.state.mode === 'listening' ||
+          chitanion.state.mode === 'guiding'
+        ) {
+          chitanion.skipWarmup();
+        } else if (chitanion.state.mode === 'handoff') {
+          chitanion.finishStayOnMap();
         }
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [commandOpen, exportOpen, connectMode, store]);
+  }, [
+    commandOpen,
+    exportOpen,
+    connectMode,
+    selectedNodeId,
+    selectedEdgeId,
+    highlightedNodeIds.size,
+    store,
+    chitanion,
+  ]);
 
   const selectedNode = useMemo(
     () => snapshot.nodes.find((n) => n.id === selectedNodeId) ?? null,
@@ -178,14 +241,6 @@ export default function App() {
     () => snapshot.nodes.filter((n) => !n.position.pinned).length,
     [snapshot.nodes]
   );
-
-  const flashRecentNodes = useCallback((nodeIds: string[]) => {
-    if (nodeIds.length === 0) return;
-    setRecentNodeIds(new Set(nodeIds));
-    window.setTimeout(() => {
-      setRecentNodeIds(new Set());
-    }, 3600);
-  }, []);
 
   const handleSelectNode = useCallback(
     (nodeId: string | null) => {
@@ -264,17 +319,13 @@ export default function App() {
 
   const handleLoadPreset = useCallback(
     (preset: PresetKey) => {
-      userInteractedViewportRef.current = false;
-      loadPreset(preset);
-      setSelectedNodeId(null);
-      setSelectedEdgeId(null);
-      setActiveFilter('all');
-      setSynthesisError(null);
-      window.requestAnimationFrame(() => {
-        fitViewportToNodes(store.getSnapshot().nodes);
-      });
+      if (preset === 'warmup') {
+        chitanion.replayWarmup();
+        return;
+      }
+      handleLoadPresetRaw(preset);
     },
-    [loadPreset, fitViewportToNodes, store]
+    [chitanion, handleLoadPresetRaw]
   );
 
   const handleSubmitDialogueTurn = useCallback(
@@ -390,7 +441,7 @@ export default function App() {
 
       <div className="relative flex min-h-0 flex-1 overflow-hidden">
         {/* Primary Spatial Canvas Area */}
-        <div className="relative flex min-w-0 flex-1 flex-col overflow-hidden">
+        <div className="@container relative flex min-w-0 flex-1 flex-col overflow-hidden">
           <SpatialCanvas
             nodes={snapshot.nodes}
             edges={snapshot.edges}
@@ -401,6 +452,7 @@ export default function App() {
             selectedEdgeId={selectedEdgeId}
             highlightedNodeIds={highlightedNodeIds}
             recentNodeIds={recentNodeIds}
+            previewNodeIds={chitanion.previewNodeIds}
             connectSourceId={connectSourceId}
             connectMode={connectMode}
             onSelectNode={handleSelectNode}
@@ -419,9 +471,23 @@ export default function App() {
             }}
             onBranchChild={handleBranchChild}
             onStartConnect={handleStartConnect}
+            onToggleParkingLot={(id) => store.toggleParkingLot(id)}
             onCreateFirstNode={handleAddNode}
             onOpenDialogue={() => setDialogueOpen(true)}
             canvasContainerRef={canvasContainerRef}
+          />
+
+          <ChitanionPill
+            state={chitanion.state}
+            canUndo={canUndo}
+            onStartGuidingNow={chitanion.startGuidingNow}
+            onApplyChitcode={chitanion.applyChitcode}
+            onHoverCommand={chitanion.setHoveredCommand}
+            onUndoLastMove={chitanion.undoWithSync}
+            onSkipWarmup={chitanion.skipWarmup}
+            onFinishToFreshCanvas={chitanion.finishToFreshCanvas}
+            onFinishStayOnMap={chitanion.finishStayOnMap}
+            onReplayWarmup={chitanion.replayWarmup}
           />
 
           <InspectorPanel
@@ -462,6 +528,9 @@ export default function App() {
             canRedo={canRedo}
             isSurfacingInsights={isSurfacingInsights}
             unpinnedCount={unpinnedCount}
+            inspectorMode={
+              selectedEdge ? 'edge' : selectedNode ? 'node' : 'none'
+            }
             onAddNode={handleAddNode}
             onToggleConnectMode={() => {
               setConnectMode((prev) => {
@@ -469,7 +538,7 @@ export default function App() {
                 return !prev;
               });
             }}
-            onUndo={() => store.undo()}
+            onUndo={chitanion.undoWithSync}
             onRedo={() => store.redo()}
             onAutoArrangeUnpinned={() => store.autoArrangeUnpinned()}
             onSurfaceInsights={handleSurfaceInsights}

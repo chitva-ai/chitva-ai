@@ -1,0 +1,43 @@
+name: Bug report
+description: Something is broken or behaves unexpectedly
+labels: ["bug"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What happened, and what did you expect instead?
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      placeholder: "1. ...\n2. ..."
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why it matters
+      description: Who is affected and how badly?
+  - type: input
+    id: env
+    attributes:
+      label: Environment
+      description: Browser / OS / Node version, and whether it is the live app or a local run.
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: How will we know it is fixed?
+  - type: dropdown
+    id: size
+    attributes:
+      label: Size estimate (if you know)
+      options: ["S (hours)", "M (a day or two)", "L (several days)", "Not sure"]
+  - type: input
+    id: contact
+    attributes:
+      label: Mentor / contact
+      description: Optional. Who should be pinged, or leave blank.

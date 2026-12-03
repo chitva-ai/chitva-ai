@@ -4,24 +4,32 @@ import {
   createArchitectureReviewSeed,
   createBlankSessionSeed,
   createProductStrategySeed,
+  createWarmupSampleSeed,
   type CanvasSnapshot,
 } from '../../packages/core';
+import { CHITANION_ONBOARDING_KEY } from './useChitanion';
 
 const STORAGE_KEY = 'chitva-ai-map-crdt-v1';
 const THEME_KEY = 'chitva-ai-map-theme';
 
-export type PresetKey = 'architecture' | 'roadmap' | 'blank';
+export type PresetKey = 'warmup' | 'architecture' | 'roadmap' | 'blank';
 export type ThemeMode = 'light' | 'dark';
 
 function initializeStore(): ChitvaGraphStore {
   const store = new ChitvaGraphStore();
   try {
+    const onboardingDone =
+      window.localStorage.getItem(CHITANION_ONBOARDING_KEY) === 'done';
+    if (!onboardingDone) {
+      store.loadSnapshot(createWarmupSampleSeed());
+      return store;
+    }
     const saved = window.localStorage.getItem(STORAGE_KEY);
     if (saved && store.applyStateBase64(saved)) {
       return store;
     }
   } catch {
-    // Fallback cleanly to deterministic seed if localStorage is unavailable
+    // Fallback cleanly to warm-up sample seed if localStorage is unavailable
   }
   store.loadSnapshot(createArchitectureReviewSeed());
   return store;
@@ -96,11 +104,13 @@ export function useChitvaStore() {
   const loadPreset = useCallback((preset: PresetKey) => {
     const store = storeRef.current!;
     const seed =
-      preset === 'architecture'
-        ? createArchitectureReviewSeed()
-        : preset === 'roadmap'
-          ? createProductStrategySeed()
-          : createBlankSessionSeed();
+      preset === 'warmup'
+        ? createWarmupSampleSeed()
+        : preset === 'architecture'
+          ? createArchitectureReviewSeed()
+          : preset === 'roadmap'
+            ? createProductStrategySeed()
+            : createBlankSessionSeed();
     store.loadSnapshot(seed);
     try {
       window.localStorage.setItem(STORAGE_KEY, store.encodeStateBase64());

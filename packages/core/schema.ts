@@ -36,6 +36,28 @@ export interface NodeProvenance {
   confidence?: number;
 }
 
+export interface ParkedThoughtItem {
+  id: string;
+  kind: NodeKind;
+  title: string;
+  summary?: string;
+}
+
+export interface ParkingLotMetadata {
+  variant: 'parking_lot';
+  collapsed: boolean;
+  parkedItems: ParkedThoughtItem[];
+}
+
+export interface DecisionCardMetadata {
+  variant: 'decision_card';
+  decision: string;
+  owner: string;
+  openQuestion: string;
+}
+
+export type ThoughtNodeMetadata = ParkingLotMetadata | DecisionCardMetadata;
+
 export interface ThoughtNode {
   id: string;
   mapId: string;
@@ -45,6 +67,7 @@ export interface ThoughtNode {
   authorship: AuthorshipState;
   position: NodePosition;
   provenance: NodeProvenance;
+  metadata?: ThoughtNodeMetadata;
   createdAt: string;
   updatedAt: string;
 }
@@ -208,7 +231,7 @@ export function exportSnapshotToMarkdown(snapshot: CanvasSnapshot): string {
     '',
     session.description ? `> ${session.description}` : '',
     '',
-    `_Exported from [Chitváài Map](https://chitva.ai.studio) · ${nodes.length} nodes · ${edges.length} connections · ${turns.length} dialogue turns_`,
+    `_Exported from [Chitváài Map](https://app.chitvaai.com) · ${nodes.length} nodes · ${edges.length} connections · ${turns.length} dialogue turns_`,
     '',
   ];
 
@@ -236,7 +259,18 @@ export function exportSnapshotToMarkdown(snapshot: CanvasSnapshot): string {
             ? 'Verified'
             : 'AI draft';
       lines.push(`- **${node.title}** _(${authorshipLabel})_`);
-      if (node.summary) {
+      if (node.metadata?.variant === 'decision_card') {
+        lines.push(`  - **Decision:** ${node.metadata.decision}`);
+        lines.push(`  - **Owner:** ${node.metadata.owner}`);
+        lines.push(`  - **Open Question:** ${node.metadata.openQuestion}`);
+      } else if (node.metadata?.variant === 'parking_lot') {
+        if (node.summary) {
+          lines.push(`  - ${node.summary}`);
+        }
+        for (const item of node.metadata.parkedItems) {
+          lines.push(`  - Parked: ${item.title}`);
+        }
+      } else if (node.summary) {
         lines.push(`  - ${node.summary}`);
       }
     }
