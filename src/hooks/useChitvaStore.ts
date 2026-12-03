@@ -44,9 +44,12 @@ export function useChitvaStore() {
       const saved = window.localStorage.getItem(THEME_KEY);
       if (saved === 'dark' || saved === 'light') return saved;
     } catch {
-      // default light
+      // storage unavailable — fall through to the OS preference
     }
-    return 'light';
+    return typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-color-scheme: dark)').matches
+      ? 'dark'
+      : 'light';
   });
 
   useEffect(() => {

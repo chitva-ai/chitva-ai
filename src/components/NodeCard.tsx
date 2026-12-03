@@ -314,7 +314,7 @@ export function NodeCard({
               className="flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium transition-colors"
               style={{
                 backgroundColor: 'var(--accent-primary)',
-                color: '#FFFFFF',
+                color: 'var(--on-accent)',
               }}
             >
               <Check className="h-3.5 w-3.5" />

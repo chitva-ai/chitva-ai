@@ -372,7 +372,7 @@ export function TopBar({
             backgroundColor: dialogueOpen
               ? 'var(--accent-primary)'
               : 'var(--ink-primary)',
-            color: dialogueOpen ? '#FFFFFF' : 'var(--bg-surface)',
+            color: dialogueOpen ? 'var(--on-accent)' : 'var(--on-ink)',
           }}
         >
           <MessageSquareText className="h-3.5 w-3.5" />

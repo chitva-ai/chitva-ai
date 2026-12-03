@@ -1,0 +1,44 @@
+/*
+ * @chitva-ai/ui — Tailwind v4 theme bridge.
+ *
+ * Maps design tokens to Tailwind utilities so app code can write
+ * `bg-surface text-ink border-hairline shadow-floating rounded-node`
+ * instead of `bg-[var(--bg-surface)]`. `inline` keeps the var() references,
+ * so utilities follow light/dark switching at runtime.
+ *
+ * Import after `tailwindcss` and tokens.css.
+ *
+ * `reference` = generate utilities but emit no CSS variables. Several keys
+ * (--font-display, --shadow-node, --radius-node…) share names with tokens;
+ * emitting them would create self-referencing (invalid) custom properties.
+ * tokens.css stays the only place values are defined.
+ */
+
+@theme inline reference {
+  --color-canvas: var(--bg-canvas);
+  --color-surface: var(--bg-surface);
+  --color-subtle: var(--bg-subtle);
+  --color-ink: var(--ink-primary);
+  --color-ink-secondary: var(--ink-secondary);
+  --color-ink-muted: var(--ink-muted);
+  --color-hairline: var(--border-hairline);
+  --color-accent: var(--accent-primary);
+  --color-accent-secondary: var(--accent-secondary);
+  --color-success: var(--semantic-success);
+  --color-warning: var(--semantic-warning);
+  --color-on-accent: var(--on-accent);
+  --color-on-ink: var(--on-ink);
+
+  --font-display: var(--font-display);
+  --font-sans: var(--font-body);
+  --font-mono: var(--font-mono);
+
+  --radius-control: var(--radius-control);
+  --radius-node: var(--radius-node);
+  --radius-panel: var(--radius-panel);
+
+  --shadow-node: var(--shadow-node);
+  --shadow-floating: var(--shadow-floating);
+
+  --ease-spatial: var(--ease-spatial);
+}
