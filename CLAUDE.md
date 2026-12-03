@@ -1,29 +1,32 @@
-# Chitváài Map (`chitva-ai`) — agent context
+# Chitváài Map (`chitva-ai`): context for coding agents
 
-Single-app Vite + React 19 + Express prototype (exported from AI Studio). Not yet the pnpm monorepo described in the foundation README.
-Design system: spec `docs/design/DESIGN.md` (canonical, v1.1), code `packages/ui/` (tokens, components, Tailwind bridge — see its README). Brand and naming guidelines are maintained privately; the public summaries are `docs/design/DESIGN.md` and `docs/STRATEGY.md`. Maintainer-only notes go in `CLAUDE.local.md` (git-ignored).
+This file orients AI coding agents (and humans) working in this repository. The rules in [`CONTRIBUTING.md`](CONTRIBUTING.md) apply to agent-assisted work too: a human submits, reviews and signs off every change.
+
+Single-app Vite + React 19 + Express project, originally created in Google AI Studio. Not a monorepo: `packages/*` are plain directories.
+Design system: spec `docs/design/DESIGN.md` (canonical, v1.1), code `packages/ui/` (tokens, components, Tailwind bridge; see its README). Product direction: `docs/STRATEGY.md`, `docs/ROADMAP.md`. Maintainer-only notes go in `CLAUDE.local.md` (git-ignored).
 
 ## Commands (npm; Node ≥ 22)
-- `npm run dev` — Express + Vite middleware on :3000 (`PORT=` to override). `/api/health` for liveness.
+- `npm run dev`: Express + Vite middleware on :3000 (`PORT=` to override). `/api/health` for liveness.
 - With Gemini: provide `GEMINI_API_KEY` in your environment (never commit it; `.env*` is git-ignored). Without a key, `/api/synthesize*` returns 503; the canvas still works.
-- `npm run lint` (tsc --noEmit) · `npm test` (node:test via tsx: core, ai, ui) · `npm run build` (→ `dist/`)
+- `npm run lint` (tsc --noEmit) · `npm test` (node:test via tsx: core, ai, ui) · `npm run build` (→ `dist/`, `build/server.mjs`)
 - Gate before commit: `npm run lint && npm test && npm run build`
+- Website: `cd site && npm run check && npm run build` (separate `package.json`; never install site deps at the root).
 
 ## Layout
-- `server.ts` — Express API: `POST /api/synthesize`, `POST /api/synthesize/insights`; serves Vite in dev, `dist/` in prod.
-- `packages/ai/synthesis.ts` — server-only Gemini pipeline → typed `GraphDeltaOp[]`. Never import into `src/`.
-- `packages/core/` — schema, Yjs CRDT store (`crdt.ts`), layout, seeds, tests.
-- `packages/ui/` — design system: `tokens.css` (only place values live), `components.css` (`cv-*`), `components.tsx` (Button, IconButton, MenuItem…), `tailwind.css` (`bg-surface`, `text-ink`…). `src/` — React UI; state via `src/hooks/useChitvaStore.ts` (localStorage-persisted Yjs).
+- `server.ts`: Express API, `POST /api/synthesize`, `POST /api/synthesize/insights`; serves Vite in dev, `dist/` in prod.
+- `packages/ai/synthesis.ts`: server-only Gemini pipeline → typed `GraphDeltaOp[]`. Never import into `src/`.
+- `packages/core/`: schema, Yjs CRDT store (`crdt.ts`), layout, seeds, Chitanion guided moves (`chitanion.ts`), tests.
+- `packages/ui/`: design system. `tokens.css` (only place values live), `components.css` (`cv-*`), `components.tsx` (Button, IconButton, MenuItem…), `tailwind.css` (`bg-surface`, `text-ink`…).
+- `src/`: React UI; state via `src/hooks/useChitvaStore.ts` (localStorage-persisted Yjs) and `src/hooks/useChitanion.ts`.
+- `site/`: chitvaai.com (static Astro, tokens only, no client JS beyond the theme script).
 
-## Invariants (tested — keep green)
+## Invariants (tested; keep green)
 - AI never overwrites `human` / `ai_verified` / pinned nodes (`isHumanProtected`).
 - Accepting or dragging an AI draft promotes it to `ai_verified` and pins it.
 - Dismissed AI titles are never re-proposed.
+- Chitcode moves run only on explicit user action, as one Yjs transaction, and are undoable.
 - No hardcoded hex in components; consume tokens. Text on terracotta uses `--on-accent` (never white).
 - `docs/design/DESIGN.md` colour tables == `packages/ui/tokens.css`; contrast guarantees hold (`packages/ui/ui.test.ts`).
 
-## Known gaps (as of 2026-11-29)
-- Env var is `GEMINI_API_KEY`; NAMING.md wants `CHITVA_AI_` prefix.
-- Provenance labels `ai_suggested`/`ai_verified` vs `ai-proposed`/`human-verified` in the naming guide (issue #20).
-- `bun.lock` is stale; npm (`package-lock.json`) is the working lockfile.
-- Main JS chunk about 530 kB (no code-splitting; issue #16).
+## Known gaps
+Tracked as GitHub issues #16–#21 and in `docs/ROADMAP.md` (bundle size, eval coverage, env var prefix, keyboard/ARIA traversal, provenance label naming, architecture doc).

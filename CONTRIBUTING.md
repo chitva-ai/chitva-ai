@@ -15,7 +15,7 @@ npm run dev   # http://localhost:3000
 
 AI synthesis needs a Gemini API key in `GEMINI_API_KEY` (copy `.env.example` to `.env`). Without it the canvas works and `/api/synthesize*` returns 503. Never commit a key.
 
-Use npm. `package-lock.json` is the working lockfile; `bun.lock` is stale.
+Use npm; `package-lock.json` is the lockfile. The website in `site/` has its own `package.json`: run its commands from inside `site/`.
 
 ## Quality gate
 
@@ -25,11 +25,13 @@ Every PR must pass, and CI runs the same commands:
 npm run lint && npm test && npm run build
 ```
 
-`lint` is `tsc --noEmit`, `test` runs `node:test` suites in `packages/core` and `packages/ai`, `build` produces `dist/` and `build/server.mjs`.
+`lint` is `tsc --noEmit`, `test` runs `node:test` suites in `packages/core`, `packages/ai` and `packages/ui`, `build` produces `dist/` and `build/server.mjs`.
+
+For changes under `site/`, CI also runs `cd site && npm ci && npm run check && npm run build`, and rejects raw colour values in `site/src` (use design tokens).
 
 ## Branch and PR flow
 
-1. Find or open an issue. For anything larger than a typo, comment on the issue first so work is not duplicated.
+1. Find or open an issue. Scoped work packages carry the [`opportunity`](https://github.com/chitva-ai/chitva-ai/issues?q=is%3Aopen+label%3Aopportunity) label, and smaller starting points the [`good first issue`](https://github.com/chitva-ai/chitva-ai/issues?q=is%3Aopen+label%3A%22good+first+issue%22) label; the [roadmap](docs/ROADMAP.md) shows how they fit together. For anything larger than a typo, comment on the issue first so work is not duplicated.
 2. Fork, then branch from `main` (for example `feat/keyboard-traversal`, `fix/...`, `docs/...`).
 3. Make the smallest change that meets the issue's acceptance criteria. Add or update tests where practical.
 4. Run the quality gate.
