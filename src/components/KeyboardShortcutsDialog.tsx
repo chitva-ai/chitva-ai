@@ -1,14 +1,17 @@
-import { Fragment, useLayoutEffect, useRef, type ReactNode } from 'react';
-import { X } from 'lucide-react';
+import { Fragment, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Search, X } from 'lucide-react';
 import { IconButton, Kbd } from '../../packages/ui';
 import { currentPlatform } from '../lib/keyboard';
 import {
   chordKeys,
+  filterShortcutGroups,
   formatChord,
-  QUICK_ACTIONS,
+  QUICK_ACTION_GROUP,
   SHORTCUT_GROUPS,
   type ShortcutItem,
 } from '../lib/shortcuts';
+
+const ALL_GROUPS = [...SHORTCUT_GROUPS, QUICK_ACTION_GROUP];
 
 const PLATFORM = currentPlatform();
 
@@ -18,17 +21,24 @@ interface KeyboardShortcutsDialogProps {
 }
 
 /**
- * ⌘/ (Ctrl+/) or "?" — every shortcut, grouped by where it applies.
- * Native modal <dialog>: background inert, Esc closes, focus returns to the opener.
+ * ⌘/ (Ctrl+/) or "?" — every shortcut, grouped by where it applies, with a
+ * search field (focused on open) that matches labels, synonyms and key names.
+ * Native modal <dialog>: background inert; Esc clears the search, then closes;
+ * focus returns to the opener.
  */
 export function KeyboardShortcutsDialog({ open, onClose }: KeyboardShortcutsDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
+  const [query, setQuery] = useState('');
+  const groups = useMemo(() => filterShortcutGroups(ALL_GROUPS, query, PLATFORM), [query]);
 
   useLayoutEffect(() => {
     const dialog = dialogRef.current;
     if (!open || !dialog) return;
     const previous = document.activeElement as HTMLElement | null;
+    setQuery('');
     if (!dialog.open) dialog.showModal();
+    searchRef.current?.focus();
     return () => {
       if (previous?.isConnected) previous.focus({ preventScroll: true });
     };
@@ -76,23 +86,48 @@ export function KeyboardShortcutsDialog({ open, onClose }: KeyboardShortcutsDial
             <IconButton label="Close keyboard shortcuts" icon={<X />} onClick={onClose} />
           </header>
 
-          <div className="grid gap-x-8 gap-y-5 px-5 py-4 sm:grid-cols-2">
-            {SHORTCUT_GROUPS.map((group) => (
-              <Section key={group.title} title={group.title}>
-                {group.items.map((item, i) => (
-                  <Row key={`${item.label}-${i}`} item={item} />
-                ))}
-              </Section>
-            ))}
+          <div
+            className="flex items-center gap-2.5 border-b px-5 py-2.5"
+            style={{ borderColor: 'var(--border-hairline)' }}
+          >
+            <Search aria-hidden="true" className="h-4 w-4 shrink-0" style={{ color: 'var(--ink-muted)' }} />
+            <input
+              ref={searchRef}
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={(e) => {
+                // First Esc clears the search; the next one closes the dialog.
+                if (e.key === 'Escape' && query) {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setQuery('');
+                }
+              }}
+              placeholder="Search shortcuts — try “voice”, “undo” or “⌘K”"
+              aria-label="Search keyboard shortcuts"
+              aria-controls="shortcuts-results"
+              className="w-full bg-transparent text-sm outline-none [&::-webkit-search-cancel-button]:hidden"
+              style={{ color: 'var(--ink-primary)' }}
+            />
+          </div>
 
-            <Section title="Quick actions (in search)">
-              {QUICK_ACTIONS.map((action) => (
-                <Row
-                  key={action.id}
-                  item={{ label: action.label, keys: [`Mod+${action.shortcut}`] }}
-                />
-              ))}
-            </Section>
+          <div id="shortcuts-results" className="px-5 py-4">
+            {groups.length === 0 ? (
+              <p role="status" className="py-6 text-center text-xs" style={{ color: 'var(--ink-secondary)' }}>
+                No shortcuts match “{query.trim()}”.
+              </p>
+            ) : (
+              <div className="grid gap-x-8 gap-y-5 sm:grid-cols-2">
+                {groups.map((group) => (
+                  <Section key={group.title} title={group.title}>
+                    {group.items.map((item, i) => (
+                      <Row key={`${item.label}-${i}`} item={item} />
+                    ))}
+                  </Section>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       </div>

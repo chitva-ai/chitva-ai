@@ -1,6 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { chordKeys, formatChord, isQuestionMarkKey, isShortcutsHelpChord, QUICK_ACTIONS, SHORTCUT_GROUPS } from './shortcuts';
+import {
+  chordKeys,
+  filterShortcutGroups,
+  formatChord,
+  isQuestionMarkKey,
+  isShortcutsHelpChord,
+  QUICK_ACTION_GROUP,
+  QUICK_ACTIONS,
+  SHORTCUT_GROUPS,
+} from './shortcuts';
 
 test('chords render per platform', () => {
   assert.equal(formatChord('Mod+K', 'macOS'), '⌘K');
@@ -42,4 +51,26 @@ test('"?" is recognised whether reported as "?" or Shift+"/"', () => {
   assert.ok(isQuestionMarkKey(k('/', { shiftKey: true })));
   assert.ok(!isQuestionMarkKey(k('/')), 'plain "/" is search');
   assert.ok(!isQuestionMarkKey(k('?', { metaKey: true })));
+});
+
+const ALL = [...SHORTCUT_GROUPS, QUICK_ACTION_GROUP];
+const labels = (query: string, platform = 'macOS') =>
+  filterShortcutGroups(ALL, query, platform).flatMap((g) => g.items.map((i) => i.label));
+
+test('help search finds shortcuts by label, synonym, key name or symbol', () => {
+  assert.deepEqual(labels('undo'), ['Undo']);
+  assert.ok(labels('mute').includes('Start or stop live voice'), 'synonym');
+  assert.ok(labels('microphone').includes('Start or stop live voice'));
+  assert.ok(labels('⌘K').includes('Search nodes and commands'), 'symbol as shown');
+  assert.ok(labels('ctrl k', 'Windows').includes('Search nodes and commands'), 'key names');
+  assert.ok(labels('cmd d').includes('Start or stop live voice'));
+  assert.ok(labels('escape').includes('Close, cancel or clear selection'));
+  assert.ok(labels('dark').includes('Use Deep Slate (dark) canvas'), 'quick actions are searchable');
+});
+
+test('a matching group title keeps the whole group; misses drop groups', () => {
+  const canvas = filterShortcutGroups(ALL, 'canvas and nodes', 'macOS');
+  assert.ok(canvas.some((g) => g.title === 'Canvas and nodes' && g.items.length === SHORTCUT_GROUPS[3].items.length));
+  assert.deepEqual(filterShortcutGroups(ALL, 'zzzz', 'macOS'), []);
+  assert.equal(filterShortcutGroups(ALL, '  ', 'macOS').length, ALL.length);
 });
