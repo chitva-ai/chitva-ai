@@ -95,7 +95,7 @@ const jsonLd = {
     </main>
     <SiteFooter />
 
-    <!-- Two-state theme toggle (system ⇄ opposite), per DESIGN.md: data-theme on <html>. -->
+    <!-- Three-state theme menu (light / dark / system), per DESIGN.md: data-theme on <html>. -->
     <script is:inline>
       (function () {
         var KEY = 'chitvaai-theme';
@@ -103,22 +103,168 @@ const jsonLd = {
         var meta = document.querySelector('meta[name="color-scheme"]');
         var mq = window.matchMedia('(prefers-color-scheme: dark)');
         var btn = document.getElementById('theme-toggle');
-        if (!btn) return;
-        function apply(v) {
-          if (v) { root.dataset.theme = v; meta.content = v; }
-          else { delete root.dataset.theme; meta.content = 'light dark'; }
+        var menu = document.getElementById('theme-menu');
+        if (!btn || !menu) return;
+
+        var items = Array.prototype.slice.call(menu.querySelectorAll('[data-theme-option]'));
+        var supportsPopover = typeof menu.showPopover === 'function';
+        var supportsAnchor = window.CSS && CSS.supports && CSS.supports('position-area', 'block-end');
+        var openByKeyboard = false;
+
+        function currentMode() {
+          var d = root.dataset.theme;
+          return d === 'light' || d === 'dark' ? d : 'system';
         }
+
+        function syncUI() {
+          var mode = currentMode();
+          var sys = mq.matches ? 'dark' : 'light';
+          var summary =
+            mode === 'light'
+              ? 'Warm Paper (light)'
+              : mode === 'dark'
+                ? 'Deep Slate (dark)'
+                : 'System (currently ' + sys + ')';
+          btn.setAttribute('aria-label', 'Theme: ' + summary);
+          btn.title = 'Theme: ' + summary;
+          for (var i = 0; i < items.length; i++) {
+            items[i].setAttribute('aria-checked', String(items[i].getAttribute('data-theme-option') === mode));
+          }
+        }
+
+        function apply(v) {
+          if (v === 'light' || v === 'dark') {
+            root.dataset.theme = v;
+            if (meta) meta.content = v;
+          } else {
+            delete root.dataset.theme;
+            if (meta) meta.content = 'light dark';
+          }
+          syncUI();
+        }
+
+        function positionFallback() {
+          if (supportsAnchor) return;
+          var r = btn.getBoundingClientRect();
+          menu.style.position = 'fixed';
+          menu.style.inset = 'auto';
+          menu.style.margin = '0';
+          menu.style.top = (r.bottom + 8) + 'px';
+          menu.style.right = Math.max(8, window.innerWidth - r.right) + 'px';
+        }
+
+        function isOpen() {
+          return supportsPopover ? menu.matches(':popover-open') : menu.classList.contains('is-open');
+        }
+
+        function focusChecked() {
+          var mode = currentMode();
+          for (var i = 0; i < items.length; i++) {
+            if (items[i].getAttribute('data-theme-option') === mode) {
+              items[i].focus({ preventScroll: true });
+              return;
+            }
+          }
+          if (items[0]) items[0].focus({ preventScroll: true });
+        }
+
+        function closeMenu(restoreFocus) {
+          if (!isOpen()) return;
+          if (supportsPopover) menu.hidePopover();
+          else {
+            menu.classList.remove('is-open');
+            btn.setAttribute('aria-expanded', 'false');
+          }
+          if (restoreFocus) btn.focus({ preventScroll: true });
+        }
+
+        function openMenu(enter) {
+          openByKeyboard = !!enter;
+          if (supportsPopover) {
+            if (!isOpen()) menu.showPopover();
+          } else {
+            positionFallback();
+            menu.classList.add('is-open');
+            btn.setAttribute('aria-expanded', 'true');
+            if (enter) focusChecked();
+          }
+        }
+
         btn.hidden = false;
-        btn.addEventListener('click', function () {
-          var shown = root.dataset.theme || (mq.matches ? 'dark' : 'light');
-          var target = shown === 'dark' ? 'light' : 'dark';
-          var system = mq.matches ? 'dark' : 'light';
-          var stored = target === system ? null : target;
-          try { stored ? localStorage.setItem(KEY, stored) : localStorage.removeItem(KEY); } catch (e) {}
-          apply(stored);
+        syncUI();
+
+        btn.addEventListener('pointerdown', function () {
+          openByKeyboard = false;
         });
+
+        btn.addEventListener('keydown', function (e) {
+          if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            openMenu(true);
+          } else if (e.key === 'Enter' || e.key === ' ') {
+            openByKeyboard = true;
+          }
+        });
+
+        if (!supportsPopover) {
+          btn.removeAttribute('popovertarget');
+          btn.addEventListener('click', function () {
+            if (isOpen()) closeMenu(false);
+            else openMenu(openByKeyboard);
+          });
+          document.addEventListener('mousedown', function (e) {
+            if (isOpen() && !menu.contains(e.target) && !btn.contains(e.target)) closeMenu(false);
+          });
+        } else {
+          menu.addEventListener('toggle', function (e) {
+            var open = e.newState === 'open';
+            btn.setAttribute('aria-expanded', String(open));
+            if (open) {
+              positionFallback();
+              if (openByKeyboard) focusChecked();
+            }
+          });
+        }
+
+        menu.addEventListener('keydown', function (e) {
+          var idx = items.indexOf(document.activeElement);
+          if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            items[(idx + 1) % items.length].focus({ preventScroll: true });
+          } else if (e.key === 'ArrowUp') {
+            e.preventDefault();
+            items[(idx - 1 + items.length) % items.length].focus({ preventScroll: true });
+          } else if (e.key === 'Home') {
+            e.preventDefault();
+            items[0].focus({ preventScroll: true });
+          } else if (e.key === 'End') {
+            e.preventDefault();
+            items[items.length - 1].focus({ preventScroll: true });
+          } else if (e.key === 'Escape') {
+            e.preventDefault();
+            closeMenu(true);
+          } else if (e.key === 'Tab') {
+            closeMenu(false);
+          }
+        });
+
+        for (var i = 0; i < items.length; i++) {
+          items[i].addEventListener('click', function (e) {
+            var opt = this.getAttribute('data-theme-option');
+            var stored = opt === 'light' || opt === 'dark' ? opt : null;
+            try {
+              stored ? localStorage.setItem(KEY, stored) : localStorage.removeItem(KEY);
+            } catch (err) {}
+            apply(stored);
+            closeMenu(e.detail === 0);
+          });
+        }
+
+        mq.addEventListener('change', syncUI);
         window.addEventListener('storage', function (e) {
-          if (e.key === KEY) apply(e.newValue === 'light' || e.newValue === 'dark' ? e.newValue : null);
+          if (e.key === null || e.key === KEY) {
+            apply(e.newValue === 'light' || e.newValue === 'dark' ? e.newValue : null);
+          }
         });
       })();
     </script>

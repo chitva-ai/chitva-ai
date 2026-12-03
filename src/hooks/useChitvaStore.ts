@@ -13,7 +13,25 @@ const STORAGE_KEY = 'chitva-ai-map-crdt-v1';
 const THEME_KEY = 'chitva-ai-map-theme';
 
 export type PresetKey = 'warmup' | 'architecture' | 'roadmap' | 'blank';
-export type ThemeMode = 'light' | 'dark';
+export type ThemeMode = 'system' | 'light' | 'dark';
+export type ResolvedTheme = 'light' | 'dark';
+
+function getSystemTheme(): ResolvedTheme {
+  return typeof window !== 'undefined' &&
+    window.matchMedia?.('(prefers-color-scheme: dark)').matches
+    ? 'dark'
+    : 'light';
+}
+
+function readStoredTheme(): ThemeMode {
+  try {
+    const saved = window.localStorage.getItem(THEME_KEY);
+    if (saved === 'dark' || saved === 'light') return saved;
+  } catch {
+    // storage unavailable — fall through to system default
+  }
+  return 'system';
+}
 
 function initializeStore(): ChitvaGraphStore {
   const store = new ChitvaGraphStore();
@@ -47,32 +65,46 @@ export function useChitvaStore() {
   const [canUndo, setCanUndo] = useState(false);
   const [canRedo, setCanRedo] = useState(false);
 
-  const [theme, setTheme] = useState<ThemeMode>(() => {
-    try {
-      const saved = window.localStorage.getItem(THEME_KEY);
-      if (saved === 'dark' || saved === 'light') return saved;
-    } catch {
-      // storage unavailable — fall through to the OS preference
-    }
-    return typeof window !== 'undefined' &&
-      window.matchMedia?.('(prefers-color-scheme: dark)').matches
-      ? 'dark'
-      : 'light';
-  });
+  const [theme, setThemeState] = useState<ThemeMode>(readStoredTheme);
+  const [systemTheme, setSystemTheme] = useState<ResolvedTheme>(getSystemTheme);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    const syncSystem = () => setSystemTheme(mq.matches ? 'dark' : 'light');
+    syncSystem();
+    mq.addEventListener('change', syncSystem);
+    return () => mq.removeEventListener('change', syncSystem);
+  }, []);
+
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (e.key !== null && e.key !== THEME_KEY) return;
+      setThemeState(
+        e.newValue === 'light' || e.newValue === 'dark' ? e.newValue : 'system'
+      );
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, []);
 
   useEffect(() => {
     const root = document.documentElement;
+    const meta = document.querySelector('meta[name="color-scheme"]');
     if (theme === 'dark') {
       root.classList.add('dark');
+      root.classList.remove('light');
       root.setAttribute('data-theme', 'dark');
-    } else {
+      meta?.setAttribute('content', 'dark');
+    } else if (theme === 'light') {
       root.classList.remove('dark');
+      root.classList.add('light');
       root.setAttribute('data-theme', 'light');
-    }
-    try {
-      window.localStorage.setItem(THEME_KEY, theme);
-    } catch {
-      // ignore storage errors
+      meta?.setAttribute('content', 'light');
+    } else {
+      root.classList.remove('dark', 'light');
+      root.removeAttribute('data-theme');
+      meta?.setAttribute('content', 'light dark');
     }
   }, [theme]);
 
@@ -119,9 +151,20 @@ export function useChitvaStore() {
     }
   }, []);
 
-  const toggleTheme = useCallback(() => {
-    setTheme((prev) => (prev === 'light' ? 'dark' : 'light'));
+  const setTheme = useCallback((next: ThemeMode) => {
+    setThemeState(next);
+    try {
+      if (next === 'system') {
+        window.localStorage.removeItem(THEME_KEY);
+      } else {
+        window.localStorage.setItem(THEME_KEY, next);
+      }
+    } catch {
+      // ignore storage errors
+    }
   }, []);
+
+  const resolvedTheme: ResolvedTheme = theme === 'system' ? systemTheme : theme;
 
   return {
     store: storeRef.current,
@@ -129,7 +172,9 @@ export function useChitvaStore() {
     canUndo,
     canRedo,
     theme,
-    toggleTheme,
+    systemTheme,
+    resolvedTheme,
+    setTheme,
     loadPreset,
   };
 }

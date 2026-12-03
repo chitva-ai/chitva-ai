@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
+  Check,
   Compass,
   Download,
   Maximize2,
+  Monitor,
   Moon,
   Plus,
   Search,
@@ -10,17 +12,18 @@ import {
 } from 'lucide-react';
 import { type NodeKind, type ThoughtNode } from '../../packages/core';
 import { Kbd, KindTag } from '../../packages/ui';
-import type { ThemeMode } from '../hooks/useChitvaStore';
+import type { ResolvedTheme, ThemeMode } from '../hooks/useChitvaStore';
 
 interface CommandPaletteProps {
   open: boolean;
   nodes: ThoughtNode[];
   theme: ThemeMode;
+  systemTheme: ResolvedTheme;
   onClose: () => void;
   onSelectNode: (nodeId: string) => void;
   onAddNode: (kind: NodeKind) => void;
   onFitView: () => void;
-  onToggleTheme: () => void;
+  onChangeTheme: (theme: ThemeMode) => void;
   onOpenExport: () => void;
   onSurfaceInsights: () => void;
 }
@@ -29,11 +32,12 @@ export function CommandPalette({
   open,
   nodes,
   theme,
+  systemTheme,
   onClose,
   onSelectNode,
   onAddNode,
   onFitView,
-  onToggleTheme,
+  onChangeTheme,
   onOpenExport,
   onSurfaceInsights,
 }: CommandPaletteProps) {
@@ -197,24 +201,55 @@ export function CommandPalette({
             <span>Fit entire map into viewport</span>
           </button>
 
-          <button
-            type="button"
-            onClick={() => {
-              onToggleTheme();
-              onClose();
-            }}
-            className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs font-medium transition-colors hover:bg-[var(--bg-subtle)]"
-            style={{ color: 'var(--ink-primary)' }}
-          >
-            {theme === 'light' ? (
-              <Moon className="h-3.5 w-3.5" style={{ color: 'var(--ink-muted)' }} />
-            ) : (
-              <Sun className="h-3.5 w-3.5" style={{ color: 'var(--ink-muted)' }} />
-            )}
-            <span>
-              Switch to {theme === 'light' ? 'Deep Slate' : 'Warm Paper'} canvas
-            </span>
-          </button>
+          {(
+            [
+              {
+                id: 'light',
+                label: 'Use Warm Paper (light) canvas',
+                icon: Sun,
+              },
+              {
+                id: 'dark',
+                label: 'Use Deep Slate (dark) canvas',
+                icon: Moon,
+              },
+              {
+                id: 'system',
+                label: `Use System theme (currently ${systemTheme})`,
+                icon: Monitor,
+              },
+            ] as const
+          ).map((option) => {
+            const Icon = option.icon;
+            const active = theme === option.id;
+            return (
+              <button
+                key={option.id}
+                type="button"
+                onClick={() => {
+                  onChangeTheme(option.id);
+                  onClose();
+                }}
+                className="flex w-full items-center justify-between gap-2.5 rounded-lg px-2.5 py-2 text-xs font-medium transition-colors hover:bg-[var(--bg-subtle)]"
+                style={{ color: 'var(--ink-primary)' }}
+              >
+                <span className="flex items-center gap-2.5">
+                  <Icon
+                    className="h-3.5 w-3.5"
+                    style={{ color: 'var(--ink-muted)' }}
+                  />
+                  <span>{option.label}</span>
+                </span>
+                {active && (
+                  <Check
+                    aria-hidden="true"
+                    className="h-3.5 w-3.5 shrink-0"
+                    style={{ color: 'var(--ink-secondary)' }}
+                  />
+                )}
+              </button>
+            );
+          })}
 
           <button
             type="button"

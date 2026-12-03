@@ -18,7 +18,7 @@
  */
 
 :root {
-  color-scheme: light;
+  color-scheme: light dark;
 
   /* ── Colour: surfaces ─────────────────────────────────────────────── */
   --bg-canvas: #FAF9F6;
@@ -104,6 +104,17 @@
   --z-panel: 20;
   --z-overlay: 40;
   --z-toast: 50;
+}
+
+/* Light ("Warm Paper") — explicit choice */
+:root[data-theme='light'],
+.light,
+:root:has(> head > meta[name='color-scheme'][content='light']) {
+  color-scheme: light;
+}
+
+:root:has(> head > meta[name='color-scheme'][content='dark']) {
+  color-scheme: dark;
 }
 
 /* Dark ("Deep Slate") — explicit choice */

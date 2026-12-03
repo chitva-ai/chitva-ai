@@ -27,7 +27,8 @@ export default function App() {
     canUndo,
     canRedo,
     theme,
-    toggleTheme,
+    systemTheme,
+    setTheme,
     loadPreset,
   } = useChitvaStore();
 
@@ -433,7 +434,8 @@ export default function App() {
         onOpenCommandPalette={() => setCommandOpen(true)}
         onOpenExport={() => setExportOpen(true)}
         theme={theme}
-        onToggleTheme={toggleTheme}
+        systemTheme={systemTheme}
+        onChangeTheme={setTheme}
         dialogueOpen={dialogueOpen}
         onToggleDialogue={() => setDialogueOpen((o) => !o)}
         isSynthesizing={isSynthesizing || isSurfacingInsights}
@@ -574,11 +576,12 @@ export default function App() {
         open={commandOpen}
         nodes={snapshot.nodes}
         theme={theme}
+        systemTheme={systemTheme}
         onClose={() => setCommandOpen(false)}
         onSelectNode={focusNodeInViewport}
         onAddNode={handleAddNode}
         onFitView={() => fitViewportToNodes()}
-        onToggleTheme={toggleTheme}
+        onChangeTheme={setTheme}
         onOpenExport={() => setExportOpen(true)}
         onSurfaceInsights={handleSurfaceInsights}
       />

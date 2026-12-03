@@ -18,21 +18,103 @@ const links = [
 
     <div class="header-actions">
       <!-- Revealed by the inline theme script; without JS the site simply follows the OS. -->
-      <button id="theme-toggle" class="theme-toggle" type="button" hidden>
-        <span class="to-dark">
-          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
-            <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" />
-          </svg>
-          <span class="visually-hidden">Switch to dark theme</span>
-        </span>
-        <span class="to-light">
-          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
-            <circle cx="12" cy="12" r="4" />
-            <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
-          </svg>
-          <span class="visually-hidden">Switch to light theme</span>
-        </span>
-      </button>
+      <div class="theme-control">
+        <button
+          id="theme-toggle"
+          class="theme-toggle"
+          type="button"
+          popovertarget="theme-menu"
+          aria-haspopup="menu"
+          aria-expanded="false"
+          aria-controls="theme-menu"
+          aria-label="Theme"
+          hidden
+        >
+          <span class="theme-icon theme-icon--light" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="20" height="20" focusable="false">
+              <circle cx="12" cy="12" r="4" />
+              <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
+            </svg>
+          </span>
+          <span class="theme-icon theme-icon--dark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="20" height="20" focusable="false">
+              <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" />
+            </svg>
+          </span>
+          <span class="theme-icon theme-icon--system" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="20" height="20" focusable="false">
+              <rect x="2" y="3" width="20" height="14" rx="2" />
+              <path d="M8 21h8M12 17v4" />
+            </svg>
+          </span>
+        </button>
+
+        <div id="theme-menu" class="theme-menu cv-surface" popover="auto">
+          <div role="menu" aria-labelledby="theme-toggle" class="theme-menu__list">
+            <button
+              type="button"
+              class="cv-menu-item theme-option"
+              role="menuitemradio"
+              aria-checked="false"
+              data-theme-option="light"
+            >
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false">
+                <circle cx="12" cy="12" r="4" />
+                <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
+              </svg>
+              <span class="cv-menu-item__label">
+                Warm Paper
+                <span class="cv-menu-item__description">Light</span>
+              </span>
+              <svg class="theme-option__check" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false">
+                <path d="M20 6 9 17l-5-5" />
+              </svg>
+            </button>
+
+            <button
+              type="button"
+              class="cv-menu-item theme-option"
+              role="menuitemradio"
+              aria-checked="false"
+              data-theme-option="dark"
+            >
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false">
+                <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" />
+              </svg>
+              <span class="cv-menu-item__label">
+                Deep Slate
+                <span class="cv-menu-item__description">Dark</span>
+              </span>
+              <svg class="theme-option__check" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false">
+                <path d="M20 6 9 17l-5-5" />
+              </svg>
+            </button>
+
+            <button
+              type="button"
+              class="cv-menu-item theme-option"
+              role="menuitemradio"
+              aria-checked="true"
+              data-theme-option="system"
+            >
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false">
+                <rect x="2" y="3" width="20" height="14" rx="2" />
+                <path d="M8 21h8M12 17v4" />
+              </svg>
+              <span class="cv-menu-item__label">
+                System
+                <span class="cv-menu-item__description">
+                  <span class="sys-light">Currently light</span>
+                  <span class="sys-dark">Currently dark</span>
+                </span>
+              </span>
+              <svg class="theme-option__check" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false">
+                <path d="M20 6 9 17l-5-5" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
       <a class="cv-button cv-button--primary site-cta header-cta" href="https://app.chitvaai.com">
         Try the Map
       </a>
@@ -141,6 +223,10 @@ const links = [
     }
   }
 
+  .theme-control {
+    position: relative;
+  }
+
   .theme-toggle {
     display: inline-grid;
     place-items: center;
@@ -157,12 +243,14 @@ const links = [
       background-color var(--duration-micro) var(--ease-out);
   }
 
-  .theme-toggle:hover {
+  .theme-toggle:hover,
+  .theme-toggle[aria-expanded='true'] {
     color: var(--ink-primary);
     background: var(--bg-subtle);
   }
 
-  .theme-toggle svg {
+  .theme-toggle svg,
+  .theme-menu svg {
     fill: none;
     stroke: currentColor;
     stroke-width: 1.75;
@@ -170,22 +258,64 @@ const links = [
     stroke-linejoin: round;
   }
 
-  /* Show the action that flips the scheme currently rendered. */
-  .to-light {
+  .theme-icon {
     display: none;
   }
-  :global(:root[data-theme='dark']) .to-dark {
-    display: none;
-  }
-  :global(:root[data-theme='dark']) .to-light {
+  :global(:root[data-theme='light']) .theme-icon--light,
+  :global(:root[data-theme='dark']) .theme-icon--dark,
+  :global(:root:not([data-theme='light']):not([data-theme='dark'])) .theme-icon--system {
     display: contents;
   }
-  @media (prefers-color-scheme: dark) {
-    :global(:root:not([data-theme='light'])) .to-dark {
+
+  .theme-menu {
+    z-index: var(--z-overlay);
+    min-inline-size: 13.5rem;
+    max-inline-size: calc(100vw - 2 * var(--space-4));
+    padding: var(--space-1);
+    border: 1px solid var(--border-hairline);
+    color: var(--ink-primary);
+  }
+
+  @supports (position-area: block-end) {
+    .theme-menu {
+      inset: auto;
+      margin: 0;
+      margin-block-start: var(--space-2);
+      position-area: block-end span-inline-start;
+      position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+    }
+  }
+
+  @supports not selector(:popover-open) {
+    .theme-menu:not(.is-open) {
       display: none;
     }
-    :global(:root:not([data-theme='light'])) .to-light {
-      display: contents;
+  }
+
+  .theme-menu__list {
+    display: grid;
+    gap: 2px;
+  }
+
+  .theme-option__check {
+    visibility: hidden;
+    color: var(--ink-primary);
+  }
+
+  .theme-option[aria-checked='true'] .theme-option__check {
+    visibility: visible;
+  }
+
+  .sys-dark {
+    display: none;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    .sys-light {
+      display: none;
+    }
+    .sys-dark {
+      display: inline;
     }
   }
 </style>

@@ -22,7 +22,7 @@ Requires Node ≥ 22.
   ```sh
   grep -rnE '#[0-9a-fA-F]{3,8}\b|rgb\(|hsl\(|oklch\(' src   # should print nothing
   ```
-- **Theme:** tokens follow the OS (`prefers-color-scheme`) with no JS. The header toggle sets `data-theme="light"|"dark"` on `<html>` and stores the override in `localStorage` (`chitvaai-theme`). Choosing the scheme your OS already uses clears the override. A tiny blocking script in `<head>` applies a stored override before first paint.
+- **Theme:** tokens follow the OS (`prefers-color-scheme`) with no JS. The header theme menu exposes three options (Warm Paper / Light, Deep Slate / Dark, and System), setting `data-theme="light"|"dark"` on `<html>` when overridden and storing the override in `localStorage` (`chitvaai-theme`), or clearing both when System is selected. A tiny blocking script in `<head>` applies a stored override before first paint.
 - **Fonts:** Plus Jakarta Sans (display) and Inter (body) are self-hosted from `@fontsource-variable/*` (latin subset) and preloaded. JetBrains Mono is declared but only downloads if something on a page renders in it.
 - **Emblem / favicon:** `src/components/Emblem.astro` redraws the repo's `public/favicon.svg` with tokens so it follows the page theme. The favicon itself is imported from `../public/favicon.svg` and emitted as a hashed asset.
 - **Honesty rule:** every capability carries a `<Status kind="live|progress|exploring" />` label. Only mark something **Live** if you can use it at https://app.chitvaai.com today.

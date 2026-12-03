@@ -1,15 +1,21 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import {
+  Check,
   ChevronDown,
   Download,
   MessageSquareText,
+  Monitor,
   Moon,
   Search,
   Sun,
 } from 'lucide-react';
 import type { CanvasSnapshot } from '../../packages/core';
 import { IconButton, Kbd, Wordmark } from '../../packages/ui';
-import type { PresetKey, ThemeMode } from '../hooks/useChitvaStore';
+import type {
+  PresetKey,
+  ResolvedTheme,
+  ThemeMode,
+} from '../hooks/useChitvaStore';
 
 export type NodeFilter = 'all' | 'concept' | 'decision' | 'question' | 'drafts';
 
@@ -22,7 +28,8 @@ interface TopBarProps {
   onOpenCommandPalette: () => void;
   onOpenExport: () => void;
   theme: ThemeMode;
-  onToggleTheme: () => void;
+  systemTheme: ResolvedTheme;
+  onChangeTheme: (theme: ThemeMode) => void;
   dialogueOpen: boolean;
   onToggleDialogue: () => void;
   isSynthesizing: boolean;
@@ -37,15 +44,23 @@ export function TopBar({
   onOpenCommandPalette,
   onOpenExport,
   theme,
-  onToggleTheme,
+  systemTheme,
+  onChangeTheme,
   dialogueOpen,
   onToggleDialogue,
   isSynthesizing,
 }: TopBarProps) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [themeMenuOpen, setThemeMenuOpen] = useState(false);
   const [editingTitle, setEditingTitle] = useState(false);
   const [draftTitle, setDraftTitle] = useState(snapshot.session.title);
   const menuRef = useRef<HTMLDivElement>(null);
+  const themeMenuRef = useRef<HTMLDivElement>(null);
+  const themeTriggerRef = useRef<HTMLButtonElement>(null);
+  const themeItemRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const themeOpenByKeyboardRef = useRef(false);
+  const themeTriggerId = useId();
+  const themeMenuId = useId();
 
   useEffect(() => {
     setDraftTitle(snapshot.session.title);
@@ -61,6 +76,25 @@ export function TopBar({
     window.addEventListener('mousedown', handleOutside);
     return () => window.removeEventListener('mousedown', handleOutside);
   }, [menuOpen]);
+
+  useEffect(() => {
+    if (!themeMenuOpen) return;
+    if (themeOpenByKeyboardRef.current) {
+      const idx =
+        theme === 'light' ? 0 : theme === 'dark' ? 1 : 2;
+      themeItemRefs.current[idx]?.focus();
+    }
+    const handleOutside = (e: MouseEvent) => {
+      if (
+        themeMenuRef.current &&
+        !themeMenuRef.current.contains(e.target as Node)
+      ) {
+        setThemeMenuOpen(false);
+      }
+    };
+    window.addEventListener('mousedown', handleOutside);
+    return () => window.removeEventListener('mousedown', handleOutside);
+  }, [themeMenuOpen, theme]);
 
   const counts = {
     all: snapshot.nodes.length,
@@ -85,6 +119,37 @@ export function TopBar({
       onRenameSession(trimmed);
     } else {
       setDraftTitle(snapshot.session.title);
+    }
+  };
+
+  const themeOptions: {
+    id: ThemeMode;
+    label: string;
+    detail: string;
+    icon: typeof Sun;
+  }[] = [
+    { id: 'light', label: 'Warm Paper', detail: 'Light', icon: Sun },
+    { id: 'dark', label: 'Deep Slate', detail: 'Dark', icon: Moon },
+    {
+      id: 'system',
+      label: 'System',
+      detail: `Currently ${systemTheme}`,
+      icon: Monitor,
+    },
+  ];
+
+  const themeSummary =
+    theme === 'light'
+      ? 'Warm Paper (light)'
+      : theme === 'dark'
+        ? 'Deep Slate (dark)'
+        : `System (currently ${systemTheme})`;
+
+  const selectTheme = (next: ThemeMode, restoreFocus: boolean) => {
+    onChangeTheme(next);
+    setThemeMenuOpen(false);
+    if (restoreFocus) {
+      themeTriggerRef.current?.focus();
     }
   };
 
@@ -344,16 +409,157 @@ export function TopBar({
           onClick={onOpenExport}
         />
 
-        <IconButton
-          label={
-            theme === 'light'
-              ? 'Switch to Deep Slate dark theme'
-              : 'Switch to Warm Paper light theme'
-          }
-          title={theme === 'light' ? 'Deep Slate mode' : 'Warm Paper mode'}
-          icon={theme === 'light' ? <Moon /> : <Sun />}
-          onClick={onToggleTheme}
-        />
+        <div className="relative" ref={themeMenuRef}>
+          <IconButton
+            ref={themeTriggerRef}
+            id={themeTriggerId}
+            label={`Theme: ${themeSummary}`}
+            title={`Theme: ${themeSummary}`}
+            aria-haspopup="menu"
+            aria-expanded={themeMenuOpen}
+            aria-controls={themeMenuOpen ? themeMenuId : undefined}
+            pressed={themeMenuOpen}
+            icon={
+              theme === 'light' ? (
+                <Sun />
+              ) : theme === 'dark' ? (
+                <Moon />
+              ) : (
+                <Monitor />
+              )
+            }
+            onPointerDown={() => {
+              themeOpenByKeyboardRef.current = false;
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                themeOpenByKeyboardRef.current = true;
+                setMenuOpen(false);
+                setThemeMenuOpen(true);
+              } else if (e.key === 'Enter' || e.key === ' ') {
+                themeOpenByKeyboardRef.current = true;
+              }
+            }}
+            onClick={() => {
+              setMenuOpen(false);
+              setThemeMenuOpen((o) => !o);
+            }}
+          />
+
+          {themeMenuOpen && (
+            <div
+              id={themeMenuId}
+              role="menu"
+              aria-labelledby={themeTriggerId}
+              onKeyDown={(e) => {
+                const items = themeItemRefs.current;
+                const currentIndex = items.findIndex(
+                  (el) => el === document.activeElement
+                );
+                if (e.key === 'ArrowDown') {
+                  e.preventDefault();
+                  const next = (currentIndex + 1) % themeOptions.length;
+                  items[next]?.focus();
+                } else if (e.key === 'ArrowUp') {
+                  e.preventDefault();
+                  const prev =
+                    (currentIndex - 1 + themeOptions.length) %
+                    themeOptions.length;
+                  items[prev]?.focus();
+                } else if (e.key === 'Home') {
+                  e.preventDefault();
+                  items[0]?.focus();
+                } else if (e.key === 'End') {
+                  e.preventDefault();
+                  items[themeOptions.length - 1]?.focus();
+                } else if (e.key === 'Escape') {
+                  e.preventDefault();
+                  setThemeMenuOpen(false);
+                  themeTriggerRef.current?.focus();
+                } else if (e.key === 'Tab') {
+                  setThemeMenuOpen(false);
+                }
+              }}
+              className="absolute right-0 top-10 z-50 w-56 rounded-xl border p-1.5"
+              style={{
+                backgroundColor: 'var(--bg-surface)',
+                borderColor: 'var(--border-hairline)',
+                boxShadow: 'var(--shadow-floating)',
+              }}
+            >
+              {themeOptions.map((option, index) => {
+                const Icon = option.icon;
+                const selected = theme === option.id;
+                return (
+                  <button
+                    key={option.id}
+                    ref={(el) => {
+                      themeItemRefs.current[index] = el;
+                    }}
+                    type="button"
+                    role="menuitemradio"
+                    aria-checked={selected}
+                    onClick={(e) => {
+                      // detail === 0 indicates keyboard activation (Enter/Space)
+                      selectTheme(option.id, e.detail === 0);
+                    }}
+                    className="flex w-full items-center justify-between gap-2.5 rounded-lg px-2.5 py-2 text-left transition-colors hover:bg-[var(--bg-subtle)]"
+                  >
+                    <span className="flex min-w-0 items-center gap-2.5">
+                      <span
+                        aria-hidden="true"
+                        className="relative flex h-4 w-4 shrink-0 items-center justify-center"
+                        style={{ color: 'var(--ink-secondary)' }}
+                      >
+                        <Icon className="h-3.5 w-3.5" />
+                        {option.id === 'system' &&
+                          (systemTheme === 'dark' ? (
+                            <Moon
+                              className="absolute -bottom-0.5 -right-0.5 h-2 w-2 rounded-full"
+                              style={{
+                                backgroundColor: 'var(--bg-surface)',
+                                color: 'var(--ink-primary)',
+                              }}
+                            />
+                          ) : (
+                            <Sun
+                              className="absolute -bottom-0.5 -right-0.5 h-2 w-2 rounded-full"
+                              style={{
+                                backgroundColor: 'var(--bg-surface)',
+                                color: 'var(--ink-primary)',
+                              }}
+                            />
+                          ))}
+                      </span>
+                      <span className="min-w-0">
+                        <span
+                          className="block text-xs font-medium"
+                          style={{ color: 'var(--ink-primary)' }}
+                        >
+                          {option.label}
+                        </span>
+                        <span
+                          className="block text-[11px]"
+                          style={{ color: 'var(--ink-secondary)' }}
+                        >
+                          {option.detail}
+                        </span>
+                      </span>
+                    </span>
+                    {selected && (
+                      <Check
+                        aria-hidden="true"
+                        className="h-3.5 w-3.5 shrink-0"
+                        style={{ color: 'var(--ink-primary)' }}
+                      />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
 
         <button
           type="button"
