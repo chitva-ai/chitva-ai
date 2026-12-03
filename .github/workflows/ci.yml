@@ -27,3 +27,23 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
+
+  site:
+    name: site · check · build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: site
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npm run check
+      - run: npm run build
+      - name: Guard — no raw colours in site source
+        run: "! grep -rnE '#[0-9a-fA-F]{3,8}\\b|rgb\\(|hsl\\(|oklch\\(' src"
