@@ -1,6 +1,9 @@
 import 'dotenv/config';
+import { createHash, randomBytes } from 'crypto';
 import express from 'express';
 import path from 'path';
+import { readCostConfig } from './packages/ai/cost';
+import { readLimitConfig, RequestLimiter } from './packages/ai/limits';
 import { logEvent } from './packages/ai/log';
 import {
   SynthesisError,
@@ -30,7 +33,33 @@ function validateContext(raw: unknown): CompactGraphContext {
   };
 }
 
-const STATUS_BY_KIND = { config: 503, timeout: 504, upstream: 502, parse: 502 } as const;
+const STATUS_BY_KIND = { config: 503, budget: 503, limited: 429, timeout: 504, upstream: 502, parse: 502 } as const;
+
+/* ── Budget protection (ADR-0003) ─────────────────────────────────────── */
+
+const limiter = new RequestLimiter(readLimitConfig());
+// Per-process salt: client keys are unlinkable to IPs and across restarts.
+const CLIENT_KEY_SALT = randomBytes(16);
+
+function clientKey(req: express.Request): string {
+  return createHash('sha256').update(CLIENT_KEY_SALT).update(req.ip ?? 'unknown').digest('hex').slice(0, 16);
+}
+
+const LIMIT_MESSAGES = {
+  client_minute: 'You are sending requests faster than the AI can keep up. Please wait a moment and try again.',
+  client_day: 'You have reached today\'s AI limit for this browser. Your map still works; AI suggestions resume tomorrow.',
+  global_day: 'AI suggestions are paused for today because the shared usage limit was reached. Your map still works.',
+} as const;
+
+/** Rejects requests over the per-client limits, or when today's call budget is spent. Each Gemini call then reserves its own budget slot (see limits.ts). */
+function aiBudgetGuard(req: express.Request, res: express.Response, next: express.NextFunction): void {
+  const key = clientKey(req);
+  const decision = limiter.check(key);
+  if (decision.allowed) return next();
+  logEvent('WARNING', 'rate_limited', { route: req.originalUrl.split('?')[0], reason: decision.reason, client: key, retryAfterSec: decision.retryAfterSec });
+  res.setHeader('Retry-After', String(decision.retryAfterSec));
+  res.status(429).json({ error: LIMIT_MESSAGES[decision.reason], kind: 'rate_limited' });
+}
 
 /** Maps a synthesis failure to an HTTP response and one structured log line. */
 function sendSynthesisError(
@@ -43,14 +72,21 @@ function sendSynthesisError(
   const status = STATUS_BY_KIND[kind];
   const message =
     err instanceof Error ? err.message : 'Unexpected error during Gemini synthesis.';
-  logEvent(status === 503 ? 'WARNING' : 'ERROR', 'synthesis_failed', {
+  logEvent(status === 503 || status === 429 ? 'WARNING' : 'ERROR', 'synthesis_failed', {
     route,
     status,
     kind,
     latencyMs: Date.now() - startedAt,
     error: message.slice(0, 300),
   });
-  res.status(status).json({ error: message });
+  if (kind === 'budget') res.setHeader('Retry-After', '3600');
+  if (kind === 'limited') {
+    // Same response shape as the request guard's 429 (kind: rate_limited).
+    res.setHeader('Retry-After', String((err as SynthesisError).retryAfterSec ?? 60));
+    res.status(429).json({ error: message, kind: 'rate_limited' });
+    return;
+  }
+  res.status(status).json({ error: message, kind });
 }
 
 function logSynthesisOk(route: string, result: SynthesizeTurnResponse, inputChars: number): void {
@@ -61,17 +97,22 @@ function logSynthesisOk(route: string, result: SynthesizeTurnResponse, inputChar
     deltaCount: result.deltas.length,
     inputChars,
     ...result.diagnostics,
+    ...result.usage,
   });
 }
 
 async function startServer() {
   const app = express();
   app.disable('x-powered-by');
+  // Cloud Run sits behind Google's front end: trust X-Forwarded-For for req.ip.
+  app.set('trust proxy', true);
   app.use(express.json({ limit: '1mb' }));
 
   app.get('/api/health', (_req, res) => {
     res.json({ ok: true, service: 'chitva-ai-map' });
   });
+
+  app.use('/api/synthesize', aiBudgetGuard);
 
   app.post('/api/synthesize', async (req, res) => {
     const startedAt = Date.now();
@@ -92,7 +133,7 @@ async function startServer() {
             : 'Participant',
         text: text.trim().slice(0, 2000),
         context: validateContext(context),
-      });
+      }, undefined, limiter);
 
       logSynthesisOk('/api/synthesize', result, text.length);
       res.json(result);
@@ -113,7 +154,7 @@ async function startServer() {
         return;
       }
 
-      const result = await synthesizeGraphInsights(context);
+      const result = await synthesizeGraphInsights(context, undefined, limiter);
       logSynthesisOk('/api/synthesize/insights', result, context.nodes.length);
       res.json(result);
     } catch (err) {
@@ -139,7 +180,15 @@ async function startServer() {
   }
 
   app.listen(PORT, '0.0.0.0', () => {
-    logEvent('INFO', 'server_listening', { port: PORT, env: process.env.NODE_ENV ?? 'development' });
+    const cost = readCostConfig();
+    logEvent('INFO', 'server_listening', {
+      port: PORT,
+      env: process.env.NODE_ENV ?? 'development',
+      primaryModel: cost.primaryModel,
+      fallbackModel: cost.fallbackModel,
+      thinking: cost.primaryThinking,
+      limits: readLimitConfig(),
+    });
   });
 }
 
