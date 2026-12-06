@@ -1,6 +1,6 @@
 # chitvaai.com website
 
-The Chitváài (Chitva AI) website: a static [Astro](https://astro.build) site that ships no client JavaScript except a ~1.4 KB inline theme script.
+The Chitváài (Chitva AI) website: a static [Astro](https://astro.build) site that ships no JavaScript bundles: only two small inline, progressively enhanced scripts (the theme menu, and the command palette, about 1.6 KB each gzipped). Without JavaScript, every page still works.
 
 It has its own `package.json`. Install and run everything from **inside `site/`**, never from the repo root.
 
@@ -23,6 +23,7 @@ Requires Node ≥ 22.
   grep -rnE '#[0-9a-fA-F]{3,8}\b|rgb\(|hsl\(|oklch\(' src   # should print nothing
   ```
 - **Theme:** tokens follow the OS (`prefers-color-scheme`) with no JS. The header theme menu exposes three options (Warm Paper / Light, Deep Slate / Dark, and System), setting `data-theme="light"|"dark"` on `<html>` when overridden and storing the override in `localStorage` (`chitvaai-theme`), or clearing both when System is selected. A tiny blocking script in `<head>` applies a stored override before first paint.
+- **Command palette:** `src/components/SitePalette.astro` (included by `BaseLayout.astro`), the same keyboard model as the Chitváài Map app. `⌘K` / `Ctrl+K` or `/` opens it; `↑` `↓` move; `↵` opens; `⌘1–6` or `1–6` run quick actions (while the search box has text only `⌘1–6` works, so the badges and footer say `⌘1–6`); a leading `>` searches actions only (as in VS Code); `Esc` closes. It is a native modal `<dialog>`. The header trigger stays `hidden` until the script runs. Theme actions reuse the header theme menu, so there is one theme implementation. To add an entry, extend the `sections` or `actions` array in the component.
 - **Fonts:** Plus Jakarta Sans (display) and Inter (body) are self-hosted from `@fontsource-variable/*` (latin subset) and preloaded. JetBrains Mono is declared but only downloads if something on a page renders in it.
 - **Emblem / favicon:** `src/components/Emblem.astro` redraws the repo's `public/favicon.svg` with tokens so it follows the page theme. The favicon itself is imported from `../public/favicon.svg` and emitted as a hashed asset.
 - **Honesty rule:** every capability carries a `<Status kind="live|progress|exploring" />` label. Only mark something **Live** if you can use it at https://app.chitvaai.com today.

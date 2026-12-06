@@ -1,0 +1,407 @@
+---
+/**
+ * Command palette for chitvaai.com — the same keyboard model as the Chitváài
+ * Map app, as a showcase of keyboard-first design.
+ *
+ *   ⌘K / Ctrl+K or /   open (never while typing)      ↑ ↓     move (cycles)
+ *   ↵                  open the top result            Home End first / last
+ *   ⌘1–6 or 1–6        run a quick action             /       back to search
+ *   >                  first in search: actions only  Esc     close
+ *
+ * While the search box has text, a bare digit is typed into the query, so the
+ * action badges switch to ⌘1–6 (also while ⌘/Ctrl is held, as in the app) and
+ * the footer says so explicitly.
+ *
+ * Progressive enhancement: the dialog and the header trigger stay hidden
+ * unless the inline script runs, so the site still works without JS. No
+ * bundle is emitted (the CI zero-JS guard still holds).
+ */
+interface Item {
+  label: string;
+  keywords: string;
+  href?: string;
+  theme?: 'light' | 'dark' | 'system';
+  n?: number;
+}
+
+const sections: Item[] = [
+  { href: '/#map', label: 'Chitváài Map', keywords: 'product app map conversation canvas live' },
+  { href: '/#approach', label: 'Approach', keywords: 'amplification not automation principles human ai trust' },
+  { href: '/#direction', label: 'Direction', keywords: 'roadmap future vision connected understanding' },
+  { href: '/#build', label: 'Build with us', keywords: 'open source contribute community join' },
+];
+
+const actions: Item[] = [
+  { n: 1, href: 'https://app.chitvaai.com', label: 'Try the Map', keywords: 'open app launch demo try' },
+  { n: 2, href: 'https://github.com/chitva-ai/chitva-ai', label: 'View the source on GitHub', keywords: 'code repository open source contribute' },
+  { n: 3, href: 'https://www.linkedin.com/company/chitvaai', label: 'Follow on LinkedIn', keywords: 'social updates news follow' },
+  { n: 4, theme: 'light', label: 'Use Warm Paper (light)', keywords: 'theme appearance light mode day' },
+  { n: 5, theme: 'dark', label: 'Use Deep Slate (dark)', keywords: 'theme appearance dark mode night' },
+  { n: 6, theme: 'system', label: 'Use System theme', keywords: 'theme appearance system auto os' },
+];
+
+const search = (i: Item) => `${i.label} ${i.keywords}`.toLowerCase();
+---
+<dialog id="site-palette" class="palette cv-surface" aria-label="Search the site and quick actions">
+  <div class="palette__search">
+    <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false">
+      <circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" />
+    </svg>
+    <input
+      id="palette-input"
+      type="text"
+      autocomplete="off"
+      spellcheck="false"
+      placeholder="Jump to a section, or type > for actions…"
+      aria-label="Search sections and quick actions"
+    />
+    <span class="palette__mode" hidden>Actions only</span>
+    <kbd class="cv-kbd">Esc</kbd>
+  </div>
+
+  <div class="palette__list">
+    <p class="palette__group" data-group="sections">Sections</p>
+    {sections.map((s) => (
+      <a class="cv-menu-item palette__item" href={s.href} data-group="sections" data-search={search(s)}>
+        <span class="cv-menu-item__label">{s.label}</span>
+      </a>
+    ))}
+
+    <p class="palette__group" data-group="actions">Quick actions</p>
+    {actions.map((a) =>
+      a.href ? (
+        <a
+          class="cv-menu-item palette__item"
+          href={a.href}
+          data-group="actions"
+          data-n={a.n}
+          data-search={search(a)}
+          aria-keyshortcuts={`${a.n} Meta+${a.n} Control+${a.n}`}
+        >
+          <span class="cv-menu-item__label">{a.label}</span>
+          <kbd class="cv-kbd" aria-hidden="true" data-n-badge={a.n}>{a.n}</kbd>
+        </a>
+      ) : (
+        <button
+          type="button"
+          class="cv-menu-item palette__item"
+          data-group="actions"
+          data-n={a.n}
+          data-palette-theme={a.theme}
+          data-search={search(a)}
+          aria-keyshortcuts={`${a.n} Meta+${a.n} Control+${a.n}`}
+        >
+          <span class="cv-menu-item__label">{a.label}</span>
+          <kbd class="cv-kbd" aria-hidden="true" data-n-badge={a.n}>{a.n}</kbd>
+        </button>
+      )
+    )}
+
+    <p class="palette__empty" role="status" hidden>
+      No matches.
+      <span class="palette__empty-hint">Press <kbd class="cv-kbd" data-mod="1–6">⌘1–6</kbd> to run a quick action anyway.</span>
+    </p>
+  </div>
+
+  <div class="palette__hints" aria-hidden="true">
+    <span><kbd class="cv-kbd">↑</kbd><kbd class="cv-kbd">↓</kbd> navigate</span>
+    <span><kbd class="cv-kbd">↵</kbd> open</span>
+    <span><kbd class="cv-kbd">&gt;</kbd> actions only</span>
+    <span><kbd class="cv-kbd">/</kbd> search</span>
+    <span class="palette__hint-chord"><kbd class="cv-kbd" data-mod="1–6">⌘1–6</kbd> run a quick action, even while typing a search</span>
+  </div>
+</dialog>
+
+<script is:inline>
+  (function () {
+    var dialog = document.getElementById('site-palette');
+    var input = document.getElementById('palette-input');
+    var trigger = document.getElementById('palette-trigger');
+    if (!dialog || !input || typeof dialog.showModal !== 'function') return;
+
+    var items = [].slice.call(dialog.querySelectorAll('.palette__item'));
+    var groups = [].slice.call(dialog.querySelectorAll('.palette__group'));
+    var empty = dialog.querySelector('.palette__empty');
+    var modeLabel = dialog.querySelector('.palette__mode');
+    var nav = navigator.userAgentData;
+    var mac = /mac|iphone|ipad|ipod/i.test((nav && nav.platform) || navigator.userAgent);
+    var mod = mac ? '⌘' : 'Ctrl+';
+    var badges = [].slice.call(dialog.querySelectorAll('[data-n-badge]'));
+    var modHeld = false;
+
+    [].forEach.call(document.querySelectorAll('[data-mod]'), function (el) {
+      el.textContent = mod + el.getAttribute('data-mod');
+    });
+
+    function query() {
+      var raw = input.value.replace(/^\s+/, '');
+      var actionsOnly = raw.charAt(0) === '>';
+      return { actionsOnly: actionsOnly, text: (actionsOnly ? raw.slice(1) : raw).trim().toLowerCase() };
+    }
+
+    function shown() {
+      return items.filter(function (el) { return !el.hidden; });
+    }
+
+    function filter() {
+      var q = query();
+      var terms = q.text.split(/\s+/).filter(Boolean);
+      items.forEach(function (el) {
+        var hay = el.getAttribute('data-search');
+        el.hidden =
+          (q.actionsOnly && el.getAttribute('data-group') !== 'actions') ||
+          !terms.every(function (t) { return hay.indexOf(t) !== -1; });
+      });
+      groups.forEach(function (g) {
+        var name = g.getAttribute('data-group');
+        g.hidden = !items.some(function (el) { return !el.hidden && el.getAttribute('data-group') === name; });
+      });
+      empty.hidden = shown().length > 0;
+      modeLabel.hidden = !q.actionsOnly;
+      renderBadges();
+    }
+
+    // Show what actually works: with text in the search box a bare digit is
+    // typed into the query, so the badges read ⌘N (as they do while ⌘ is held).
+    function renderBadges() {
+      var chordOnly = modHeld || (document.activeElement === input && query().text !== '');
+      badges.forEach(function (b) {
+        var n = b.getAttribute('data-n-badge');
+        b.textContent = chordOnly ? mod + n : n;
+      });
+    }
+
+    function releaseMod() {
+      if (!modHeld) return;
+      modHeld = false;
+      renderBadges();
+    }
+
+    function open() {
+      input.value = '';
+      filter();
+      dialog.showModal();
+      input.focus();
+    }
+
+    function focusSearch(select) {
+      input.focus();
+      if (select) input.select();
+      else input.setSelectionRange(input.value.length, input.value.length);
+    }
+
+    function typing(t) {
+      return t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
+    }
+
+    // Activating an item: links navigate natively, theme buttons reuse the header theme menu.
+    items.forEach(function (el) {
+      el.addEventListener('click', function () {
+        var theme = el.getAttribute('data-palette-theme');
+        if (theme) {
+          var option = document.querySelector('#theme-menu [data-theme-option="' + theme + '"]');
+          if (option) option.click();
+        }
+        dialog.close();
+      });
+    });
+
+    input.addEventListener('input', filter);
+    dialog.addEventListener('focusin', renderBadges); // search box ↔ results changes what a digit does
+    dialog.addEventListener('keyup', function (e) {
+      if (!e.metaKey && !e.ctrlKey) releaseMod();
+    });
+    dialog.addEventListener('close', releaseMod);
+    window.addEventListener('blur', releaseMod); // ⌘-Tab away never delivers the keyup
+
+    dialog.addEventListener('click', function (e) {
+      if (e.target === dialog) dialog.close(); // backdrop
+    });
+
+    dialog.addEventListener('keydown', function (e) {
+      if (e.isComposing) return;
+      if (e.key === 'Meta' || e.key === 'Control') {
+        modHeld = true;
+        renderBadges();
+        return;
+      }
+      var list = shown();
+      var inSearch = e.target === input;
+      var index = inSearch ? -1 : list.indexOf(e.target);
+      var slots = list.length + 1;
+      var chord = e.metaKey || e.ctrlKey;
+
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        var next = ((index + 1 + (e.key === 'ArrowDown' ? 1 : -1)) % slots + slots) % slots - 1;
+        next < 0 ? input.focus() : list[next].focus();
+      } else if ((e.key === 'Home' || e.key === 'End') && !inSearch && list.length) {
+        e.preventDefault();
+        list[e.key === 'Home' ? 0 : list.length - 1].focus();
+      } else if (e.key === 'Enter' && inSearch && list.length) {
+        e.preventDefault();
+        list[0].click();
+      } else if (/^[1-9]$/.test(e.key) && !e.altKey && !e.shiftKey && (chord || !inSearch || !query().text)) {
+        // ⌘N runs action N even when filtered out; a bare digit only runs a visible one.
+        var pool = chord ? items : list;
+        var action = pool.filter(function (el) { return el.getAttribute('data-n') === e.key; })[0];
+        if (action) {
+          e.preventDefault();
+          action.click();
+        }
+      } else if (!inSearch && e.key === '/') {
+        e.preventDefault();
+        focusSearch(true);
+      } else if (!inSearch && e.key === 'Backspace') {
+        e.preventDefault();
+        input.value = input.value.slice(0, -1);
+        filter();
+        focusSearch(false);
+      } else if (!inSearch && e.key.length === 1 && e.key !== ' ' && !chord && !e.altKey) {
+        e.preventDefault();
+        input.value += e.key;
+        filter();
+        focusSearch(false);
+      }
+    });
+
+    document.addEventListener('keydown', function (e) {
+      if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        dialog.open ? dialog.close() : open();
+      } else if (e.key === '/' && !e.shiftKey && !e.metaKey && !e.ctrlKey && !e.altKey && !dialog.open && !typing(e.target)) {
+        e.preventDefault();
+        open();
+      }
+    });
+
+    if (trigger) {
+      trigger.hidden = false;
+      trigger.addEventListener('click', open);
+    }
+  })();
+</script>
+
+<style>
+  .palette {
+    inline-size: min(34rem, calc(100vw - 2 * var(--space-4)));
+    max-block-size: min(32rem, calc(100dvh - 8rem));
+    margin-block-start: 12vh;
+    padding: 0;
+    border: 0;
+    color: var(--ink-primary);
+    overflow: hidden;
+  }
+
+  .palette[open] {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .palette::backdrop {
+    background: color-mix(in oklab, var(--ink-primary) 22%, transparent);
+    backdrop-filter: blur(1px);
+  }
+
+  .palette svg {
+    flex: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.75;
+    stroke-linecap: round;
+    color: var(--ink-muted);
+  }
+
+  .palette__search {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-3) var(--space-4);
+    border-block-end: 1px solid var(--border-hairline);
+  }
+
+  .palette__search input {
+    flex: 1;
+    min-inline-size: 0;
+    border: 0;
+    background: transparent;
+    color: var(--ink-primary);
+    font: inherit;
+    font-size: 0.9375rem;
+  }
+
+  .palette__mode {
+    color: var(--ink-muted);
+    font-size: var(--text-hint);
+    font-weight: 500;
+    white-space: nowrap;
+  }
+
+  .palette__list {
+    flex: 1;
+    overflow-y: auto;
+    padding: var(--space-2);
+  }
+
+  .palette__group {
+    padding: var(--space-2) var(--space-3) var(--space-1);
+    color: var(--ink-muted);
+    font-size: var(--text-hint);
+    font-weight: 500;
+  }
+
+  .palette__item {
+    text-decoration: none;
+  }
+
+  .palette__item:focus-visible {
+    background: var(--bg-subtle);
+    outline-offset: -2px;
+  }
+
+  .palette__item[hidden],
+  .palette__group[hidden] {
+    display: none;
+  }
+
+  .palette__empty {
+    padding: var(--space-3);
+    color: var(--ink-secondary);
+    font-size: var(--text-caption);
+  }
+
+  .palette__hints {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-3);
+    padding: var(--space-2) var(--space-4);
+    border-block-start: 1px solid var(--border-hairline);
+    color: var(--ink-muted);
+    font-size: var(--text-hint);
+  }
+
+  .palette__hints span {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+  }
+
+  /* Its own row: the one shortcut that still works with text in the search box. */
+  .palette__hints .palette__hint-chord {
+    flex-basis: 100%;
+  }
+
+  .palette__empty-hint {
+    display: block;
+    margin-block-start: var(--space-1);
+    color: var(--ink-muted);
+    font-size: var(--text-hint);
+  }
+
+  @media (max-width: 40rem) {
+    .palette__hints,
+    .palette__empty-hint {
+      display: none;
+    }
+  }
+</style>
