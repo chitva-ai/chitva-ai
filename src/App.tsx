@@ -10,6 +10,9 @@ import {
 import { CanvasToolbar } from './components/CanvasToolbar';
 import { ChitanionPill } from './components/ChitanionPill';
 import { CommandPalette } from './components/CommandPalette';
+import { isTypingTarget } from './lib/commandPalette';
+import { isQuestionMarkKey, isShortcutsHelpChord } from './lib/shortcuts';
+import { KeyboardShortcutsDialog } from './components/KeyboardShortcutsDialog';
 import { DialoguePanel } from './components/DialoguePanel';
 import { ExportModal } from './components/ExportModal';
 import { FoundationBanner } from './components/FoundationBanner';
@@ -54,6 +57,7 @@ export default function App() {
     hasSeenChitanionWarmup()
   );
   const [commandOpen, setCommandOpen] = useState(false);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
   const [bannerVisible, setBannerVisible] = useState(true);
 
@@ -159,17 +163,30 @@ export default function App() {
     onCloseDialogue: handleCloseDialogue,
   });
 
-  // Global keyboard shortcuts (Cmd+K, Cmd+Z, Escape)
+  // Global keyboard shortcuts (Cmd+K or /, Cmd+Z, Escape)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      const inInput =
-        e.target instanceof HTMLInputElement ||
-        e.target instanceof HTMLTextAreaElement ||
-        e.target instanceof HTMLSelectElement;
+      const inInput = isTypingTarget(e.target);
 
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         setCommandOpen((o) => !o);
+        return;
+      }
+
+      // ⌘/ (Ctrl+/) toggles the shortcut list from anywhere; "?" when not typing.
+      const questionMark = isQuestionMarkKey(e) && !inInput;
+      if (isShortcutsHelpChord(e) || questionMark) {
+        e.preventDefault();
+        setCommandOpen(false);
+        setShortcutsOpen((o) => (questionMark ? true : !o));
+        return;
+      }
+
+      // "/" opens search, as on GitHub and Google (never while typing).
+      if (e.key === '/' && !e.shiftKey && !inInput && !commandOpen && !shortcutsOpen && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        e.preventDefault();
+        setCommandOpen(true);
         return;
       }
 
@@ -184,7 +201,9 @@ export default function App() {
       }
 
       if (e.key === 'Escape') {
-        if (commandOpen) {
+        if (shortcutsOpen) {
+          setShortcutsOpen(false);
+        } else if (commandOpen) {
           setCommandOpen(false);
         } else if (exportOpen) {
           setExportOpen(false);
@@ -214,6 +233,7 @@ export default function App() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [
     commandOpen,
+    shortcutsOpen,
     exportOpen,
     connectMode,
     selectedNodeId,
@@ -560,6 +580,7 @@ export default function App() {
           synthesisError={synthesisError}
           lastLatencyMs={lastLatencyMs}
           onClose={() => setDialogueOpen(false)}
+          onOpen={() => setDialogueOpen(true)}
           onClearError={() => setSynthesisError(null)}
           onSubmitTurn={handleSubmitDialogueTurn}
           onFocusTurnNodes={(nodeIds) => {
@@ -584,7 +605,10 @@ export default function App() {
         onChangeTheme={setTheme}
         onOpenExport={() => setExportOpen(true)}
         onSurfaceInsights={handleSurfaceInsights}
+        onOpenShortcuts={() => setShortcutsOpen(true)}
       />
+
+      <KeyboardShortcutsDialog open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
 
       <ExportModal
         open={exportOpen}
