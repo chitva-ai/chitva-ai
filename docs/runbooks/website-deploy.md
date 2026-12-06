@@ -69,12 +69,13 @@ All live deploys (pushes to `main` and manual runs on any ref) share one concurr
 
 ## Revoke access
 
-1. **Contain immediately:** disable the deploy service account. It can no longer authenticate, and Google rejects the access tokens already issued to it:
+1. **Pause deploys, always** (even if nothing needs rolling back): do Roll back steps 1–2, which pause the workflow and stop running live deploys. The workflow stays paused until step 5.
+2. **Contain immediately:** disable the deploy service account. It can no longer authenticate, and Google rejects the access tokens already issued to it:
 
    ```sh
    gcloud iam service-accounts disable github-hosting-deployer@chitva-ai.iam.gserviceaccount.com --project chitva-ai
    ```
 
-   Check Hosting → Release history for releases you don't recognise, and roll them back **in the console** (Roll back steps 1–3). Leave the redeploy (Roll back steps 4–5) until step 3 below: it authenticates as the account you just disabled, so it would fail.
-2. **Stop future token exchanges:** remove the `roles/iam.workloadIdentityUser` binding on the service account, or disable the `github-oidc` provider.
-3. **Wait before re-enabling.** Re-enabling the account makes any unexpired tokens valid again. Wait at least **one hour** after disabling (the maximum lifetime of the tokens this workflow obtains), fix the cause, then run `gcloud iam service-accounts enable …`, restore step 2, and finish the redeploy (Roll back steps 4–5). There is no key to rotate.
+3. Check Hosting → Release history for releases you don't recognise, and roll them back **in the console** (Roll back step 3).
+4. **Stop future token exchanges:** remove the `roles/iam.workloadIdentityUser` binding on the service account, or disable the `github-oidc` provider.
+5. **Wait before re-enabling.** Re-enabling the account makes any unexpired tokens valid again. Wait at least **one hour** after disabling (the maximum lifetime of the tokens this workflow obtains). Fix the cause and make sure `main` holds only trusted commits (revert if needed, Roll back step 4). Then run `gcloud iam service-accounts enable …`, restore step 4, and only then resume and redeploy (Roll back step 5). There is no key to rotate.
