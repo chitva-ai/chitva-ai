@@ -14,7 +14,7 @@ The page follows one line: *celebrate where intelligence comes from, amplify wha
 
 | Section | Role in the arc | Emotional aim |
 | :--- | :--- | :--- |
-| Hero | What Chitváài is, with a faint organic structure and warm natural light behind it | Curiosity |
+| Hero | What Chitváài is, shown working on the headline's own question, with a faint organic structure and warm natural light behind it | Curiosity |
 | **Origins** (new) | Where intelligence comes from: the signature exploration | Curiosity, appreciation of engineering |
 | What we're building | Chitváài Map: what amplification looks like today | Excitement about human–AI collaboration |
 | Our approach | Amplification, not automation | Trust |
@@ -22,6 +22,8 @@ The page follows one line: *celebrate where intelligence comes from, amplify wha
 | Build with us | The open path: contribute | An invitation to take part |
 
 The Origins section sits directly after the hero so the philosophy frames the product, without delaying it: the hero still names the product and links to it.
+
+**The hero map** explains the product in one picture, in three numbered steps that the caption repeats in words: (1) people talk, (2) their ideas become the map, each tagged with who said it, (3) the AI suggests dashed drafts and a person decides. The example is a brainstorm on the headline's own question. Jane Doe asks "How do we amplify human intelligence?"; John Doe brings nature ("Learn from nature") and Jane brings tools ("Tools that extend thought"). The AI drafts an insight that joins the two ("Amplify by connecting", with Accept and Dismiss) and asks the question nobody had asked, which ties the brainstorm back to the second half of the headline: "How will we know life got better?". It shows the product's two powers (connecting people's ideas and spotting gaps) and its contract (drafts stay provisional until a person accepts them) in five nodes. The node kinds and the draft contract are the product's own; the conversation and names are illustrative. With motion allowed it assembles once, in that order, in under 2.5 s.
 
 ## 2. Visual language
 
@@ -110,7 +112,7 @@ The site's honesty rule applies to metaphors too.
 | Rendering loop | **On demand** (frames only while something changes) | Continuous `requestAnimationFrame` | No idle CPU or battery cost; pauses off-screen. |
 | Scope attributes | The two generated SVGs are style-less components styled by `.gx`-prefixed global rules | Scoped styles | Avoids ~500 `data-astro-cid-*` attributes in the HTML. |
 
-**Budget** (`npm run budget` in `site/`, enforced in CI): home page HTML ≤ 32 KB gz (now ~26 KB), inline scripts ≤ 5 KB gz, JavaScript loaded on page load ≤ 4 KB gz (now ~2 KB, the Origins controller), any lazy chunk ≤ 12 KB gz (3D: ~6.5 KB), all JavaScript ≤ 16 KB gz. This replaces a blanket "zero JS files" guard: the principle stays (nothing needs JavaScript to read or use), and the one opt-in chunk is capped instead.
+**Budget** (`npm run budget` in `site/`, enforced in CI): home page HTML ≤ 32 KB gz (now ~31 KB), inline scripts ≤ 5 KB gz, JavaScript loaded on page load ≤ 4 KB gz (now ~2 KB, the Origins controller), any lazy chunk ≤ 12 KB gz (3D: ~6.5 KB), all JavaScript ≤ 16 KB gz. This replaces a blanket "zero JS files" guard: the principle stays (nothing needs JavaScript to read or use), and the one opt-in chunk is capped instead.
 
 ## 9. Next (hypotheses, not commitments)
 

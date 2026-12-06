@@ -17,7 +17,7 @@ const KB = 1024;
 
 /** Budgets in gzipped bytes unless noted. */
 const BUDGET = {
-  htmlPerPage: 32 * KB, // inline CSS + markup of one page (home: ~26 KB)
+  htmlPerPage: 32 * KB, // inline CSS + markup of one page (home: ~31 KB)
   inlineScriptsPerPage: 5 * KB, // pre-paint theme/experience, theme menu (~1.6 KB); room for the palette (PR #27, ~1.6 KB)
   initialJsPerPage: 4 * KB, // <script src> loaded on page load (Origins controller)
   lazyChunk: 12 * KB, // any chunk not referenced by HTML (the 3D renderer)
