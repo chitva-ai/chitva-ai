@@ -56,8 +56,12 @@ All live deploys (pushes to `main` and manual runs on any ref) share one concurr
 
    ```sh
    gh workflow enable deploy-site.yml
+   sha=$(git ls-remote origin refs/heads/main | cut -f1)   # the corrected main
    gh workflow run deploy-site.yml --ref main
-   gh run watch "$(gh run list --workflow deploy-site.yml --event workflow_dispatch --limit 1 --json databaseId --jq '.[0].databaseId')"
+   sleep 5   # let the run register; re-run the next line if it prints nothing
+   id=$(gh run list --workflow deploy-site.yml --event workflow_dispatch --branch main --commit "$sha" \
+          --limit 1 --json databaseId --jq '.[0].databaseId')
+   gh run watch "$id" --exit-status   # must end in success for this exact commit
    ```
 
 ## Revoke access
