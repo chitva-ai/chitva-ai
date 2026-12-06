@@ -135,12 +135,19 @@ export function initOrigins(): void {
     timer = 0;
     if (playButton) playButton.textContent = 'Play from the start';
   }
-  /* The visitor taking over (wheel, touch, keys, a click elsewhere) ends Play and any glide. */
+  /* The visitor taking over (wheel, touch, keys, a click elsewhere) ends Play and any glide.
+     Only activating the Play button itself is exempt (its click toggles Play): a press, a tap,
+     Enter or Space on it. Scrolling input stops Play even while the button has focus. */
   for (const type of ['wheel', 'touchstart', 'keydown', 'pointerdown']) {
     window.addEventListener(
       type,
       (e) => {
-        if (e.target instanceof Node && playButton?.contains(e.target)) return;
+        const onButton = e.target instanceof Node && playButton?.contains(e.target);
+        const activates =
+          e.type === 'pointerdown' ||
+          e.type === 'touchstart' ||
+          (e instanceof KeyboardEvent && (e.key === 'Enter' || e.key === ' '));
+        if (onButton && activates) return;
         if (timer) stopPlay();
         heading = 0;
       },
