@@ -5,12 +5,16 @@
  *
  *   ⌘K / Ctrl+K or /   open (never while typing)      ↑ ↓     move (cycles)
  *   ↵                  open the top result            Home End first / last
- *   ⌘1–6 or 1–6        run a quick action             /       back to search
+ *   ⌘1–7 or 1–7        run a quick action             /       back to search
  *   >                  first in search: actions only  Esc     close
  *
  * While the search box has text, a bare digit is typed into the query, so the
- * action badges switch to ⌘1–6 (also while ⌘/Ctrl is held, as in the app) and
+ * action badges switch to ⌘N (also while ⌘/Ctrl is held, as in the app) and
  * the footer says so explicitly.
+ *
+ * The 2D/3D action clicks the page's own switch ([data-experience-toggle], see
+ * src/scripts/experience.ts), so there is one implementation. It is offered
+ * only on pages that have the switch, once the Origins script has revealed it.
  *
  * Progressive enhancement: the dialog and the header trigger stay hidden
  * unless the inline script runs, so the site still works without JS. No
@@ -21,10 +25,13 @@ interface Item {
   keywords: string;
   href?: string;
   theme?: 'light' | 'dark' | 'system';
+  /** Toggles the 2D/3D experience (label is set when the palette opens). */
+  experience?: boolean;
   n?: number;
 }
 
 const sections: Item[] = [
+  { href: '/#origins', label: 'Origins', keywords: 'where intelligence comes from nature imagination engineering capabilities explore growth' },
   { href: '/#map', label: 'Chitváài Map', keywords: 'product app map conversation canvas live' },
   { href: '/#approach', label: 'Approach', keywords: 'amplification not automation principles human ai trust' },
   { href: '/#direction', label: 'Direction', keywords: 'roadmap future vision connected understanding' },
@@ -38,6 +45,7 @@ const actions: Item[] = [
   { n: 4, theme: 'light', label: 'Use Warm Paper (light)', keywords: 'theme appearance light mode day' },
   { n: 5, theme: 'dark', label: 'Use Deep Slate (dark)', keywords: 'theme appearance dark mode night' },
   { n: 6, theme: 'system', label: 'Use System theme', keywords: 'theme appearance system auto os' },
+  { n: 7, experience: true, label: 'Switch to 3D view', keywords: '3d 2d view experience immersive depth flat toggle switch' },
 ];
 
 const search = (i: Item) => `${i.label} ${i.keywords}`.toLowerCase();
@@ -88,6 +96,7 @@ const search = (i: Item) => `${i.label} ${i.keywords}`.toLowerCase();
           data-group="actions"
           data-n={a.n}
           data-palette-theme={a.theme}
+          data-palette-experience={a.experience || undefined}
           data-search={search(a)}
           aria-keyshortcuts={`${a.n} Meta+${a.n} Control+${a.n}`}
         >
@@ -99,7 +108,7 @@ const search = (i: Item) => `${i.label} ${i.keywords}`.toLowerCase();
 
     <p class="palette__empty" role="status" hidden>
       No matches.
-      <span class="palette__empty-hint">Press <kbd class="cv-kbd" data-mod="1–6">⌘1–6</kbd> to run a quick action anyway.</span>
+      <span class="palette__empty-hint">Press <kbd class="cv-kbd" data-mod="1–7">⌘1–7</kbd> to run a quick action anyway.</span>
     </p>
   </div>
 
@@ -108,7 +117,7 @@ const search = (i: Item) => `${i.label} ${i.keywords}`.toLowerCase();
     <span><kbd class="cv-kbd">↵</kbd> open</span>
     <span><kbd class="cv-kbd">&gt;</kbd> actions only</span>
     <span><kbd class="cv-kbd">/</kbd> search</span>
-    <span class="palette__hint-chord"><kbd class="cv-kbd" data-mod="1–6">⌘1–6</kbd> run a quick action, even while typing a search</span>
+    <span class="palette__hint-chord"><kbd class="cv-kbd" data-mod="1–7">⌘1–7</kbd> run a quick action, even while typing a search</span>
   </div>
 </dialog>
 
@@ -128,9 +137,22 @@ const search = (i: Item) => `${i.label} ${i.keywords}`.toLowerCase();
     var mod = mac ? '⌘' : 'Ctrl+';
     var badges = [].slice.call(dialog.querySelectorAll('[data-n-badge]'));
     var modHeld = false;
+    var root = document.documentElement;
+    var xpToggle = document.querySelector('[data-experience-toggle]'); // header switch first
+    var xpItem = dialog.querySelector('[data-palette-experience]');
 
+    // The 2D/3D action exists only where the page has a switch that its script has revealed.
+    function unavailable(el) {
+      return el === xpItem && (!xpToggle || xpToggle.hidden);
+    }
+
+    // "1–7" on pages with the 2D/3D switch, "1–6" elsewhere.
+    var maxN = items.reduce(function (m, el) {
+      var n = Number(el.getAttribute('data-n'));
+      return n && !(el === xpItem && !xpToggle) ? Math.max(m, n) : m;
+    }, 0);
     [].forEach.call(document.querySelectorAll('[data-mod]'), function (el) {
-      el.textContent = mod + el.getAttribute('data-mod');
+      el.textContent = mod + el.getAttribute('data-mod').replace(/^1–\d$/, '1–' + maxN);
     });
 
     function query() {
@@ -149,6 +171,7 @@ const search = (i: Item) => `${i.label} ${i.keywords}`.toLowerCase();
       items.forEach(function (el) {
         var hay = el.getAttribute('data-search');
         el.hidden =
+          unavailable(el) ||
           (q.actionsOnly && el.getAttribute('data-group') !== 'actions') ||
           !terms.every(function (t) { return hay.indexOf(t) !== -1; });
       });
@@ -178,6 +201,10 @@ const search = (i: Item) => `${i.label} ${i.keywords}`.toLowerCase();
     }
 
     function open() {
+      if (xpItem) {
+        xpItem.querySelector('.cv-menu-item__label').textContent =
+          root.dataset.experience === '3d' ? 'Switch to 2D view' : 'Switch to 3D view';
+      }
       input.value = '';
       filter();
       dialog.showModal();
@@ -202,6 +229,7 @@ const search = (i: Item) => `${i.label} ${i.keywords}`.toLowerCase();
           var option = document.querySelector('#theme-menu [data-theme-option="' + theme + '"]');
           if (option) option.click();
         }
+        if (el === xpItem && xpToggle) xpToggle.click();
         dialog.close();
       });
     });
@@ -243,7 +271,7 @@ const search = (i: Item) => `${i.label} ${i.keywords}`.toLowerCase();
         list[0].click();
       } else if (/^[1-9]$/.test(e.key) && !e.altKey && !e.shiftKey && (chord || !inSearch || !query().text)) {
         // ⌘N runs action N even when filtered out; a bare digit only runs a visible one.
-        var pool = chord ? items : list;
+        var pool = chord ? items.filter(function (el) { return !unavailable(el); }) : list;
         var action = pool.filter(function (el) { return el.getAttribute('data-n') === e.key; })[0];
         if (action) {
           e.preventDefault();

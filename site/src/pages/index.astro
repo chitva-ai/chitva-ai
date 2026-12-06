@@ -1,7 +1,9 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import ThoughtMap from '../components/ThoughtMap.astro';
+import Origins from '../components/Origins.astro';
 import Status, { type StatusKind } from '../components/Status.astro';
+import HeroBackdrop from '../components/HeroBackdrop.astro';
 
 const APP_URL = 'https://app.chitvaai.com';
 const REPO_URL = 'https://github.com/chitva-ai/chitva-ai';
@@ -114,9 +116,11 @@ const openAreas = [
   title="Chitváài (Chitva AI) · Amplify human intelligence to elevate life experiences"
   description="Chitváài builds calm, open-source AI tools that keep people at the centre of their own thinking. Chitváài Map turns live conversation into a living visual map: AI proposes, people decide."
   path="/"
+  experience
 >
   <!-- ───────────── Home / hero ───────────── -->
   <section class="hero" aria-labelledby="hero-title">
+    <HeroBackdrop />
     <div class="container hero-inner">
       <div class="hero-copy">
         <p class="eyebrow">Conscious intelligence</p>
@@ -142,6 +146,9 @@ const openAreas = [
       </div>
     </div>
   </section>
+
+  <!-- ───────────── Origins: where intelligence comes from ───────────── -->
+  <Origins />
 
   <!-- ───────────── What we're building ───────────── -->
   <section id="map" class="section" aria-labelledby="map-heading">
@@ -310,7 +317,56 @@ const openAreas = [
 <style>
   /* ── Hero ── */
   .hero {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
     padding-block: var(--space-12) var(--space-16);
+  }
+
+  /* Natural light and a faint organic structure: identity, not decoration
+     competing with the text. Masked away from the copy column. */
+  .hero::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    background: radial-gradient(
+      ellipse 55% 60% at 88% 12%,
+      color-mix(in oklab, var(--accent-secondary) 16%, transparent),
+      transparent 72%
+    );
+  }
+
+  .hero :global(.hero-backdrop) {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    inline-size: 100%;
+    block-size: 100%;
+    mask-image: radial-gradient(ellipse 60% 75% at 78% 55%, black 20%, transparent 75%);
+    opacity: 0.5;
+  }
+
+  .hero :global(.hero-backdrop path) {
+    fill: none;
+    stroke: var(--ink-muted);
+    stroke-linecap: round;
+    stroke-opacity: 0.45;
+  }
+  .hero :global(.hero-backdrop .d1) { stroke-width: 1.6; }
+  .hero :global(.hero-backdrop .d2) { stroke-width: 1.1; }
+  .hero :global(.hero-backdrop .d3) { stroke-width: 0.8; }
+
+  .hero :global(.hero-backdrop circle) {
+    fill: var(--accent-secondary);
+    opacity: 0.6;
+  }
+
+  @media (forced-colors: active) {
+    .hero::before,
+    .hero :global(.hero-backdrop) {
+      display: none;
+    }
   }
 
   @media (min-width: 48rem) {

@@ -6,7 +6,9 @@ Notable changes to Chitváài Map and this repository. The format follows [Keep 
 
 ### Added
 
+- **Website: Origins scroll story.** On screens tall enough, scrolling through the six steps moves the picture through the stages while it stays pinned (beside the text on wide screens, above it on phones). Picking a step glides its text into place, and "Play from the start" glides through all six until the visitor scrolls or clicks. In 2D, the open branch at stage 6 now leads to "Build with us", as it already did in 3D. Without JavaScript or on short screens, the compact explorer is unchanged.
 - **Website continuous deployment:** merges to `main` deploy chitvaai.com to Firebase Hosting, and pull requests get a 7-day preview URL. Keyless through Workload Identity Federation, with no stored service-account key ([runbook](docs/runbooks/website-deploy.md)). ([#25](https://github.com/chitva-ai/chitva-ai/pull/25))
+- **Website: Origins and an optional 3D experience** (`site/`). A new "Where intelligence comes from" section explores Nature → Intelligence → Imagination → Engineering → Collaboration → Evolution: four capability structures (Curiosity, Craft, Rigour, Care) grow, connect and create shared ideas, and switching a capability off shows what needed it. It works without JavaScript (native controls and CSS `:has()`). A 2D/3D switch adds a dependency-free 3D view of the same scene and a 3D hero map where AI drafts float until accepted; content and navigation are identical in both. The illustration is grown from plain, tested rules (`site/src/lib/growth.ts`), and a CI performance budget replaces the zero-JS rule. Creative direction: [`docs/design/WEBSITE-EXPERIENCE.md`](docs/design/WEBSITE-EXPERIENCE.md).
 - **Chitanion guided first run.** New visitors start on a sample map and are offered three consent-based, reversible structural moves (Chitcodes): `/park-tangent`, `/surface-tension` and `/lock-decision`. Each move previews the nodes it affects on hover, runs only on an explicit click as a single Yjs transaction, and can be undone with `Cmd/Ctrl+Z`. Includes Parking Lot and Decision Card node variants and tests for the full flow.
 - **Website v1** (`site/`): a static Astro site built on the shared design system, with Live / In progress / Exploring labels on every capability, no client JavaScript beyond a small theme script, and Firebase Hosting configuration. ([#15](https://github.com/chitva-ai/chitva-ai/pull/15))
 - **Strategy and contributor guide:** `docs/STRATEGY.md` (vision, mission, principles, product direction, objectives) and `docs/community/BUILD-WITH-US.md`. ([#13](https://github.com/chitva-ai/chitva-ai/pull/13))
@@ -23,6 +25,7 @@ Notable changes to Chitváài Map and this repository. The format follows [Keep 
 
 ### Changed
 
+- **Website hero map:** the sample map now explains the product to a newcomer in three numbered steps (people talk, their ideas become the map, the AI suggests drafts that a person accepts or dismisses), using a brainstorm on the site's own question, "How do we amplify human intelligence?". It shows the AI connecting two people's ideas and asking the question they missed, with a caption that repeats the steps in words.
 - **Synthesis quality:** the model's response schema now requires the fields each operation needs, and the prompt gives explicit rules for node kinds and relations. In the recorded eval this raised summary coverage from 0% to 100% and tension recall to 100%, with no invariant violations. ([#4](https://github.com/chitva-ai/chitva-ai/pull/4))
 - **Build:** `npm run build` also compiles the server with esbuild to `build/server.mjs`; `npm start` uses it when present. ([#1](https://github.com/chitva-ai/chitva-ai/pull/1))
 - CI also checks and builds the website, and the root type-check excludes `site/`.
@@ -30,6 +33,7 @@ Notable changes to Chitváài Map and this repository. The format follows [Keep 
 
 ### Fixed
 
+- **Website header on narrow phones** (about 384–415 px wide): the search, theme and "Try the Map" buttons no longer overflow the screen; below 26rem the search and theme buttons move to the navigation row.
 - **Unbounded model latency:** every Gemini call now has a per-attempt deadline with escalation to a faster fallback model, typed errors (503, 504, 502) and structured JSON logs. Worst-case request time fell from about 240 seconds to about 33 seconds. ([#1](https://github.com/chitva-ai/chitva-ai/pull/1))
 - `npm install` no longer fails on conflicting dependency versions.
 

@@ -44,6 +44,9 @@ jobs:
           cache-dependency-path: site/package-lock.json
       - run: npm ci --no-audit --no-fund
       - run: npm run check
+      - run: npm test
       - run: npm run build
+      - name: Performance budget (no JS needed to read the site; 3D loads only on opt-in)
+        run: npm run budget
       - name: Guard — no raw colours in site source
         run: "! grep -rnE '#[0-9a-fA-F]{3,8}\\b|rgb\\(|hsl\\(|oklch\\(' src"

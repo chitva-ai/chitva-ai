@@ -9,7 +9,8 @@ name: Deploy website (Firebase Hosting)
 #   pull request (fork)      -> build and check only (forks get no OIDC token)
 #
 # Two jobs, so third-party code never runs next to the OIDC token:
-#   build   no id-token; installs site dependencies, checks, builds, uploads dist
+#   build   no id-token; installs site dependencies, checks, tests, builds,
+#           enforces the performance budget, uploads dist
 #   deploy  id-token; runs only a pinned Firebase CLI installed without scripts
 #
 # Repository variables: FIREBASE_PROJECT_ID, FIREBASE_WIF_PROVIDER, FIREBASE_DEPLOY_SA
@@ -63,13 +64,14 @@ jobs:
           cache: npm
           cache-dependency-path: site/package-lock.json
 
-      - name: Install, check and build
+      - name: Install, check, test, build and enforce the performance budget
         working-directory: site
         run: |
           npm ci --no-audit --no-fund
           npm run check
+          npm test
           npm run build
-          test "$(find dist -name '*.js' | wc -l)" -eq 0 || { echo "::error::site must ship zero JS bundles"; exit 1; }
+          npm run budget   # no JS needed to read the site; 3D loads only on opt-in
 
       - uses: actions/upload-artifact@v4
         with:

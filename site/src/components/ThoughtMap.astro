@@ -1,89 +1,193 @@
 ---
 /**
- * Signature motif: a calm "thought map". Solid ink nodes and connectors are
- * human-owned; dashed terracotta ones are AI drafts (DESIGN.md §5). Pure SVG,
- * no JS. AI drafts fade in once on load (< 2s total) only when the user has
- * no reduced-motion preference; the final state is the static default.
+ * Hero example: how Chitváài Map works, in one picture, for someone new.
+ *   1. People talk (a live transcript).
+ *   2. What they say becomes the map: solid ink nodes, each marked with who
+ *      said it (nodes keep the dialogue turns they came from).
+ *   3. The AI suggests structure as dashed terracotta drafts (DESIGN.md §5):
+ *      a link between people's ideas and a gap they missed. Drafts stay
+ *      provisional until a person accepts or dismisses them.
+ * The brainstorm is the site's own question, the headline beside it: people
+ * ask how to amplify human intelligence; nature ("nature inspires") and tools
+ * ("engineering amplifies") are their ideas; the AI joins them and asks the
+ * question that ties it back to people's lives ("to elevate life
+ * experiences"). The AI connects and asks, never decides. Node kinds and the
+ * draft contract are the product's own; the conversation is illustrative.
+ *
+ * Pure SVG and CSS, no JS. When motion is allowed, the picture assembles once
+ * in that order (< 2.5 s); the final state is the static default. Optional 3D
+ * (CSS keyed on <html data-experience>): the map tilts and AI drafts float
+ * above the place they would land, until a person accepts them.
  */
-type Kind = 'concept' | 'decision' | 'question' | 'insight';
+type Kind = 'concept' | 'question' | 'insight';
 interface MapNode {
   x: number;
   y: number;
   w: number;
   h: number;
   kind: Kind;
-  title: string;
+  /** One or two lines. */
+  title: string[];
+  /** Supporting lines under the title (the insight). */
+  body?: string[];
+  /** First name of the person the node came from (provenance), for people's nodes. */
+  by?: string;
   ai?: boolean;
-  delay?: number;
+  /** Accept / Dismiss controls. */
+  chips?: boolean;
+  /** Numbered marker that ties this part of the picture to the caption. */
+  step?: number;
+  /** Entrance order, in ms. */
+  delay: number;
 }
 
+const turns = [
+  { who: 'Jane Doe', said: 'How do we amplify human intelligence?', delay: 0 },
+  { who: 'John Doe', said: 'Rivers, roots, neurons: nature grows by branching.', delay: 450 },
+  { who: 'Jane Doe', said: 'Telescopes extend sight. Tools can extend thought.', delay: 900 },
+];
+
 const nodes: MapNode[] = [
-  { x: 16, y: 20, w: 200, h: 64, kind: 'concept', title: 'Live dialogue → map' },
-  { x: 264, y: 52, w: 200, h: 64, kind: 'decision', title: 'Small teams first' },
-  { x: 16, y: 172, w: 200, h: 64, kind: 'question', title: 'What stays private?' },
-  { x: 248, y: 184, w: 216, h: 104, kind: 'insight', title: 'Both hinge on trust', ai: true, delay: 700 },
-  { x: 56, y: 312, w: 208, h: 64, kind: 'concept', title: 'Store maps locally', ai: true, delay: 1100 },
+  { x: 120, y: 132, w: 200, h: 80, kind: 'question', title: ['How do we amplify', 'human intelligence?'], by: 'Jane', step: 2, delay: 250 },
+  { x: 20, y: 240, w: 176, h: 60, kind: 'concept', title: ['Learn from nature'], by: 'John', delay: 700 },
+  { x: 210, y: 240, w: 230, h: 60, kind: 'concept', title: ['Tools that extend thought'], by: 'Jane', delay: 1150 },
+  {
+    x: 20, y: 332, w: 224, h: 130, kind: 'insight', ai: true, chips: true, step: 3, delay: 1700,
+    title: ['Amplify by connecting'],
+    body: ['Tools that link people’s ideas,', 'the way nature grows.'],
+  },
+  { x: 256, y: 340, w: 184, h: 80, kind: 'question', ai: true, title: ['How will we know', 'life got better?'], delay: 2050 },
 ];
 
-const edges: { d: string; ai?: boolean; delay?: number }[] = [
-  { d: 'M216 52 C240 52, 240 84, 264 84' },
-  { d: 'M116 84 C116 128, 116 128, 116 172' },
-  { d: 'M364 116 C364 150, 356 150, 356 184', ai: true, delay: 500 },
-  { d: 'M216 204 C232 204, 232 236, 248 236', ai: true, delay: 500 },
-  { d: 'M116 236 C116 274, 160 274, 160 312', ai: true, delay: 900 },
+const edges: { d: string; ai?: boolean; delay: number }[] = [
+  { d: 'M180 212 C180 228, 112 224, 112 240', delay: 700 },
+  { d: 'M260 212 C260 228, 330 224, 330 240', delay: 1150 },
+  { d: 'M112 300 C112 318, 118 314, 118 332', ai: true, delay: 1600 },
+  { d: 'M280 300 C280 320, 210 314, 210 332', ai: true, delay: 1600 },
+  { d: 'M396 300 C396 322, 350 318, 350 340', ai: true, delay: 1950 },
 ];
 
-const label = (n: MapNode) => (n.ai ? `${n.kind} · AI draft` : n.kind);
+const eyebrow = (n: MapNode) => (n.ai ? `${n.kind} · AI draft` : n.kind);
+const VIEW = { w: 440, h: 468 };
+/** Name tag on people's nodes: who said it. */
+const TAG = { w: 36, h: 18 };
+
+/* Two layers, one picture: in 2D they overlay exactly. In the optional 3D
+   experience the map tilts and AI drafts float above it, over the place they
+   would land, until a person accepts them. Every connector stays on the map
+   (drafts' connectors lead to their landing outlines), so nothing floating
+   crosses people's nodes. */
+const layers = [
+  { ai: false, nodes: nodes.filter((n) => !n.ai), edges },
+  { ai: true, nodes: nodes.filter((n) => n.ai), edges: [] },
+];
 ---
 <figure class="map">
   <div class="map-canvas">
-    <svg viewBox="0 0 480 400" role="img" aria-labelledby="map-title map-desc">
-      <title id="map-title">An example Chitváài Map</title>
-      <desc id="map-desc">
-        Three nodes written by people (a concept, "Live dialogue to map"; a decision, "Small teams first";
-        and a question, "What stays private?") are joined by solid connectors. Two AI drafts are linked
-        with dashed connectors: an insight, "Both hinge on trust", with Accept and Dismiss controls, and
-        a concept, "Store maps locally". The drafts stay provisional until a person accepts them.
-      </desc>
+    <div class="map-stage">
+      {layers.map((layer) => (
+        <svg
+          class:list={['map-layer', { 'map-layer--ai': layer.ai }]}
+          viewBox={`0 0 ${VIEW.w} ${VIEW.h}`}
+          {...(layer.ai
+            ? { 'aria-hidden': 'true', focusable: 'false' }
+            : { role: 'img', 'aria-labelledby': 'map-title map-desc' })}
+        >
+          {!layer.ai && (
+            <>
+              <title id="map-title">How Chitváài Map works: an example</title>
+              <desc id="map-desc">
+                In a live brainstorm, Jane Doe asks: “How do we amplify human intelligence?” John Doe says:
+                “Rivers, roots, neurons: nature grows by branching.” Jane adds: “Telescopes extend sight.
+                Tools can extend thought.” Their points appear on the map, each tagged with who said it: the
+                question, and two ideas, “Learn from nature” and “Tools that extend thought”. The AI then proposes two
+                drafts, drawn dashed: an insight that joins both ideas, “Amplify by connecting: tools that
+                link people’s ideas, the way nature grows”, with Accept and Dismiss buttons, and a question
+                nobody had asked, “How will we know life got better?”. Drafts stay provisional until a person
+                accepts them.
+              </desc>
 
-      {edges.map((e) => (
-        <path
-          class:list={['edge', { 'edge-ai': e.ai, 'ai-enter': e.ai }]}
-          d={e.d}
-          style={e.delay ? `--d:${e.delay}ms` : undefined}
-        />
-      ))}
+              <g class="transcript seq" style="--d:0ms">
+                <rect class="panel" x="0" y="0" width={VIEW.w} height="112" rx="12" />
+                <circle class="step" cx="20" cy="20" r="9" />
+                <text class="step-num" x="20" y="24">1</text>
+                <text class="eyebrow" x="36" y="24">Live brainstorm</text>
+                <circle class="live-dot" cx={VIEW.w - 20} cy="20" r="3.5" />
+              </g>
+              {turns.map((t, i) => (
+                <g class="turn seq" style={`--d:${t.delay}ms`}>
+                  <text class="said" x="12" y={52 + i * 24}>
+                    <tspan class="who">{t.who}</tspan>
+                    <tspan dx="6">{t.said}</tspan>
+                  </text>
+                </g>
+              ))}
 
-      {nodes.map((n) => (
-        <g class:list={['node', `kind-${n.kind}`, { 'node-ai': n.ai, 'ai-enter': n.ai }]} style={n.delay ? `--d:${n.delay}ms` : undefined}>
-          {n.kind === 'insight' && (
-            <rect class="node-live" x={n.x - 5} y={n.y - 5} width={n.w + 10} height={n.h + 10} rx="16" />
+              {nodes.filter((n) => n.ai).map((n) => (
+                <rect class="ai-landing" x={n.x} y={n.y} width={n.w} height={n.h} rx="12" />
+              ))}
+            </>
           )}
-          <rect class="node-box" x={n.x} y={n.y} width={n.w} height={n.h} rx="12" />
-          <circle class="node-dot" cx={n.x + 19} cy={n.y + 21} r="3.5" />
-          <text class="node-eyebrow" x={n.x + 29} y={n.y + 25}>{label(n)}</text>
-          <text class="node-title" x={n.x + 16} y={n.y + 48}>{n.title}</text>
-          {n.kind === 'insight' && (
-            <g class="chips">
-              <rect class="chip chip-accept" x={n.x + 16} y={n.y + 64} width="64" height="24" rx="6" />
-              <text class="chip-text chip-text-accept" x={n.x + 48} y={n.y + 80}>Accept</text>
-              <rect class="chip chip-dismiss" x={n.x + 88} y={n.y + 64} width="72" height="24" rx="6" />
-              <text class="chip-text" x={n.x + 124} y={n.y + 80}>Dismiss</text>
+
+          {layer.edges.map((e) => (
+            <path class:list={['edge seq', { 'edge-ai': e.ai }]} d={e.d} style={`--d:${e.delay}ms`} />
+          ))}
+
+          {layer.nodes.map((n) => (
+            <g class:list={['node seq', `kind-${n.kind}`, { 'node-ai': n.ai }]} style={`--d:${n.delay}ms`}>
+              {n.chips && <rect class="node-live" x={n.x - 5} y={n.y - 5} width={n.w + 10} height={n.h + 10} rx="16" />}
+              <rect class="node-box" x={n.x} y={n.y} width={n.w} height={n.h} rx="12" />
+              <circle class="node-dot" cx={n.x + 19} cy={n.y + 21} r="3.5" />
+              <text class="node-eyebrow" x={n.x + 29} y={n.y + 25}>{eyebrow(n)}</text>
+              {n.title.map((line, i) => (
+                <text class="node-title" x={n.x + 16} y={n.y + 48 + i * 19}>{line}</text>
+              ))}
+              {n.body?.map((line, i) => (
+                <text class="node-body" x={n.x + 16} y={n.y + 68 + i * 16}>{line}</text>
+              ))}
+              {n.by && (
+                <>
+                  <rect class="name-tag" x={n.x + n.w - 12 - TAG.w} y={n.y + 11} width={TAG.w} height={TAG.h} rx={TAG.h / 2} />
+                  <text class="name-tag-text" x={n.x + n.w - 12 - TAG.w / 2} y={n.y + 24}>{n.by}</text>
+                </>
+              )}
+              {n.chips && (
+                <g class="chips">
+                  <rect class="chip chip-accept" x={n.x + 16} y={n.y + 96} width="64" height="24" rx="6" />
+                  <text class="chip-text chip-text-accept" x={n.x + 48} y={n.y + 112}>Accept</text>
+                  <rect class="chip chip-dismiss" x={n.x + 88} y={n.y + 96} width="72" height="24" rx="6" />
+                  <text class="chip-text" x={n.x + 124} y={n.y + 112}>Dismiss</text>
+                </g>
+              )}
+              {n.step && (
+                <>
+                  <circle class="step" cx={n.x - 14} cy={n.y + 30} r="9" />
+                  <text class="step-num" x={n.x - 14} y={n.y + 34}>{n.step}</text>
+                </>
+              )}
             </g>
-          )}
-        </g>
+          ))}
+        </svg>
       ))}
-    </svg>
+    </div>
   </div>
   <figcaption class="legend">
-    <span class="legend-item">
-      <svg viewBox="0 0 28 12" width="28" height="12" aria-hidden="true" focusable="false"><path class="legend-human" d="M2 6 H26" /></svg>
-      Written or accepted by a person
-    </span>
-    <span class="legend-item">
-      <svg viewBox="0 0 28 12" width="28" height="12" aria-hidden="true" focusable="false"><path class="legend-ai" d="M2 6 H26" /></svg>
-      Proposed by AI, a draft until someone accepts it
-    </span>
+    <ol class="steps" role="list">
+      <li>
+        <span class="legend-step" aria-hidden="true">1</span>
+        People talk as usual.
+      </li>
+      <li>
+        <span class="legend-step" aria-hidden="true">2</span>
+        <svg viewBox="0 0 28 12" width="28" height="12" aria-hidden="true" focusable="false"><path class="legend-human" d="M2 6 H26" /></svg>
+        Their ideas become the map.
+      </li>
+      <li>
+        <span class="legend-step" aria-hidden="true">3</span>
+        <svg viewBox="0 0 28 12" width="28" height="12" aria-hidden="true" focusable="false"><path class="legend-ai" d="M2 6 H26" /></svg>
+        AI suggests drafts. A person decides.
+      </li>
+    </ol>
   </figcaption>
 </figure>
 
@@ -92,6 +196,48 @@ const label = (n: MapNode) => (n.ai ? `${n.kind} · AI draft` : n.kind);
     margin: 0;
     display: grid;
     gap: 0.75rem;
+    perspective: 1400px;
+  }
+
+  .map-stage {
+    position: relative;
+  }
+
+  .map-layer--ai {
+    position: absolute;
+    inset: 0;
+  }
+
+  .ai-landing {
+    fill: none;
+    stroke: var(--accent-primary);
+    stroke-width: 1;
+    stroke-dasharray: 3 4;
+    opacity: 0;
+  }
+
+  /* Optional 3D experience: the map becomes a surface; drafts hover until accepted. */
+  :global(:root[data-experience='3d']) .map-canvas {
+    transform: rotateX(24deg) rotateZ(-4deg) scale(0.95);
+  }
+  :global(:root[data-experience='3d']) :is(.map-canvas, .map-stage) {
+    transform-style: preserve-3d;
+  }
+  :global(:root[data-experience='3d']) .map-layer--ai {
+    transform: translateZ(48px);
+  }
+  :global(:root[data-experience='3d']) .ai-landing {
+    opacity: 0.55;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .map-canvas,
+    .map-layer--ai {
+      transition: transform 700ms var(--ease-spatial);
+    }
+    .ai-landing {
+      transition: opacity 400ms var(--ease-out);
+    }
   }
 
   .map-canvas {
@@ -113,6 +259,64 @@ const label = (n: MapNode) => (n.ai ? `${n.kind} · AI draft` : n.kind);
     overflow: visible;
   }
 
+  /* ── 1 · The conversation ── */
+  .panel {
+    fill: var(--bg-surface);
+    stroke: var(--border-hairline);
+    stroke-width: 1;
+  }
+
+  .eyebrow,
+  .node-eyebrow {
+    font-family: var(--font-body);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    fill: var(--ink-secondary);
+  }
+
+  .live-dot {
+    fill: var(--semantic-success);
+  }
+
+  .said {
+    font-family: var(--font-body);
+    font-size: 13px;
+    fill: var(--ink-primary);
+  }
+  .who {
+    font-weight: 600;
+    fill: var(--ink-secondary);
+  }
+
+  /* Who said it: each node carries the name of the person it came from. */
+  .name-tag {
+    fill: var(--bg-subtle);
+    stroke: var(--border-hairline);
+    stroke-width: 1;
+  }
+  .name-tag-text {
+    font-family: var(--font-body);
+    font-size: 10px;
+    font-weight: 700;
+    text-anchor: middle;
+    fill: var(--ink-secondary);
+  }
+
+  /* Numbered markers tie the picture to the caption's three steps. */
+  .step {
+    fill: var(--ink-primary);
+  }
+  .step-num {
+    font-family: var(--font-body);
+    font-size: 11px;
+    font-weight: 700;
+    text-anchor: middle;
+    fill: var(--on-ink);
+  }
+
+  /* ── 2 · The map ── */
   .edge {
     fill: none;
     stroke: var(--ink-muted);
@@ -147,24 +351,12 @@ const label = (n: MapNode) => (n.ai ? `${n.kind} · AI draft` : n.kind);
   .node-dot {
     fill: var(--ink-secondary);
   }
-  .kind-decision .node-dot {
-    fill: var(--semantic-success);
-  }
   .kind-question .node-dot {
     fill: var(--semantic-warning);
   }
   .kind-insight .node-dot,
   .node-ai .node-dot {
     fill: var(--accent-primary);
-  }
-
-  .node-eyebrow {
-    font-family: var(--font-body);
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    fill: var(--ink-secondary);
   }
 
   .node-title {
@@ -175,6 +367,13 @@ const label = (n: MapNode) => (n.ai ? `${n.kind} · AI draft` : n.kind);
     fill: var(--ink-primary);
   }
 
+  .node-body {
+    font-family: var(--font-body);
+    font-size: 12.5px;
+    fill: var(--ink-secondary);
+  }
+
+  /* ── 3 · The decision stays with a person ── */
   .chip {
     fill: var(--bg-surface);
     stroke-width: 1;
@@ -197,19 +396,40 @@ const label = (n: MapNode) => (n.ai ? `${n.kind} · AI draft` : n.kind);
     fill: var(--ink-primary);
   }
 
+  /* ── Caption: the same three steps, in words ── */
   .legend {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem 1.5rem;
     font-size: 0.875rem;
     line-height: 1.4;
     color: var(--ink-secondary);
   }
 
-  .legend-item {
+  .steps {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.25rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .steps li {
     display: inline-flex;
     align-items: center;
     gap: 0.5rem;
+  }
+
+  .legend-step {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    inline-size: 1.25rem;
+    block-size: 1.25rem;
+    border-radius: 50%;
+    background: var(--ink-primary);
+    color: var(--on-ink);
+    font-size: 0.6875rem;
+    font-weight: 700;
+    line-height: 1;
   }
 
   .legend svg {
@@ -231,15 +451,16 @@ const label = (n: MapNode) => (n.ai ? `${n.kind} · AI draft` : n.kind);
     stroke-dasharray: 4 4;
   }
 
-  /* One-time entrance for AI drafts; static for reduced motion. */
+  /* One-time entrance that tells the story in order: talk, map, AI drafts.
+     Static for reduced motion. */
   @media (prefers-reduced-motion: no-preference) {
-    .ai-enter {
-      animation: draft-in var(--duration-spatial) var(--ease-spatial) both;
+    .seq {
+      animation: map-in var(--duration-spatial) var(--ease-spatial) both;
       animation-delay: var(--d, 0ms);
     }
   }
 
-  @keyframes draft-in {
+  @keyframes map-in {
     from {
       opacity: 0;
       translate: 0 6px;
@@ -249,17 +470,53 @@ const label = (n: MapNode) => (n.ai ? `${n.kind} · AI draft` : n.kind);
   @media (forced-colors: active) {
     .node-box,
     .chip,
-    .edge {
+    .edge,
+    .panel,
+    .name-tag {
       stroke: CanvasText;
     }
+    .node-ai .node-box,
+    .edge-ai,
+    .ai-landing {
+      stroke: LinkText;
+    }
     .node-box,
-    .chip {
+    .chip,
+    .panel,
+    .name-tag {
       fill: Canvas;
     }
     .node-title,
     .node-eyebrow,
-    .chip-text {
+    .node-body,
+    .chip-text,
+    .eyebrow,
+    .said,
+    .who,
+    .name-tag-text {
       fill: CanvasText;
+    }
+    .step,
+    .live-dot,
+    .node .node-dot {
+      fill: CanvasText;
+    }
+    .legend-human {
+      stroke: CanvasText;
+    }
+    .legend-ai {
+      stroke: LinkText;
+    }
+    .step-num {
+      fill: Canvas;
+    }
+    .node-live {
+      display: none;
+    }
+    .legend-step {
+      forced-color-adjust: none;
+      background: CanvasText;
+      color: Canvas;
     }
   }
 </style>

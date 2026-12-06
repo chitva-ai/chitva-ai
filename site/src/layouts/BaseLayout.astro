@@ -17,9 +17,11 @@ interface Props {
   /** Canonical path, e.g. "/". Omit for pages that should not be indexed. */
   path?: string;
   noindex?: boolean;
+  /** The page has an optional 3D experience (shows the 2D/3D switch). */
+  experience?: boolean;
 }
 
-const { title, description, path, noindex = false } = Astro.props;
+const { title, description, path, noindex = false, experience = false } = Astro.props;
 const site = Astro.site ?? new URL('https://chitvaai.com');
 const canonical = path ? new URL(path, site).href : undefined;
 const ogImage = new URL('/og-image.jpg', site).href;
@@ -52,7 +54,7 @@ const jsonLd = {
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
-    <!-- Theme override only (the OS preference is handled in CSS). Runs before first paint to avoid a flash. -->
+    <!-- Theme and experience overrides only (the OS preference is handled in CSS). Runs before first paint to avoid a flash. -->
     <script is:inline>
       try {
         var t = localStorage.getItem('chitvaai-theme');
@@ -60,6 +62,7 @@ const jsonLd = {
           document.documentElement.dataset.theme = t;
           document.querySelector('meta[name="color-scheme"]').content = t;
         }
+        if (localStorage.getItem('chitvaai-experience') === '3d') document.documentElement.dataset.experience = '3d';
       } catch (e) {}
     </script>
     <title>{title}</title>
@@ -90,7 +93,7 @@ const jsonLd = {
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
-    <SiteHeader />
+    <SiteHeader experience={experience} />
     <main id="main" tabindex="-1">
       <slot />
     </main>
