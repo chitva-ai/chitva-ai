@@ -18,7 +18,7 @@ Design system: spec `docs/design/DESIGN.md` (canonical, v1.1), code `packages/ui
 - `packages/core/`: schema, Yjs CRDT store (`crdt.ts`), layout, seeds, Chitanion guided moves (`chitanion.ts`), tests.
 - `packages/ui/`: design system. `tokens.css` (only place values live), `components.css` (`cv-*`), `components.tsx` (Button, IconButton, MenuItem…), `tailwind.css` (`bg-surface`, `text-ink`…).
 - `src/`: React UI; state via `src/hooks/useChitvaStore.ts` (localStorage-persisted Yjs) and `src/hooks/useChitanion.ts`.
-- `site/`: chitvaai.com (static Astro, tokens only, no client JS beyond the theme script).
+- `site/`: chitvaai.com (static Astro, tokens only, zero JS bundles; only small inline scripts that progressively enhance: theme, command palette).
 
 ## Invariants (tested; keep green)
 - AI never overwrites `human` / `ai_verified` / pinned nodes (`isHumanProtected`).
