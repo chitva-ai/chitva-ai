@@ -39,6 +39,16 @@ const TOKENS: Record<Tone, string> = {
   surface: '--bg-surface',
   canvas: '--bg-canvas',
 };
+/** Forced colours: the same roles as system colours, matching the 2D drawing (AI drafts stay LinkText). */
+const SYSTEM: Record<Tone, string> = {
+  ink: 'CanvasText',
+  ink2: 'CanvasText',
+  muted: 'CanvasText',
+  ai: 'LinkText',
+  light: 'CanvasText',
+  surface: 'Canvas',
+  canvas: 'Canvas',
+};
 
 const STROKE: Record<Stroke['kind'], { tone: Tone; width: number; dash?: number[]; alpha?: number }> = {
   branch: { tone: 'ink2', width: 1.8 },
@@ -143,13 +153,18 @@ export function mount(gx: HTMLElement): Renderer {
   const probeFor = {} as Record<Tone, HTMLSpanElement>;
   for (const tone of Object.keys(TOKENS) as Tone[]) {
     const span = document.createElement('span');
-    span.style.color = `var(${TOKENS[tone]})`;
+    /* Forced colours would turn every probe's `color` into CanvasText; opt out and choose explicitly. */
+    span.style.setProperty('forced-color-adjust', 'none');
     probes.append(span);
     probeFor[tone] = span;
   }
   gx.append(probes);
+  const forced = matchMedia('(forced-colors: active)');
   function readColours() {
-    for (const tone of Object.keys(TOKENS) as Tone[]) colours[tone] = getComputedStyle(probeFor[tone]).color;
+    for (const tone of Object.keys(TOKENS) as Tone[]) {
+      probeFor[tone].style.color = forced.matches ? SYSTEM[tone] : `var(${TOKENS[tone]})`;
+      colours[tone] = getComputedStyle(probeFor[tone]).color;
+    }
     font = getComputedStyle(document.body).fontFamily || font;
     request();
   }
@@ -434,8 +449,16 @@ export function mount(gx: HTMLElement): Renderer {
     dpr = Math.min(window.devicePixelRatio || 1, 2);
     w = view!.clientWidth;
     h = view!.clientHeight;
-    canvas!.width = Math.round(w * dpr);
-    canvas!.height = Math.round(h * dpr);
+    const cw = Math.round(w * dpr);
+    const ch = Math.round(h * dpr);
+    /* Assigning width or height (even the same value) clears the bitmap, so only
+       do it on a real change, and repaint at once: ResizeObserver runs after the
+       frame's rAF callbacks, so waiting for the next frame would show it blank. */
+    if (canvas!.width !== cw || canvas!.height !== ch) {
+      canvas!.width = cw;
+      canvas!.height = ch;
+      if (running && firstFrame) draw(performance.now());
+    }
     request();
   }
   new ResizeObserver(resize).observe(view);
@@ -445,7 +468,9 @@ export function mount(gx: HTMLElement): Renderer {
   }).observe(view);
   new MutationObserver(readColours).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', readColours);
-  matchMedia('(forced-colors: active)').addEventListener('change', readColours);
+  forced.addEventListener('change', readColours);
+  /* Labels are canvas text: redraw once web fonts are ready so they never stay in a fallback face. */
+  void document.fonts?.ready.then(() => request());
 
   gx.addEventListener('change', () => {
     if (running) readState();

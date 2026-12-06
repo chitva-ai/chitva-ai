@@ -788,18 +788,24 @@ const rulesText = format(RULES);
   }
 
 
+  /* Forced colours: system colours only. `!important` so they win over every
+     per-kind token rule above, whatever its specificity. AI drafts stay
+     distinguishable as LinkText (and keep their dashes). */
   @media (forced-colors: active) {
     .gx-art :is(path, circle) {
-      stroke: CanvasText;
+      stroke: CanvasText !important;
+    }
+    .gx-art :is(.k-possibility-end, .k-proposal-end, .emergent-ring, g.k-invite circle) {
+      fill: Canvas !important;
     }
     .gx-art :is(.k-seed, .k-tip, .k-bud, .emergent-core) {
-      fill: CanvasText;
+      fill: CanvasText !important;
     }
     .gx-art :is(.k-proposal, .k-proposal-end) {
-      stroke: LinkText;
+      stroke: LinkText !important;
     }
     .gx-art .gx-label {
-      fill: CanvasText;
+      fill: CanvasText !important;
     }
     .gx-art .k-pulse {
       display: none !important;

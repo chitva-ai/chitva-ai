@@ -71,7 +71,7 @@ Each structure stands for one **human capability**: Curiosity, Craft, Rigour and
 
 **What 3D adds, and why it is there.** The 2D drawing is literally the front view of a 3D structure; switching to 3D turns the camera so you see the depth the flat view hides: four capabilities living at different depths, bridged by collaboration. In the hero, depth carries the product's core rule: AI drafts don't settle on your map until you accept them. 3D is used in these two places only, where depth means something.
 
-**Switching.** The header has a 2D/3D toggle (hidden below 30rem, where there is no room) and the Origins figure has "View in 3D"; both are the same `aria-pressed` toggle. The choice is stored as `chitvaai-experience = "3d"` in `localStorage` (no entry = 2D) and applied before first paint, like the theme. The 3D view replaces the SVG only after its first frame is drawn, so the figure is never blank; if the canvas can't start, the page returns to 2D and says so.
+**Switching.** The header has a 2D/3D toggle (hidden below 30rem, where there is no room) and the Origins figure has "View in 3D"; both are the same `aria-pressed` toggle. The choice is stored as `chitvaai-experience = "3d"` in `localStorage` (no entry = 2D) and applied before first paint, like the theme. The 3D view replaces the SVG only after its first frame is drawn, and repaints in the same frame on resize, so the figure is never blank; if the canvas can't start, the page returns to 2D and says so.
 
 ## 5. A programmable world
 
@@ -98,7 +98,7 @@ The site's honesty rule applies to metaphors too.
 - Stages are a native radio group: arrow keys move between them, each radio's description is the stage text, and the chosen stage shows a visible focus ring.
 - Capabilities are native checkboxes with visible labels; hovering or focusing one highlights its part of the drawing (in 2D and 3D).
 - Without `:has()` support, every stage's text stays visible and the drawing shows the complete picture.
-- Forced colours: the drawing maps to `CanvasText`/`LinkText`, decorative light and backdrops are removed, and the 3D view reads its colours from the same token probes, so it follows forced colours too.
+- Forced colours: the drawing maps to `CanvasText` and `Canvas`, AI drafts to `LinkText` (still dashed), decorative light and backdrops are removed, and the 3D view maps the same roles to the same system colours.
 - Reduced motion: no transitions, no growth animation, no pulses, no camera flight; the 3D view opens directly at its angled view.
 
 ## 8. Performance and architecture decisions
