@@ -26,6 +26,7 @@ import {
   type TokenUsage,
   type UsageMetadataLike,
 } from './cost';
+import { UNLIMITED_GATE, type ProviderCallGate } from './limits';
 import type {
   EdgeRelation,
   GraphDeltaOp,
@@ -350,13 +351,19 @@ function isTransientError(err: unknown): boolean {
 export const BUDGET_PAUSED_MESSAGE =
   'AI suggestions are paused for now because the usage limit was reached. Your map still works; please try again later.';
 
-/** Failure classes the HTTP layer maps to status codes (503 / 504 / 502). */
-export type SynthesisErrorKind = 'config' | 'budget' | 'timeout' | 'upstream' | 'parse';
+/** Shown when our own daily call budget (CHITVA_AI_DAILY_BUDGET) is spent. */
+export const DAILY_LIMIT_MESSAGE =
+  'AI suggestions are paused for today because the shared usage limit was reached. Your map still works.';
+
+/** Failure classes the HTTP layer maps to status codes (503 / 429 / 504 / 502). */
+export type SynthesisErrorKind = 'config' | 'budget' | 'limited' | 'timeout' | 'upstream' | 'parse';
 
 export class SynthesisError extends Error {
   constructor(
     readonly kind: SynthesisErrorKind,
-    message: string
+    message: string,
+    /** Seconds until a retry can succeed (set for 'limited'). */
+    readonly retryAfterSec?: number
   ) {
     super(message);
     this.name = 'SynthesisError';
@@ -416,7 +423,8 @@ export async function generateStructuredDeltas(
   systemInstruction: string,
   prompt: string,
   attempts: SynthesisAttempt[] = DEFAULT_ATTEMPTS,
-  op = 'synthesize'
+  op = 'synthesize',
+  gate: ProviderCallGate = UNLIMITED_GATE
 ): Promise<{ text: string; model: string; attempt: number; usage?: TokenUsage }> {
   let lastError: unknown;
   let timedOutModel: string | undefined;
@@ -425,6 +433,13 @@ export async function generateStructuredDeltas(
     if (attempt.model === timedOutModel) continue;
     if (attempt.delayMs > 0) {
       await new Promise((resolve) => setTimeout(resolve, attempt.delayMs));
+    }
+    // Every provider call (primary, retry, fallback) spends one slot of the
+    // global daily budget; reserve it only when the call is about to be sent.
+    const slot = gate.reserveProviderCall();
+    if (!slot.allowed) {
+      logEvent('WARNING', 'ai_daily_budget_reached', { op, model: attempt.model, attempt: index + 1 });
+      throw new SynthesisError('limited', DAILY_LIMIT_MESSAGE, slot.retryAfterSec);
     }
     const startedAt = Date.now();
     try {
@@ -494,7 +509,8 @@ export async function generateStructuredDeltas(
  */
 export async function synthesizeDialogueTurn(
   req: SynthesizeTurnRequest,
-  ai: GenerateContentClient = createGeminiClient()
+  ai: GenerateContentClient = createGeminiClient(),
+  gate: ProviderCallGate = UNLIMITED_GATE
 ): Promise<SynthesizeTurnResponse> {
   const startedAt = Date.now();
 
@@ -534,7 +550,10 @@ Rules:
   const { text, model, usage } = await generateStructuredDeltas(
     ai,
     systemInstruction,
-    prompt
+    prompt,
+    DEFAULT_ATTEMPTS,
+    'synthesize',
+    gate
   );
 
   let parsed: { deltas?: RawGeminiDelta[] };
@@ -561,7 +580,8 @@ Rules:
  */
 export async function synthesizeGraphInsights(
   context: CompactGraphContext,
-  ai: GenerateContentClient = createGeminiClient()
+  ai: GenerateContentClient = createGeminiClient(),
+  gate: ProviderCallGate = UNLIMITED_GATE
 ): Promise<SynthesizeTurnResponse> {
   const startedAt = Date.now();
 
@@ -585,7 +605,8 @@ Inspect the existing 2D knowledge graph and propose 1 to 3 genuinely valuable st
     systemInstruction,
     prompt,
     DEFAULT_ATTEMPTS,
-    'insights'
+    'insights',
+    gate
   );
 
   let parsed: { deltas?: RawGeminiDelta[] };

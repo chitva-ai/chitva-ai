@@ -33,7 +33,7 @@ function validateContext(raw: unknown): CompactGraphContext {
   };
 }
 
-const STATUS_BY_KIND = { config: 503, budget: 503, timeout: 504, upstream: 502, parse: 502 } as const;
+const STATUS_BY_KIND = { config: 503, budget: 503, limited: 429, timeout: 504, upstream: 502, parse: 502 } as const;
 
 /* ── Budget protection (ADR-0003) ─────────────────────────────────────── */
 
@@ -51,7 +51,7 @@ const LIMIT_MESSAGES = {
   global_day: 'AI suggestions are paused for today because the shared usage limit was reached. Your map still works.',
 } as const;
 
-/** Rejects AI requests over the configured limits before any paid call. */
+/** Rejects requests over the per-client limits, or when today's call budget is spent. Each Gemini call then reserves its own budget slot (see limits.ts). */
 function aiBudgetGuard(req: express.Request, res: express.Response, next: express.NextFunction): void {
   const key = clientKey(req);
   const decision = limiter.check(key);
@@ -72,7 +72,7 @@ function sendSynthesisError(
   const status = STATUS_BY_KIND[kind];
   const message =
     err instanceof Error ? err.message : 'Unexpected error during Gemini synthesis.';
-  logEvent(status === 503 ? 'WARNING' : 'ERROR', 'synthesis_failed', {
+  logEvent(status === 503 || status === 429 ? 'WARNING' : 'ERROR', 'synthesis_failed', {
     route,
     status,
     kind,
@@ -80,6 +80,12 @@ function sendSynthesisError(
     error: message.slice(0, 300),
   });
   if (kind === 'budget') res.setHeader('Retry-After', '3600');
+  if (kind === 'limited') {
+    // Same response shape as the request guard's 429 (kind: rate_limited).
+    res.setHeader('Retry-After', String((err as SynthesisError).retryAfterSec ?? 60));
+    res.status(429).json({ error: message, kind: 'rate_limited' });
+    return;
+  }
   res.status(status).json({ error: message, kind });
 }
 
@@ -127,7 +133,7 @@ async function startServer() {
             : 'Participant',
         text: text.trim().slice(0, 2000),
         context: validateContext(context),
-      });
+      }, undefined, limiter);
 
       logSynthesisOk('/api/synthesize', result, text.length);
       res.json(result);
@@ -148,7 +154,7 @@ async function startServer() {
         return;
       }
 
-      const result = await synthesizeGraphInsights(context);
+      const result = await synthesizeGraphInsights(context, undefined, limiter);
       logSynthesisOk('/api/synthesize/insights', result, context.nodes.length);
       res.json(result);
     } catch (err) {

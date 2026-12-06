@@ -15,7 +15,7 @@ On 2026-12-03 production AI synthesis started failing with the provider's *"exce
 - No new runtime dependencies.
 
 ## 3. Decision
-1. **Classify errors.** Spend cap, billing and daily-quota errors are `spend_cap`: no retries, a typed `budget` error, **HTTP 503** with `Retry-After: 3600` and a calm user message. Provider text stays in server logs only. Rate limits (429) and overload (503) remain transient.
+1. **Classify errors.** Spend cap, billing and daily-quota errors are `spend_cap`: no retries, a typed `budget` error, **HTTP 503** with `Retry-After: 3600` and a calm user message. Provider text stays in server logs only. Structured details decide before message text: an explicit spend-cap or billing-disabled message, or a `QuotaFailure` whose `quotaId` is per-day, is terminal; a per-minute or per-second `quotaId`, a bare 429 and overload (503) stay transient. Gemini's generic "exceeded your current quota … check your plan and billing details" preamble also appears on per-minute free-tier limits, so on its own it is not treated as a billing block (failed calls are not billed, so a retry costs latency, not money).
 2. **Measure.** Every successful call returns and logs `promptTokens`, `outputTokens`, `thinkingTokens` and `totalTokens`. The eval harness reports mean tokens per call next to the quality metrics.
 3. **Configure models by environment** (defaults keep current behaviour):
 
@@ -27,7 +27,7 @@ On 2026-12-03 production AI synthesis started failing with the provider's *"exce
    | `CHITVA_AI_RETRY_PRIMARY` | `true` | `false` |
 
    Switch to economy only after `npm run eval` against a candidate shows no regression in invariants, tension recall or summary coverage. Record the comparison in `evals/reports/`.
-4. **Protect the budget.** Before any paid call, an in-memory limiter enforces per-client per-minute (12), per-client per-day (200) and global per-day (1000, per instance) ceilings. Over the limit, it returns **HTTP 429** with `Retry-After`. Clients are keyed by a salted hash of the IP; IPs are never logged. Override with `CHITVA_AI_RATE_PER_MINUTE`, `CHITVA_AI_RATE_PER_DAY` and `CHITVA_AI_DAILY_BUDGET`.
+4. **Protect the budget.** An in-memory limiter admits each request against per-client per-minute (12) and per-client per-day (200) limits. The global per-day ceiling (1000 per instance) counts **Gemini calls, not requests**: every provider call (primary, retry, fallback) reserves a slot just before it is sent, so a first-attempt success spends one slot and a request can never exceed the ceiling through retries. Over any limit, it returns **HTTP 429** with `Retry-After`; values below 1 in the environment fall back to the defaults. Clients are keyed by a salted hash of the IP; IPs are never logged. Override with `CHITVA_AI_RATE_PER_MINUTE`, `CHITVA_AI_RATE_PER_DAY` and `CHITVA_AI_DAILY_BUDGET`.
 5. **Shrink the request.** The graph context is sent as compact JSON instead of pretty-printed.
 
 ## 4. Alternatives considered
@@ -41,7 +41,7 @@ On 2026-12-03 production AI synthesis started failing with the provider's *"exce
 ## 5. Failure modes
 - With several Cloud Run instances, the effective ceilings scale with the instance count. They are approximate by design.
 - Users behind one NAT share a per-client limit. The defaults are generous for human typing speed.
-- `spend_cap` detection is pattern-based. Unknown billing wording falls back to `other`, which surfaces as a 502 without retries; still bounded.
+- `spend_cap` detection uses structured quota IDs and HTTP status first, then a short list of billing phrases. Unknown billing wording falls back to `transient` (if 429) or `other` (502 without retries); both are bounded by the per-call budget.
 
 ## 6. Success measures
 - Zero retries on spend-cap errors (`gemini_budget_exhausted` appears once per request).

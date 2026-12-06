@@ -2,9 +2,11 @@
  * @chitva-ai/ai — request limits that protect the AI budget (ADR-0003).
  *
  * Fixed-window counters, in memory, per server instance:
- *   - per client per minute  (burst protection)
- *   - per client per day     (one client cannot drain the budget)
- *   - all clients per day    (a hard daily ceiling on paid calls)
+ *   - per client per minute  (burst protection)        — counted per HTTP request
+ *   - per client per day     (one client cannot drain the budget) — per HTTP request
+ *   - all clients per day    (a hard daily ceiling on paid calls) — per PROVIDER
+ *     CALL: one request may make up to three Gemini calls (primary, retry,
+ *     fallback), and each one reserves a slot just before it is sent.
  *
  * Trade-off: Cloud Run may run several instances, each with its own counters,
  * so the effective ceiling is (limit × instances). That still bounds spend and
@@ -30,16 +32,17 @@ export type LimitDecision =
 const MINUTE = 60_000;
 const DAY = 86_400_000;
 
+/** A whole number ≥ 1, else the fallback ("0.5" must not become a limit of 0). */
 function positiveInt(value: string | undefined, fallback: number): number {
-  const n = Number(value);
-  return Number.isFinite(n) && n > 0 ? Math.floor(n) : fallback;
+  const n = Math.floor(Number(value));
+  return Number.isFinite(n) && n >= 1 ? n : fallback;
 }
 
 /**
  * Environment variables (all optional):
  *   CHITVA_AI_RATE_PER_MINUTE   per client, default 12
  *   CHITVA_AI_RATE_PER_DAY      per client, default 200
- *   CHITVA_AI_DAILY_BUDGET      all clients per instance, default 1000
+ *   CHITVA_AI_DAILY_BUDGET      Gemini calls per day, all clients, per instance, default 1000
  */
 export function readLimitConfig(env: NodeJS.ProcessEnv = process.env): LimitConfig {
   return {
@@ -49,12 +52,20 @@ export function readLimitConfig(env: NodeJS.ProcessEnv = process.env): LimitConf
   };
 }
 
+/** Reserves one slot of the global daily budget right before each provider call. */
+export interface ProviderCallGate {
+  reserveProviderCall(): LimitDecision;
+}
+
+/** No budget (tests, scripts). */
+export const UNLIMITED_GATE: ProviderCallGate = { reserveProviderCall: () => ({ allowed: true }) };
+
 interface Window {
   start: number;
   count: number;
 }
 
-export class RequestLimiter {
+export class RequestLimiter implements ProviderCallGate {
   private readonly minute = new Map<string, Window>();
   private readonly day = new Map<string, Window>();
   private global: Window = { start: 0, count: 0 };
@@ -64,12 +75,17 @@ export class RequestLimiter {
     private readonly now: () => number = Date.now
   ) {}
 
-  /** Checks all limits and, if allowed, records the request. */
+  /**
+   * Admits an HTTP request: checks the per-client limits and records it.
+   * The global budget is only checked here (to fail fast when it is spent);
+   * it is consumed per provider call by `reserveProviderCall`.
+   */
   check(clientKey: string): LimitDecision {
     const t = this.now();
     this.prune(t);
 
     const g = this.roll(this.global, t, DAY);
+    this.global = g;
     if (g.count >= this.config.globalPerDay) {
       return { allowed: false, reason: 'global_day', retryAfterSec: this.secondsLeft(g, t, DAY) };
     }
@@ -82,12 +98,22 @@ export class RequestLimiter {
       return { allowed: false, reason: 'client_minute', retryAfterSec: this.secondsLeft(m, t, MINUTE) };
     }
 
-    g.count++;
     d.count++;
     m.count++;
-    this.global = g;
     this.day.set(clientKey, d);
     this.minute.set(clientKey, m);
+    return { allowed: true };
+  }
+
+  /** Consumes one global slot for a single Gemini call (primary, retry or fallback). */
+  reserveProviderCall(): LimitDecision {
+    const t = this.now();
+    const g = this.roll(this.global, t, DAY);
+    this.global = g;
+    if (g.count >= this.config.globalPerDay) {
+      return { allowed: false, reason: 'global_day', retryAfterSec: this.secondsLeft(g, t, DAY) };
+    }
+    g.count++;
     return { allowed: true };
   }
 
