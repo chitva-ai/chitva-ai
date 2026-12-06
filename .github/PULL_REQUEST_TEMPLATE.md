@@ -4,7 +4,7 @@
 
 ## Checklist
 
-- [ ] `npm run lint && npm test && npm run build` passes locally
+- [ ] `npm run check` passes locally (the same gate CI runs)
 - [ ] Commits are signed off (`git commit -s`) per the [DCO](../CONTRIBUTING.md#developer-certificate-of-origin-dco)
 - [ ] Commit messages follow Conventional Commits
 - [ ] AI involvement is disclosed below (or "none")
@@ -12,6 +12,10 @@
 - [ ] Tested invariants still hold (AI never overwrites human/verified/pinned nodes, etc.)
 - [ ] Screenshots or a short recording attached for any UI change
 - [ ] No secrets, `.env` files or personal data included
+
+## Evidence
+
+<!-- Paste the Evidence block printed at the end of `npm run check`, plus anything you verified by hand (what you clicked, which browser, before/after numbers). -->
 
 ## AI involvement
 

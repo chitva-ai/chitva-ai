@@ -29,36 +29,28 @@ The project is also an experiment in how it is built: **AI-first, human-led, ope
 
 ## Quickstart
 
-Requirements: Node.js 22 or newer and npm.
+Requirements: Node.js 22 or newer (`.nvmrc`), npm and git.
 
 ```bash
 git clone https://github.com/chitva-ai/chitva-ai.git
 cd chitva-ai
-npm ci
+npm run setup      # installs dependencies, creates .env from .env.example, checks your environment
 npm run dev        # http://localhost:3000  (PORT=... to change)
 ```
 
-<!-- coderabbit-ai-generated:v1 -->
+`npm run doctor` re-checks your environment at any time and says what to fix. With the dev server running, `curl http://localhost:3000/api/health` from a second terminal should return `{"ok":true,…}`.
 
-<!-- coderabbit-ai-generated-section:v1:669ac4e8fbec2599e4d73bb9bf7970e83d4a22ba052009dfa149e8c4496ed96e -->
+AI is optional. The canvas, the guided first run and export work without it. To enable AI synthesis, put a Gemini API key from [Google AI Studio](https://aistudio.google.com/apikey) in `GEMINI_API_KEY` in `.env` and restart. `.env` is git-ignored; never commit a real key.
 
-While `npm run dev` is running in the foreground, open a second terminal and run the health check:
-
-<!-- /coderabbit-ai-generated:v1 -->
+Before you open a pull request, run the same gate CI runs:
 
 ```bash
-curl http://localhost:3000/api/health
+npm run check      # lint, tests, build, design-token guard, production smoke test (+ website if touched)
 ```
 
-To enable AI synthesis, get a Gemini API key from Google AI Studio, copy `.env.example` to `.env` and set `GEMINI_API_KEY` there. `.env` is git-ignored; never commit a real key.
+It ends with an Evidence block to paste into your PR. `npm run chit -- task` lists open contribution opportunities, and `npm run chit -- task <number>` prints a brief for one, ready to hand to your AI agent. Agents get their context from [`AGENTS.md`](AGENTS.md).
 
-Quality gate (CI runs the same commands on every pull request):
-
-```bash
-npm run lint && npm test && npm run build
-```
-
-`npm run eval` runs the synthesis quality eval against a running server (`EVAL_BASE_URL=http://localhost:3000`; the server needs a Gemini key).
+`npm run eval` runs the synthesis quality eval against a running server (`EVAL_BASE_URL=http://localhost:3000`; the server needs a Gemini key and spends tokens).
 
 ## Project structure
 
@@ -70,6 +62,7 @@ npm run lint && npm test && npm run build
 | `packages/ui/` | Design system: tokens, components and a Tailwind bridge ([README](packages/ui/README.md), spec in [`docs/design/DESIGN.md`](docs/design/DESIGN.md)). |
 | `src/` | React 19 UI. State lives in `src/hooks/`; components in `src/components/`. |
 | `evals/` | Black-box quality eval for the synthesis endpoint, with recorded reports. |
+| `scripts/` | `chit`, the zero-dependency contributor CLI behind `npm run setup`, `doctor`, `check` and `chit -- task`. |
 | `site/` | The chitvaai.com website (static Astro; its own `package.json`, see [`site/README.md`](site/README.md)). |
 | `docs/` | Strategy, roadmap, decision records (`docs/decisions/`), runbooks, design spec and the contributor guide. |
 | `infra/`, `.github/workflows/` | CI, plus tooling for a future owned production environment ([ADR-0002](docs/decisions/0002-own-the-gcp-project.md), not in use yet). |
@@ -82,7 +75,8 @@ Contributions are welcome, including AI-assisted ones.
 
 1. Read [Build with us](docs/community/BUILD-WITH-US.md): why the project exists, where help matters most, and what contributors get (learning, recognition, reputation, reusable assets) and do not get (no equity, revenue share, payment or employment).
 2. Read [`CONTRIBUTING.md`](CONTRIBUTING.md): setup, the quality gate, Conventional Commits, DCO sign-off (`git commit -s`) and the AI-assisted contribution policy.
-3. Pick a [good first issue](https://github.com/chitva-ai/chitva-ai/issues?q=is%3Aopen+label%3A%22good+first+issue%22) or another [open work package](https://github.com/chitva-ai/chitva-ai/issues?q=is%3Aopen+label%3Aopportunity), and comment before you start.
+3. Working with an AI agent? Point it at [`AGENTS.md`](AGENTS.md) (Claude Code and Gemini CLI load it automatically through `CLAUDE.md` and `GEMINI.md`). You stay accountable for what it produces.
+4. Pick a [good first issue](https://github.com/chitva-ai/chitva-ai/issues?q=is%3Aopen+label%3A%22good+first+issue%22) or another [open work package](https://github.com/chitva-ai/chitva-ai/issues?q=is%3Aopen+label%3Aopportunity) (`npm run chit -- task` lists them), and comment before you start.
 
 Please follow the [Code of Conduct](CODE_OF_CONDUCT.md). Report vulnerabilities privately as described in [`SECURITY.md`](SECURITY.md), not in public issues.
 
