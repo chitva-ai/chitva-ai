@@ -116,6 +116,27 @@ export function unsignedCommits(gitLogOutput) {
     });
 }
 
+/**
+ * Pass/fail counts from node:test output. Node 22 prints TAP ("# pass 3")
+ * when stdout is not a terminal; Node 23+ prints the spec reporter ("ℹ pass 3").
+ */
+export function testCounts(output) {
+  const count = (name) => {
+    const m = String(output).match(new RegExp(`^\\s*(?:ℹ|#) ${name} (\\d+)\\s*$`, 'm'));
+    return m ? Number(m[1]) : undefined;
+  };
+  return { pass: count('pass'), fail: count('fail') };
+}
+
+/** Lines worth showing when a step fails: drop passing-test noise. */
+export function failureLines(output, max = 60) {
+  return String(output)
+    .trim()
+    .split('\n')
+    .filter((l) => !/^\s*✔/.test(l) && !/^\s*ok \d+ /.test(l))
+    .slice(-max);
+}
+
 /** A Conventional-Commits-style branch name for an issue. */
 export function branchFor(number, title, labels = []) {
   const names = labels.map((l) => (typeof l === 'string' ? l : l.name));
@@ -479,24 +500,24 @@ async function check(flags) {
     results.push({ name, ...r });
     line(r.ok ? 'ok' : r.skipped ? 'skip' : 'fail', name, r.detail);
     if ((verbose || !r.ok) && r.log && !r.skipped) {
-      const out = r.log.trim().split('\n');
       // On failure, drop passing-test lines so the assertion and its diff stay visible.
-      const shown = verbose ? out : out.filter((l) => !/^\s*✔/.test(l)).slice(-60);
+      const shown = verbose ? r.log.trim().split('\n') : failureLines(r.log);
       console.log(dim(shown.map((l) => `    ${l}`).join('\n')));
     }
   };
-  const npmStep = (name, args, cwd = ROOT, extra = () => '') => () => {
+  const npmStep = (name, args, cwd = ROOT, note = () => '') => () => {
     const r = run('npm', args, { cwd });
-    return { ok: r.code === 0, detail: `${secs(r.ms)}${extra(r.out)}`, log: r.out };
+    const n = note(r.out);
+    return { ok: r.code === 0, detail: `${secs(r.ms)}${n ? ` · ${n}` : ''}`, note: n, log: r.out };
   };
 
   step('lint', npmStep('lint', ['run', 'lint']));
   step(
     'test',
     npmStep('test', ['test'], ROOT, (out) => {
-      const pass = out.match(/ℹ pass (\d+)/)?.[1];
-      const fail = out.match(/ℹ fail (\d+)/)?.[1];
-      return pass ? ` · ${pass} passed${fail && fail !== '0' ? `, ${fail} failed` : ''}` : '';
+      const { pass, fail } = testCounts(out);
+      if (pass === undefined) return '';
+      return `${pass} passed${fail ? `, ${fail} failed` : ''}`;
     })
   );
   step('build', npmStep('build', ['run', 'build']));
@@ -560,7 +581,7 @@ async function check(flags) {
 
   const failed = results.filter((r) => !r.ok && !r.skipped);
   const summary = results
-    .map((r) => `${r.skipped ? '–' : r.ok ? '✓' : '✗'} ${r.name}${r.name === 'test' && r.ok ? ` (${r.detail.split('· ')[1] ?? ''})` : ''}`)
+    .map((r) => `${r.skipped ? '–' : r.ok ? '✓' : '✗'} ${r.name}${r.note ? ` (${r.note})` : ''}`)
     .join(' · ');
   console.log(`\n${bold('Evidence')} ${dim('(paste into your pull request)')}`);
   console.log(

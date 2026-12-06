@@ -5,11 +5,13 @@ import {
   classifyChanges,
   colourRuleFor,
   depDrift,
+  failureLines,
   findColourViolations,
   keyStatus,
   majorOf,
   meetsEngine,
   parseDotenv,
+  testCounts,
   unsignedCommits,
 } from './chit.mjs';
 
@@ -105,4 +107,15 @@ test('dependency drift compares node_modules with the lockfile', () => {
     { name: 'b', want: '2.1.0', have: '2.0.9' },
     { name: 'c', want: '3.0.0', have: 'missing' },
   ]);
+});
+
+test('test counts parse both node:test reporters (Node 22 TAP when piped, spec otherwise)', () => {
+  assert.deepEqual(testCounts('ℹ tests 50\nℹ pass 50\nℹ fail 0\n'), { pass: 50, fail: 0 });
+  assert.deepEqual(testCounts('1..51\n# tests 51\n# pass 50\n# fail 1\n'), { pass: 50, fail: 1 });
+  assert.deepEqual(testCounts('no summary here'), { pass: undefined, fail: undefined });
+});
+
+test('failure output drops passing tests in both reporters', () => {
+  const out = '✔ a (1ms)\nok 2 - b\nnot ok 3 - c\n✖ c (1ms)\n  AssertionError: 1 !== 2';
+  assert.deepEqual(failureLines(out), ['not ok 3 - c', '✖ c (1ms)', '  AssertionError: 1 !== 2']);
 });
