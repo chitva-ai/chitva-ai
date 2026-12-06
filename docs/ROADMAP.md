@@ -33,7 +33,7 @@ What Chitváài Map does today, what is being worked on, and where we intend to 
 - **Quality gate in CI** on every pull request: type-check, 42 unit tests (core invariants, AI pipeline, design system), production build, plus the website's check and build ([`ci.yml`](../.github/workflows/ci.yml)).
 - **Synthesis eval.** An 8-case black-box eval (`npm run eval`) measures invariant violations, tension and question recall, summary coverage and latency against any running server. Recorded runs are in [`evals/reports/`](../evals/reports/).
 - **Design system v1.1.** Tokens, components and a Tailwind bridge in [`packages/ui`](../packages/ui/README.md), specified in [`docs/design/DESIGN.md`](./design/DESIGN.md), with tests that keep the spec and the tokens in step and check contrast.
-- **Website.** A static site with no client JavaScript beyond a small theme script, at [chitva-ai.web.app](https://chitva-ai.web.app). Source in [`site/`](../site/README.md).
+- **Website.** A static site with no client JavaScript beyond a small theme script, at [chitva-ai.web.app](https://chitva-ai.web.app). Source in [`site/`](../site/README.md). Merges to `main` deploy it automatically, and pull requests get a preview URL ([runbook](./runbooks/website-deploy.md)).
 
 ## In progress
 

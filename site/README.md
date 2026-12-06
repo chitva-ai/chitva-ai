@@ -30,13 +30,15 @@ Requires Node ≥ 22.
 
 ## Hosting
 
-`/firebase.json` (repo root) serves `site/dist` on Firebase Hosting. Hashed files in `/_astro/` are cached for a year as `immutable`; HTML is `no-cache`. Deploys are not automated yet. Deploys are made by maintainers.
+`/firebase.json` (repo root) serves `site/dist` on Firebase Hosting. Hashed files in `/_astro/` are cached for a year as `immutable`; HTML is `no-cache`.
+
+Deploys are automatic ([runbook](../docs/runbooks/website-deploy.md)): a merge to `main` that touches the site deploys it live; a pull request from this repository gets a 7-day preview URL posted as a comment. Authentication is keyless (Workload Identity Federation).
 
 ## Firebase
 
 - Project `chitva-ai` (alias `default` in `/.firebaserc`), Hosting site `chitva-ai` → https://chitva-ai.web.app
 - Web app "Chitváài Web (chitvaai.com)"; SDK config in `src/lib/firebase.ts` (public identifiers, lazy-initialised, not imported yet, so the site still ships zero JS).
-- Deploy from the repo root after building:
+- Manual deploy (maintainers, rarely needed; CI normally deploys), from the repo root after building:
 
   ```sh
   (cd site && npm run build) && npx -y firebase-tools@latest deploy --only hosting

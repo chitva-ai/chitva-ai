@@ -6,6 +6,7 @@ Notable changes to Chitváài Map and this repository. The format follows [Keep 
 
 ### Added
 
+- **Website continuous deployment:** merges to `main` deploy chitvaai.com to Firebase Hosting, and pull requests get a 7-day preview URL. Keyless through Workload Identity Federation, with no stored service-account key ([runbook](docs/runbooks/website-deploy.md)). ([#25](https://github.com/chitva-ai/chitva-ai/pull/25))
 - **Chitanion guided first run.** New visitors start on a sample map and are offered three consent-based, reversible structural moves (Chitcodes): `/park-tangent`, `/surface-tension` and `/lock-decision`. Each move previews the nodes it affects on hover, runs only on an explicit click as a single Yjs transaction, and can be undone with `Cmd/Ctrl+Z`. Includes Parking Lot and Decision Card node variants and tests for the full flow.
 - **Website v1** (`site/`): a static Astro site built on the shared design system, with Live / In progress / Exploring labels on every capability, no client JavaScript beyond a small theme script, and Firebase Hosting configuration. ([#15](https://github.com/chitva-ai/chitva-ai/pull/15))
 - **Strategy and contributor guide:** `docs/STRATEGY.md` (vision, mission, principles, product direction, objectives) and `docs/community/BUILD-WITH-US.md`. ([#13](https://github.com/chitva-ai/chitva-ai/pull/13))

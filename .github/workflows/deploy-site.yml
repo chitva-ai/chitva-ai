@@ -1,0 +1,172 @@
+name: Deploy website (Firebase Hosting)
+
+# Continuous deployment for chitvaai.com (site/), keyless via Workload Identity
+# Federation: GitHub's OIDC token is exchanged for short-lived Google
+# credentials of a deploy-only service account. No keys are stored anywhere.
+#
+#   push to main            -> build, check, deploy to the live channel
+#   pull request (this repo) -> deploy a 7-day preview channel, comment its URL
+#   pull request (fork)      -> build and check only (forks get no OIDC token)
+#
+# Two jobs, so third-party code never runs next to the OIDC token:
+#   build   no id-token; installs site dependencies, checks, builds, uploads dist
+#   deploy  id-token; runs only a pinned Firebase CLI installed without scripts
+#
+# Repository variables: FIREBASE_PROJECT_ID, FIREBASE_WIF_PROVIDER, FIREBASE_DEPLOY_SA
+# Runbook: docs/runbooks/website-deploy.md
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "site/**"
+      - "packages/ui/**"
+      - "firebase.json"
+      - ".firebaserc"
+      - ".github/workflows/deploy-site.yml"
+  pull_request:
+    paths:
+      - "site/**"
+      - "packages/ui/**"
+      - "firebase.json"
+      - ".firebaserc"
+      - ".github/workflows/deploy-site.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One group for every live deploy (push or manual, any ref), so live releases
+# queue instead of racing; one group per PR for previews.
+concurrency:
+  group: deploy-site-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || 'live' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  FIREBASE_TOOLS_VERSION: 15.38.1
+
+jobs:
+  build:
+    name: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+
+      - name: Install, check and build
+        working-directory: site
+        run: |
+          npm ci --no-audit --no-fund
+          npm run check
+          npm run build
+          test "$(find dist -name '*.js' | wc -l)" -eq 0 || { echo "::error::site must ship zero JS bundles"; exit 1; }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: site-dist
+          path: site/dist
+          if-no-files-found: error
+          retention-days: 1
+
+  deploy:
+    name: ${{ github.event_name == 'pull_request' && 'preview' || 'live' }}
+    needs: build
+    # Deploy only in this repository, with all three variables configured.
+    if: >-
+      vars.FIREBASE_PROJECT_ID != '' && vars.FIREBASE_WIF_PROVIDER != '' && vars.FIREBASE_DEPLOY_SA != '' &&
+      (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write       # OIDC token for Workload Identity Federation
+      pull-requests: write  # preview URL comment
+    steps:
+      - name: Check out the Firebase config only
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            firebase.json
+            .firebaserc
+          sparse-checkout-cone-mode: false
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: site-dist
+          path: site/dist
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      # Residual, accepted risk: the CLI and its dependencies run in this job.
+      # Exact version, no lifecycle scripts; upgrade deliberately.
+      - name: Install Firebase CLI (pinned, no install scripts)
+        run: |
+          npm install --global --ignore-scripts --no-audit --no-fund "firebase-tools@${FIREBASE_TOOLS_VERSION}"
+          firebase --version
+
+      - name: Authenticate to Google Cloud (keyless)
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.FIREBASE_WIF_PROVIDER }}
+          service_account: ${{ vars.FIREBASE_DEPLOY_SA }}
+
+      - name: Deploy preview channel
+        id: preview
+        if: github.event_name == 'pull_request'
+        run: |
+          firebase hosting:channel:deploy "pr-${{ github.event.pull_request.number }}" \
+            --project "${{ vars.FIREBASE_PROJECT_ID }}" --expires 7d --json --non-interactive > channel.json
+          url=$(jq -r '.result | to_entries[0].value.url' channel.json)
+          expires=$(jq -r '.result | to_entries[0].value.expireTime' channel.json)
+          test -n "$url" && test "$url" != "null"
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "expires=$expires" >> "$GITHUB_OUTPUT"
+          curl -fsS -o /dev/null "$url" && echo "preview reachable: $url"
+
+      - name: Comment preview URL
+        if: steps.preview.outputs.url
+        uses: actions/github-script@v7
+        env:
+          URL: ${{ steps.preview.outputs.url }}
+          EXPIRES: ${{ steps.preview.outputs.expires }}
+        with:
+          script: |
+            const marker = '<!-- firebase-hosting-preview -->';
+            // The PR head commit (context.sha is GitHub's temporary merge commit).
+            const sha = context.payload.pull_request?.head.sha ?? context.sha;
+            const body = `${marker}\n**Website preview:** ${process.env.URL}\n\nCommit \`${sha.slice(0, 7)}\` · expires ${process.env.EXPIRES}`;
+            const { owner, repo } = context.repo;
+            const issue_number = context.issue.number;
+            const comments = await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number });
+            const existing = comments.find((c) => c.body?.includes(marker));
+            if (existing) await github.rest.issues.updateComment({ owner, repo, comment_id: existing.id, body });
+            else await github.rest.issues.createComment({ owner, repo, issue_number, body });
+
+      - name: Deploy live
+        if: github.event_name != 'pull_request'
+        run: |
+          firebase deploy --only hosting \
+            --project "${{ vars.FIREBASE_PROJECT_ID }}" \
+            --message "${{ github.sha }} (${{ github.event_name }})" --non-interactive
+
+      - name: Smoke test live site
+        if: github.event_name != 'pull_request'
+        run: |
+          for url in "https://${{ vars.FIREBASE_PROJECT_ID }}.web.app/" "https://${{ vars.FIREBASE_PROJECT_ID }}.web.app/robots.txt"; do
+            curl -fsS -o /dev/null -w "%{http_code} $url\n" "$url"
+          done
+          code=$(curl -s -o /dev/null -w "%{http_code}" "https://${{ vars.FIREBASE_PROJECT_ID }}.web.app/does-not-exist")
+          test "$code" = 404 && echo "404 page ok"
