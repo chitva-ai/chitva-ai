@@ -18,24 +18,24 @@ It is a single-app Vite + React 19 + Express project, originally created in Goog
 | `npm run doctor` | Diagnose Node, npm, git, deps vs lockfile, Gemini key (never printed), port, `gh`. Run it first in a new session |
 | `npm run dev` | Express + Vite on http://localhost:3000 (`PORT=` to change). `GET /api/health` for liveness |
 | `npm run chit -- task [n]` | List open opportunities, or print an agent-ready brief for issue `n` |
-| `npm run check` | **The gate CI runs:** lint, test, build, token guard, production smoke test, and the website if `site/` or `packages/ui/` changed. Prints an Evidence block for the PR |
+| `npm run check` | **The gate CI runs:** lint, test, build, token guard, production smoke test, and the website (check, test, build, performance budget) if `site/` or `packages/ui/` changed. Prints an Evidence block for the PR |
 | `npm run lint` · `npm test` · `npm run build` | The individual steps: `tsc --noEmit`, `node:test` via tsx (`**/*.test.ts` in `packages/`, `src/`, `scripts/`), `vite build` + esbuild to `build/server.mjs` |
 | `npm run eval` | Synthesis quality eval against a running server (needs a Gemini key; spends tokens) |
 
 The CLI is `scripts/chit.mjs` (zero dependencies). `node scripts/chit.mjs help` lists everything. Don't run `npx chit`: an unrelated package with that name exists on npm.
 
-AI is optional. Without `GEMINI_API_KEY` the canvas, the Chitanion guided moves and export all work; `/api/synthesize*` returns 503.
+AI is optional. Without `GEMINI_API_KEY` the canvas, the Chitanion guided moves and export all work; `/api/synthesize*` returns 503. With a key, per-client and daily call limits return 429 ([ADR-0003](docs/decisions/0003-ai-cost-controls.md)).
 
 Known gaps and open work are GitHub issues (bundle size, eval coverage, env var prefix, keyboard/ARIA traversal, provenance labels, architecture doc and more): `npm run chit -- task` lists them, and the roadmap's *Next* section shows how they fit together.
 
 ## Layout
 
 - `server.ts`: Express API: `GET /api/health`, `POST /api/synthesize`, `POST /api/synthesize/insights`. Serves Vite in dev and `dist/` in production.
-- `packages/ai/`: server-only Gemini pipeline → typed `GraphDeltaOp[]`, plus structured JSON logging. **Never import it into `src/`.**
+- `packages/ai/`: server-only Gemini pipeline → typed `GraphDeltaOp[]` (`synthesis.ts`), cost controls and error classification (`cost.ts`), per-client and daily call limits (`limits.ts`), structured JSON logging (`log.ts`). **Never import it into `src/`.**
 - `packages/core/`: schema (`schema.ts`), Yjs CRDT store (`crdt.ts`), layout, seed data, Chitanion guided moves (`chitanion.ts`), and the invariant tests (`core.test.ts`).
 - `packages/ui/`: design system. `tokens.css` is the only place colour values live; `components.css` (`cv-*`), `components.tsx` (Button, IconButton, MenuItem…), `tailwind.css` (`bg-surface`, `text-ink`…). Spec: [`docs/design/DESIGN.md`](docs/design/DESIGN.md) (v1.1).
-- `src/`: React UI. State in `src/hooks/useChitvaStore.ts` (localStorage-persisted Yjs) and `src/hooks/useChitanion.ts`; HTTP client in `src/lib/api.ts`.
-- `site/`: chitvaai.com (static Astro, tokens only, its own `package.json`; never install site deps at the root).
+- `src/`: React UI. State in `src/hooks/useChitvaStore.ts` (localStorage-persisted Yjs) and `src/hooks/useChitanion.ts`; HTTP client in `src/lib/api.ts`; keyboard model (⌘K palette, ⌘/ shortcut help) in `src/lib/commandPalette.ts`, `keyboard.ts` and `shortcuts.ts`.
+- `site/`: chitvaai.com (static Astro, tokens only, its own `package.json`; never install site deps at the root). Works without JavaScript; small inline scripts add the theme menu and command palette; the Origins explorer and its opt-in 3D view live in `site/src/lib/growth.ts` ([creative direction](docs/design/WEBSITE-EXPERIENCE.md)). Its gate, run by `npm run check` when `site/` changes: `cd site && npm run check && npm test && npm run build && npm run budget`.
 - `evals/`: black-box synthesis eval and recorded reports. `scripts/`: the `chit` CLI. `docs/`: strategy, roadmap, decisions (ADRs), runbooks, design spec.
 
 ## Invariants (tested; keep them green)
@@ -66,7 +66,7 @@ A change that weakens an invariant needs an explicit discussion on the issue fir
 
 **Never**
 - Commit, print or log secrets, `.env` files or real API keys. Logs carry metadata only, never dialogue text.
-- Push to `main`, merge pull requests, publish releases, deploy, or change repository settings. Maintainers do that.
+- Push to `main`, merge pull requests, publish releases, deploy, or change repository settings. Maintainers do that. (Merging to `main` deploys chitvaai.com automatically, and pull requests that touch `site/` get a preview URL: [runbook](docs/runbooks/website-deploy.md).)
 - Import `packages/ai` into `src/`, or hardcode colours outside `packages/ui/tokens.css`.
 - Rewrite git history that others share.
 

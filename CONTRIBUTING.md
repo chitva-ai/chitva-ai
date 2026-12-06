@@ -38,7 +38,7 @@ It runs, and reports each step separately:
 | `build` | `vite build` (→ `dist/`) and esbuild (→ `build/server.mjs`) |
 | `tokens` | No raw colours: no hex in `src/` or the `packages/ui` components, and no raw colour values at all in `site/src`. Values live only in `packages/ui/tokens.css` |
 | `smoke` | Starts the production build on a free port and checks `/api/health`, `/` and input validation on `/api/synthesize`. No AI tokens are spent |
-| `site` | `astro check` and build, when your branch changes `site/` or `packages/ui/` (`--all` forces it). CI always runs it in a separate job |
+| `site` | `astro check`, the site tests, build and the performance budget (`npm run budget`), when your branch changes `site/` or `packages/ui/` (`--all` forces it). CI always runs it in a separate job |
 
 `npm run check` also warns about commits without a DCO sign-off, and it ends with an **Evidence** block to paste into your PR. On failure it prints the failing step's log and exits non-zero. The steps are also available individually (`npm run lint`, `npm test`, `npm run build`).
 

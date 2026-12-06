@@ -9,7 +9,7 @@
 **Chitváài Map** is an open-source, AI-native canvas that turns a live conversation into a visual map of ideas, decisions, open questions and tensions. As people talk, AI proposes structure; the people in the conversation decide what stays. Nothing the AI suggests overwrites what a person wrote, accepted or pinned, and that rule is enforced in code and covered by tests.
 
 - **Try it:** [app.chitvaai.com](https://app.chitvaai.com)
-- **Website:** [chitvaai.com](https://chitvaai.com) (also at [chitva-ai.web.app](https://chitva-ai.web.app) while the custom domain is being connected)
+- **Website:** [chitvaai.com](https://chitvaai.com) (also at [chitva-ai.web.app](https://chitva-ai.web.app))
 - **Roadmap:** [`docs/ROADMAP.md`](docs/ROADMAP.md) · **Changelog:** [`CHANGELOG.md`](CHANGELOG.md) · **Strategy:** [`docs/STRATEGY.md`](docs/STRATEGY.md)
 
 > **Status: early and experimental.** One product (Map) is live for one person in one browser. Expect rough edges and breaking changes. Everything beyond Map is labelled *In progress* or *Exploring* in the [roadmap](docs/ROADMAP.md).

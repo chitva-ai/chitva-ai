@@ -564,8 +564,23 @@ async function check(flags) {
       }
     }
     if (!results.some((r) => r.name === 'site')) {
+      // Same steps as the site CI job and the deploy workflow.
       step('site check', npmStep('site check', ['run', 'check'], SITE));
+      step(
+        'site test',
+        npmStep('site test', ['test'], SITE, (out) => {
+          const { pass, fail } = testCounts(out);
+          if (pass === undefined) return '';
+          return `${pass} passed${fail ? `, ${fail} failed` : ''}`;
+        })
+      );
       step('site build', npmStep('site build', ['run', 'build'], SITE));
+      if (results.find((r) => r.name === 'site build')?.ok) {
+        step('site budget', npmStep('site budget', ['run', 'budget'], SITE));
+      } else {
+        results.push({ name: 'site budget', ok: false, skipped: true, detail: 'skipped: site build failed' });
+        line('skip', 'site budget', 'skipped: site build failed');
+      }
     }
   } else {
     const why = flags.has('--no-site') ? '--no-site' : 'no site/ or packages/ui/ changes; --all to force';
@@ -701,7 +716,8 @@ Commands
   task [number]              List open contribution opportunities, or print an agent-ready brief for one
   check [--all] [--no-site] [--verbose]
                              The CI gate: lint, test, build, token guard, production smoke test,
-                             and the website when site/ or packages/ui/ changed. Prints an Evidence block.
+                             and the website (check, test, build, budget) when site/ or packages/ui/
+                             changed. Prints an Evidence block.
   smoke                      Start the production build on a free port and probe it (needs npm run build)
   help                       Show this help
 
