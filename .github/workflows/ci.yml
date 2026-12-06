@@ -14,6 +14,7 @@ concurrency:
 
 jobs:
   gate:
+    # Keep the name: it is the check contributors and branch protection know.
     name: lint · test · build
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -21,12 +22,13 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version-file: .nvmrc
           cache: npm
       - run: npm ci --no-audit --no-fund
-      - run: npm run lint
-      - run: npm test
-      - run: npm run build
+      # The same command contributors run locally: lint, test, build, the
+      # design-token guard (src/ and site/src) and a production smoke test.
+      # The website is checked by the `site` job below.
+      - run: npm run check -- --no-site --verbose
 
   site:
     name: site · check · build
@@ -39,7 +41,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version-file: .nvmrc
           cache: npm
           cache-dependency-path: site/package-lock.json
       - run: npm ci --no-audit --no-fund
@@ -48,5 +50,4 @@ jobs:
       - run: npm run build
       - name: Performance budget (no JS needed to read the site; 3D loads only on opt-in)
         run: npm run budget
-      - name: Guard — no raw colours in site source
-        run: "! grep -rnE '#[0-9a-fA-F]{3,8}\\b|rgb\\(|hsl\\(|oklch\\(' src"
+      # Raw colours in site/src are caught by the token guard in the gate job (npm run check).
