@@ -1,0 +1,18 @@
+---
+/**
+ * Hero backdrop: the Origins growth rules with another seed, nature stage only,
+ * so the page opens on the same organic "DNA" the explorer grows from.
+ * Decorative. No <style> block (no scope attributes); styled from index.astro.
+ */
+import { grow, svgPath, RULES } from '../lib/growth';
+
+const backdrop = grow({ ...RULES, seed: 2026 });
+---
+<svg class="hero-backdrop" viewBox="-400 -250 800 500" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+  {backdrop.strokes
+    .filter((s) => s.kind === 'branch')
+    .map((s) => <path class={`d${s.depth}`} d={svgPath(s)} />)}
+  {backdrop.dots
+    .filter((d) => d.kind === 'seed')
+    .map((d) => <circle cx={d.at.x} cy={d.at.y} r={d.r} />)}
+</svg>

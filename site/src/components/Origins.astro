@@ -1,0 +1,808 @@
+---
+/**
+ * Origins: "Where intelligence comes from".
+ *
+ * The signature exploration of Nature → Intelligence → Imagination →
+ * Engineering → Collaboration → Evolution. One deterministic model
+ * (src/lib/growth.ts) is drawn two ways:
+ *   - 2D (default): static SVG rendered at build time. Stages and capabilities
+ *     are native radios and checkboxes; CSS :has() does the rest, so it works
+ *     with no JavaScript at all.
+ *   - 3D (opt-in): the same elements with their depth, drawn by a lazily
+ *     loaded canvas renderer (src/scripts/growth3d.ts). The text, controls and
+ *     navigation are this same markup in both modes.
+ */
+import GrowthArt from './GrowthArt.astro';
+import { grow, summarise, RULES, CAPABILITY_IDS, type CapabilityId } from '../lib/growth';
+
+const REPO_URL = 'https://github.com/chitva-ai/chitva-ai';
+const scene = grow();
+
+const stages = [
+  {
+    title: 'Nature',
+    line: 'Simple rules, repeated',
+    body: 'The same branching pattern turns up in rivers, roots, lungs and neurons. A few simple rules, repeated, can build remarkable structure.',
+  },
+  {
+    title: 'Intelligence',
+    line: 'Noticing and connecting',
+    body: 'Intelligence starts with attention: noticing what is nearby and linking it. Here, branch tips become points of attention, and close points join into a small network.',
+  },
+  {
+    title: 'Imagination',
+    line: 'Picturing what is not there yet',
+    body: 'People can picture things that do not exist yet. The dotted paths are possibilities: futures explored in the mind before anything is built.',
+  },
+  {
+    title: 'Engineering',
+    line: 'Making a possibility real',
+    body: 'Engineering turns one chosen possibility into something precise and dependable. Tools extend our reach: the dashed terracotta marks are AI proposals, drafts until a person decides, as they are in Chitváài Map.',
+  },
+  {
+    title: 'Collaboration',
+    line: 'Growing together',
+    body: 'Knowledge travels between people, across groups and generations. Once the structures connect, what one has learned becomes something the others can build on.',
+  },
+  {
+    title: 'Evolution',
+    line: 'More than the sum',
+    body: 'Where contributions meet, new ideas appear that no single structure reached alone. Switch a capability off to see which ideas needed it. Like evolution in nature, this growth branches rather than climbing a ladder, and the open path is for whoever joins next.',
+  },
+];
+
+const capabilityText: Record<CapabilityId, string> = Object.fromEntries(
+  RULES.capabilities.map((c) => [c.id, c.label]),
+) as Record<CapabilityId, string>;
+
+/* Truthful counts for every on/off combination, so the status line never
+   guesses: index = bitmask over CAPABILITY_IDS, value = [connections, ideas]. */
+const summaries = Array.from({ length: 1 << CAPABILITY_IDS.length }, (_, mask) => {
+  const active = new Set(CAPABILITY_IDS.filter((_, i) => mask & (1 << i)));
+  const s = summarise(scene, 6, active);
+  return [s.connections, s.emergent];
+});
+const all = summarise(scene, 6, new Set(CAPABILITY_IDS));
+
+/* The rules, printed as readable data (short objects and arrays stay on one line). */
+function format(value: unknown, indent = ''): string {
+  const inner = indent + '  ';
+  const flat = JSON.stringify(value);
+  if (flat.length <= 72 || (Array.isArray(value) && value.every((v) => typeof v !== 'object'))) {
+    return flat.replace(/,"/g, ', "').replace(/":/g, '": ').replace(/,(?=[\d[-])/g, ', ');
+  }
+  if (Array.isArray(value)) return `[\n${value.map((v) => inner + format(v, inner)).join(',\n')}\n${indent}]`;
+  const entries = Object.entries(value as Record<string, unknown>);
+  return `{\n${entries.map(([k, v]) => `${inner}"${k}": ${format(v, inner)}`).join(',\n')}\n${indent}}`;
+}
+const rulesText = format(RULES);
+
+---
+<section id="origins" class="section origins" aria-labelledby="origins-heading">
+  <div class="container">
+    <header class="section-head origins-head">
+      <p class="eyebrow">Origins</p>
+      <h2 id="origins-heading" class="section-title">Where intelligence comes from</h2>
+      <p class="manifesto">
+        <span>Nature inspires.</span>
+        <span>Human intelligence imagines.</span>
+        <span>Engineering amplifies.</span>
+        <span>Optimism moves us forward.</span>
+      </p>
+      <p class="lede">
+        Intelligence did not begin with computers. Life has been adapting for billions of years, and
+        people have long been noticing, imagining, building and passing on what they learn. We build AI
+        to amplify that human journey, not to replace it.
+      </p>
+    </header>
+
+    <div class="gx" data-gx data-summaries={JSON.stringify(summaries)}>
+      <fieldset class="gx-stages">
+        <legend class="gx-legend">Step through six stages</legend>
+        <ol class="gx-stage-list" role="list">
+          {stages.map((s, i) => (
+            <li class="gx-stage">
+              <input
+                class="visually-hidden"
+                type="radio"
+                name="gx-stage"
+                id={`gx-s${i + 1}`}
+                value={i + 1}
+                checked={i === stages.length - 1}
+                aria-describedby={`gx-b${i + 1}`}
+              />
+              <label for={`gx-s${i + 1}`}>
+                <span class="gx-num" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
+                <span class="gx-title">{s.title}</span>
+                <span class="gx-line">{s.line}</span>
+              </label>
+              <p class="gx-body" id={`gx-b${i + 1}`}>
+                {s.body}
+                {i === stages.length - 1 && (
+                  <>
+                    {' '}
+                    <a href="#build">Add your branch</a>.
+                  </>
+                )}
+              </p>
+            </li>
+          ))}
+        </ol>
+      </fieldset>
+
+      <figure class="gx-figure">
+        <div class="gx-view">
+          <GrowthArt />
+          <canvas class="gx-canvas" tabindex="0" role="img" aria-label="Six stages of growth, from nature to evolution, shown in 3D" aria-describedby="gx-desc gx-hint" hidden></canvas>
+          <p class="gx-tip" aria-hidden="true" hidden></p>
+        </div>
+
+        <figcaption class="gx-caption">
+          <fieldset class="gx-capabilities">
+            <legend class="gx-legend">Capabilities in the picture</legend>
+            <div class="gx-capability-list">
+              {CAPABILITY_IDS.map((id) => (
+                <label class="gx-capability" data-cap={id}>
+                  <input type="checkbox" id={`gx-c-${id}`} name="gx-capability" value={id} checked />
+                  {capabilityText[id]}
+                </label>
+              ))}
+            </div>
+            <p class="gx-hint-text">Each structure stands for one human capability. Switch one off to see what it made possible.</p>
+          </fieldset>
+
+          <div class="gx-toolbar">
+            <output class="gx-status" for="gx-s1 gx-s2 gx-s3 gx-s4 gx-s5 gx-s6" aria-live="polite" hidden>
+              {all.capabilities} capabilities, {all.connections} connections, {all.emergent} shared ideas
+            </output>
+            <div class="gx-actions">
+              <button type="button" class="cv-button cv-button--secondary gx-action" data-gx-play hidden>Play from the start</button>
+              <button type="button" class="cv-button cv-button--secondary gx-action" data-experience-toggle aria-pressed="false" hidden>
+                View in 3D
+              </button>
+              <button type="button" class="cv-button cv-button--ghost gx-action gx-3d-only" data-gx-reset>Reset view</button>
+            </div>
+          </div>
+          <p class="gx-hint gx-3d-only" id="gx-hint">
+            Drag to turn the structure, or focus it and use the arrow keys. Plus and minus zoom; 0 resets.
+          </p>
+          <p class="gx-note">An illustration of an idea, not a scientific model.</p>
+          <p class="visually-hidden" data-gx-announce aria-live="polite"></p>
+        </figcaption>
+      </figure>
+
+      <details class="gx-data">
+        <summary>See the rules behind it</summary>
+        <div class="gx-data-body">
+          <p>
+            This picture is grown by a small program from the rules below. Change a number and it grows
+            differently, in 2D and in 3D. The rules are plain data that a person or an AI agent can read,
+            explain and change: a programmable world rather than a fixed drawing.
+          </p>
+          <pre class="gx-rules" tabindex="0" aria-label="Growth rules as data"><code>{rulesText}</code></pre>
+          <p>
+            Read the generator, <a href={`${REPO_URL}/blob/main/site/src/lib/growth.ts`}>growth.ts</a>, and
+            its tests on GitHub.
+          </p>
+        </div>
+      </details>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { initOrigins } from '../scripts/experience';
+  initOrigins();
+</script>
+
+<style>
+  /* ── Head ── */
+  .origins {
+    position: relative;
+    isolation: isolate;
+  }
+
+  /* Natural light: a soft, warm wash, not a colour block. */
+  .origins::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background:
+      radial-gradient(ellipse 60% 50% at 85% 0%, color-mix(in oklab, var(--accent-secondary) 14%, transparent), transparent 70%),
+      radial-gradient(ellipse 50% 40% at 0% 100%, color-mix(in oklab, var(--ink-muted) 8%, transparent), transparent 70%);
+    pointer-events: none;
+  }
+
+  .origins-head {
+    max-width: 48rem;
+  }
+
+  .manifesto {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 0.4em;
+    font-family: var(--font-display);
+    font-size: clamp(1.25rem, 1rem + 1vw, 1.625rem);
+    font-weight: 500;
+    line-height: 1.35;
+    letter-spacing: var(--tracking-heading);
+    color: var(--ink-secondary);
+  }
+
+  /* Human intelligence stays at the centre of the line, as it does in the work. */
+  .manifesto span:nth-child(2) {
+    color: var(--ink-primary);
+  }
+
+  /* ── Layout ── */
+  .gx {
+    display: grid;
+    gap: var(--space-8);
+  }
+
+  @media (min-width: 60rem) {
+    .gx {
+      grid-template-columns: minmax(16rem, 21rem) minmax(0, 1fr);
+      gap: var(--space-8) var(--space-12);
+      align-items: start;
+    }
+
+    .gx-figure {
+      position: sticky;
+      inset-block-start: calc(var(--space-16) + var(--space-8));
+      grid-column: 2;
+      grid-row: 1 / span 2;
+    }
+
+    .gx-data {
+      grid-column: 1;
+    }
+  }
+
+  @media (max-width: 59.999rem) {
+    .gx-figure {
+      order: -1;
+    }
+  }
+
+  fieldset {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    min-inline-size: 0;
+  }
+
+  .gx-legend {
+    padding: 0;
+    margin-block-end: var(--space-3);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-secondary);
+  }
+
+  /* ── Stage list: editorial, and the control ── */
+  .gx-stage-list {
+    display: grid;
+    gap: var(--space-1);
+    list-style: none;
+  }
+
+  .gx-stage label {
+    display: grid;
+    grid-template-columns: 2.25rem 1fr;
+    grid-template-areas: 'num title' 'num line';
+    column-gap: var(--space-2);
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-node);
+    cursor: pointer;
+    transition:
+      background-color var(--duration-micro) var(--ease-out),
+      box-shadow var(--duration-micro) var(--ease-out);
+  }
+
+  .gx-stage label:hover {
+    background: var(--bg-subtle);
+  }
+
+  .gx-num {
+    grid-area: num;
+    padding-top: 0.1rem;
+    font-family: var(--font-display);
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--ink-muted);
+  }
+
+  .gx-title {
+    grid-area: title;
+    font-family: var(--font-display);
+    font-size: 1.125rem;
+    font-weight: 600;
+    letter-spacing: var(--tracking-title);
+    color: var(--ink-primary);
+  }
+
+  .gx-line {
+    grid-area: line;
+    font-size: 0.9375rem;
+    color: var(--ink-secondary);
+  }
+
+  .gx-body {
+    padding: 0 var(--space-4) var(--space-4) calc(var(--space-4) + 2.25rem + var(--space-2));
+    color: var(--ink-secondary);
+    font-size: 1rem;
+  }
+
+  .gx-stage:has(input:checked) {
+    border-radius: var(--radius-node);
+    background: var(--bg-surface);
+    box-shadow: var(--shadow-node);
+  }
+
+  .gx-stage:has(input:checked) .gx-num {
+    color: var(--ink-primary);
+  }
+
+  .gx-stage:has(input:focus-visible) label {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+
+  /* Bodies collapse to the chosen stage only where :has() works; elsewhere every stage stays readable. */
+  @supports selector(:has(*)) {
+    .gx-stage:not(:has(input:checked)) .gx-body {
+      display: none;
+    }
+  }
+
+  /* ── Figure ── */
+  .gx-figure {
+    margin: 0;
+    display: grid;
+    gap: var(--space-4);
+    min-inline-size: 0;
+  }
+
+  .gx-view {
+    position: relative;
+    container-type: inline-size;
+    border-radius: var(--radius-panel);
+    background-color: var(--bg-canvas);
+    background-image: radial-gradient(circle at center, var(--canvas-dot) 1px, transparent 1.5px);
+    background-size: 24px 24px;
+    box-shadow: var(--shadow-floating);
+    overflow: hidden;
+  }
+
+  .gx-canvas {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    cursor: grab;
+    touch-action: pan-y;
+  }
+
+  .gx-canvas:active {
+    cursor: grabbing;
+  }
+
+  .gx-canvas:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: -4px;
+  }
+
+  .gx-tip {
+    position: absolute;
+    z-index: var(--z-floating);
+    padding: var(--space-1) var(--space-2);
+    border-radius: var(--radius-control);
+    background: var(--bg-surface);
+    box-shadow: var(--shadow-node);
+    color: var(--ink-primary);
+    font-size: var(--text-caption);
+    font-weight: 600;
+    pointer-events: none;
+    translate: -50% calc(-100% - 12px);
+    white-space: nowrap;
+  }
+
+  /* ── Caption & controls ── */
+  .gx-caption {
+    display: grid;
+    gap: var(--space-4);
+  }
+
+  .gx-capability-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  .gx-capability {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-block-size: 2.5rem;
+    padding-inline: var(--space-3) var(--space-4);
+    border: 1px solid var(--border-hairline);
+    border-radius: var(--radius-pill);
+    background: var(--bg-surface);
+    font-size: 0.9375rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color var(--duration-micro) var(--ease-out);
+  }
+
+  .gx-capability:hover {
+    background: var(--bg-subtle);
+  }
+
+  .gx-capability input {
+    inline-size: 1.05rem;
+    block-size: 1.05rem;
+    margin: 0;
+    accent-color: var(--ink-primary);
+  }
+
+  .gx-capability:has(input:not(:checked)) {
+    color: var(--ink-secondary);
+    background: transparent;
+  }
+
+  .gx-hint-text,
+  .gx-hint,
+  .gx-note {
+    color: var(--ink-secondary);
+    font-size: 0.9375rem;
+  }
+
+  .gx-capabilities .gx-hint-text {
+    margin-top: var(--space-2);
+  }
+
+  .gx-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+  }
+
+  .gx-status {
+    font-family: var(--font-display);
+    font-weight: 600;
+    color: var(--ink-primary);
+  }
+
+  .gx-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  .gx-action {
+    min-block-size: 2.5rem;
+  }
+
+  .gx-action[aria-pressed='true'] {
+    background: var(--ink-primary);
+    color: var(--on-ink);
+    border-color: var(--ink-primary);
+  }
+
+  .gx-note {
+    font-size: 0.875rem;
+    color: var(--ink-secondary);
+  }
+
+  .gx:not([data-render='3d']) .gx-3d-only {
+    display: none;
+  }
+
+  /* ── Rules as data ── */
+  .gx-data {
+    border-top: 1px solid var(--border-hairline);
+    padding-top: var(--space-4);
+  }
+
+  .gx-data summary {
+    cursor: pointer;
+    font-weight: 600;
+    color: var(--ink-primary);
+  }
+
+  .gx-data-body {
+    display: grid;
+    gap: var(--space-3);
+    margin-top: var(--space-3);
+    color: var(--ink-secondary);
+    font-size: 0.9375rem;
+  }
+
+  .gx-rules {
+    margin: 0;
+    max-block-size: 22rem;
+    overflow: auto;
+    padding: var(--space-4);
+    border-radius: var(--radius-node);
+    background: var(--bg-subtle);
+    color: var(--ink-primary);
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    line-height: 1.6;
+  }
+
+  .gx-rules:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+
+  @media (forced-colors: active) {
+    .origins::before {
+      display: none;
+    }
+  }
+</style>
+
+<style is:global>
+  /* Origins explorer drawing (GrowthArt.astro). Global so its ~250 elements carry
+     no scope attributes; every selector is prefixed with .gx or .gx-art. */
+  .gx-art {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 8 / 5;
+  }
+
+  /* 3D takes over only once its first frame is drawn, so the view is never blank. */
+  .gx[data-render='3d'] .gx-art {
+    visibility: hidden;
+  }
+
+  /* ── SVG marks: tokens only, ink = human, terracotta = AI ── */
+  .gx-art :is(path, circle) {
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .gx-art .k-branch {
+    stroke: var(--ink-secondary);
+    stroke-dasharray: 1 1;
+    stroke-dashoffset: 0;
+  }
+  .gx-art .k-branch.d1 { stroke-width: 2.6; }
+  .gx-art .k-branch.d2 { stroke-width: 1.8; }
+  .gx-art .k-branch.d3 { stroke-width: 1.25; }
+
+  .gx-art .k-seed {
+    fill: var(--accent-secondary);
+  }
+
+  .gx-art .k-link {
+    stroke: var(--ink-primary);
+    stroke-width: 0.8;
+    stroke-opacity: 0.5;
+  }
+
+  .gx-art .k-tip,
+  .gx-art .k-bud {
+    fill: var(--ink-primary);
+  }
+
+  .gx-art .k-possibility {
+    stroke: var(--ink-secondary);
+    stroke-width: 1.6;
+    stroke-dasharray: 0.1 5;
+  }
+
+  .gx-art .k-possibility-end {
+    fill: color-mix(in oklab, var(--accent-secondary) 40%, var(--bg-canvas));
+    stroke: var(--ink-secondary);
+    stroke-width: 1.2;
+  }
+
+  .gx-art .k-scaffold {
+    stroke: var(--ink-primary);
+    stroke-width: 1.15;
+  }
+
+  .gx-art .k-proposal,
+  .gx-art .k-proposal-end {
+    stroke: var(--accent-primary);
+    stroke-width: 1.4;
+    stroke-dasharray: 4 3.5;
+  }
+  .gx-art .k-proposal-end {
+    stroke-dasharray: 2.5 2;
+    fill: var(--bg-canvas);
+  }
+
+  .gx-art .k-bridge {
+    stroke: var(--ink-secondary);
+    stroke-width: 1.7;
+    stroke-dasharray: 1 1;
+  }
+
+  /* Pulses rest invisible; the animation alone shows them (so they never linger). */
+  .gx-art .k-pulse {
+    display: none;
+    opacity: 0;
+    stroke: var(--accent-secondary);
+    stroke-width: 3.2;
+    stroke-dasharray: 3 97;
+    stroke-dashoffset: 100;
+  }
+
+  .gx-art .k-sprout {
+    stroke: var(--ink-primary);
+    stroke-width: 1.3;
+    stroke-dasharray: 1 1;
+  }
+
+  .gx-art .emergent-ring {
+    fill: var(--bg-surface);
+    stroke: var(--ink-primary);
+    stroke-width: 2;
+  }
+  .gx-art .emergent-core {
+    fill: var(--accent-secondary);
+  }
+
+  .gx-art .k-invite {
+    stroke: var(--ink-muted);
+    stroke-width: 1.4;
+    stroke-dasharray: 3 4;
+  }
+  .gx-art g.k-invite circle {
+    fill: var(--bg-canvas);
+  }
+  g.k-invite path {
+    stroke-dasharray: none;
+    stroke: var(--ink-secondary);
+  }
+
+  .gx-art .gx-label {
+    font-family: var(--font-body);
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    fill: var(--ink-secondary);
+  }
+
+  /* Labels are unreadable when the figure is small; the checkboxes name the structures there. */
+  @container (max-width: 30rem) {
+    .gx-art .gx-label {
+      display: none;
+    }
+  }
+
+  /* ── State: capabilities (ghost own structure, remove what needed it) ── */
+  .gx:has(#gx-c-curiosity:not(:checked)) [data-by='curiosity'],
+  .gx:has(#gx-c-craft:not(:checked)) [data-by='craft'],
+  .gx:has(#gx-c-rigour:not(:checked)) [data-by='rigour'],
+  .gx:has(#gx-c-care:not(:checked)) [data-by='care'] {
+    opacity: 0.16;
+  }
+
+  .gx:has(#gx-c-curiosity:not(:checked)) [data-needs~='curiosity'],
+  .gx:has(#gx-c-craft:not(:checked)) [data-needs~='craft'],
+  .gx:has(#gx-c-rigour:not(:checked)) [data-needs~='rigour'],
+  .gx:has(#gx-c-care:not(:checked)) [data-needs~='care'] {
+    opacity: 0;
+    visibility: hidden;
+    --vis-delay: 450ms;
+  }
+
+  /* Hovering or focusing a capability shows what it is part of. */
+  .gx:has([data-cap='curiosity']:is(:hover, :focus-within)) .gx-art :is([data-by='curiosity'], [data-needs~='curiosity']),
+  .gx:has([data-cap='craft']:is(:hover, :focus-within)) .gx-art :is([data-by='craft'], [data-needs~='craft']),
+  .gx:has([data-cap='rigour']:is(:hover, :focus-within)) .gx-art :is([data-by='rigour'], [data-needs~='rigour']),
+  .gx:has([data-cap='care']:is(:hover, :focus-within)) .gx-art :is([data-by='care'], [data-needs~='care']) {
+    filter: drop-shadow(0 0 3px color-mix(in oklab, var(--accent-secondary) 70%, transparent));
+  }
+
+  /* ── State: stages (after the capability rules so "not reached yet" wins) ── */
+  .gx:has(#gx-s1:checked) .gx-art :is(.st2, .st3, .st4, .st5, .st6),
+  .gx:has(#gx-s2:checked) .gx-art :is(.st3, .st4, .st5, .st6),
+  .gx:has(#gx-s3:checked) .gx-art :is(.st4, .st5, .st6),
+  .gx:has(#gx-s4:checked) .gx-art :is(.st5, .st6),
+  .gx:has(#gx-s5:checked) .gx-art .st6 {
+    opacity: 0;
+    visibility: hidden;
+    --vis-delay: 450ms;
+  }
+
+  /* Paths that draw themselves in: hidden means "not drawn yet". */
+  .gx:has(#gx-s1:checked) .gx-art :is(.st5, .st6):is(.k-bridge, .k-sprout),
+  .gx:has(#gx-s2:checked) .gx-art :is(.st5, .st6):is(.k-bridge, .k-sprout),
+  .gx:has(#gx-s3:checked) .gx-art :is(.st5, .st6):is(.k-bridge, .k-sprout),
+  .gx:has(#gx-s4:checked) .gx-art :is(.st5, .st6):is(.k-bridge, .k-sprout),
+  .gx:has(#gx-s5:checked) .gx-art .st6.k-sprout {
+    stroke-dashoffset: 1;
+  }
+
+  /* Knowledge flowing along new connections: a few passes (under 5 s), then still.
+     display toggles restart it each time a connection appears. */
+  .gx:has(:is(#gx-s5, #gx-s6):checked) .k-pulse {
+    display: inline;
+  }
+  .gx:has(#gx-c-curiosity:not(:checked)) .k-pulse[data-needs~='curiosity'],
+  .gx:has(#gx-c-craft:not(:checked)) .k-pulse[data-needs~='craft'],
+  .gx:has(#gx-c-rigour:not(:checked)) .k-pulse[data-needs~='rigour'],
+  .gx:has(#gx-c-care:not(:checked)) .k-pulse[data-needs~='care'] {
+    display: none;
+  }
+
+  /* Motion is opt-in: without a preference for it, every state change is instant. */
+  @media (prefers-reduced-motion: no-preference) {
+    /* Fade in at once; when hiding, flip visibility only after the fade (--vis-delay). */
+    .gx-art :is(path, circle, g, text) {
+      transition:
+        opacity 450ms var(--ease-spatial),
+        visibility 0s linear var(--vis-delay, 0s);
+    }
+
+    .gx-art :is(.k-branch, .k-bridge, .k-sprout) {
+      transition:
+        opacity 300ms var(--ease-out),
+        visibility 0s linear var(--vis-delay, 0s),
+        stroke-dashoffset 750ms var(--ease-spatial);
+    }
+
+    .gx-art .k-branch.d2 { transition-delay: 0s, 0s, 220ms; }
+    .gx-art .k-branch.d3 { transition-delay: 0s, 0s, 440ms; }
+    .gx-art .k-sprout { transition-delay: 0s, 0s, 250ms; }
+
+    /* "Play from the start" regrows the branches: the script sets this for one frame. */
+    .gx[data-regrow] .gx-art .k-branch {
+      stroke-dashoffset: 1;
+      transition: none;
+    }
+
+    .gx-art .k-pulse {
+      animation: gx-pulse 1500ms linear var(--pulse-delay, 0ms) 3;
+    }
+
+    @keyframes gx-pulse {
+      from {
+        opacity: 1;
+      }
+      to {
+        opacity: 1;
+        stroke-dashoffset: 0;
+      }
+    }
+  }
+
+  /* Older browsers without :has(): the complete picture, every stage readable. */
+  @supports not selector(:has(*)) {
+    .gx-art .k-pulse {
+      display: none;
+    }
+  }
+
+
+  @media (forced-colors: active) {
+    .gx-art :is(path, circle) {
+      stroke: CanvasText;
+    }
+    .gx-art :is(.k-seed, .k-tip, .k-bud, .emergent-core) {
+      fill: CanvasText;
+    }
+    .gx-art :is(.k-proposal, .k-proposal-end) {
+      stroke: LinkText;
+    }
+    .gx-art .gx-label {
+      fill: CanvasText;
+    }
+    .gx-art .k-pulse {
+      display: none !important;
+    }
+  }
+</style>

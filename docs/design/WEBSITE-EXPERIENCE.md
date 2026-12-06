@@ -1,0 +1,122 @@
+# Website experience: nature, human evolution and engineering
+
+> **Status:** v1, shipped in the `site/` source (chitvaai.com). **Scope:** the public website and its optional 2D/3D experience. Colour values and component rules stay in [`DESIGN.md`](DESIGN.md); this document says how the website uses them, and why.
+
+**Nature inspires. Human intelligence imagines. Engineering amplifies. Optimism moves us forward.**
+
+The website should feel like it grew out of the natural world and humanity's long, branching story, not like a conventional futuristic technology site. Organic forms meet engineering precision; individual intelligence connects and grows; technology reads as an extension of human creativity.
+
+---
+
+## 1. The arc of the page
+
+The page follows one line: *celebrate where intelligence comes from, amplify what it can do, inspire what it can become.*
+
+| Section | Role in the arc | Emotional aim |
+| :--- | :--- | :--- |
+| Hero | What Chitváài is, with a faint organic structure and warm natural light behind it | Curiosity |
+| **Origins** (new) | Where intelligence comes from: the signature exploration | Curiosity, appreciation of engineering |
+| What we're building | Chitváài Map: what amplification looks like today | Excitement about human–AI collaboration |
+| Our approach | Amplification, not automation | Trust |
+| Our direction | Map → Graph → Studio, labelled honestly | Optimism |
+| Build with us | The open path: contribute | An invitation to take part |
+
+The Origins section sits directly after the hero so the philosophy frames the product, without delaying it: the hero still names the product and links to it.
+
+## 2. Visual language
+
+**Organic geometry, engineering precision, natural light.** Branching forms (rivers, roots, lungs, neurons share them), networks that grow, precise trusses where a possibility becomes real, and soft warm light rather than glow or neon.
+
+Colour comes only from the design tokens. Illustrations add *roles*, not new colours, and keep the product's core semantics (ink = human, terracotta = AI):
+
+| Role in illustrations | Token | Why |
+| :--- | :--- | :--- |
+| Nature: the substrate, branching growth | `--ink-secondary` | Quiet and structural; the forms carry the "nature" meaning, so the page doesn't turn predictably green |
+| Human intelligence: attention, links, what is built | `--ink-primary` | Human authorship is ink everywhere in Chitváài |
+| AI proposals | `--accent-primary`, dashed | Same rule as Chitváài Map: drafts until a person decides |
+| Light and life: seeds, the core of new ideas, flowing knowledge | `--accent-secondary` | Decorative warmth only (2.0:1 in light mode), never the sole carrier of meaning |
+| Atmosphere | `color-mix()` washes of `--accent-secondary` / `--ink-muted` into transparency | Natural light and depth without raw colour values |
+
+**Avoid:** dystopian, cold or excessively mechanical imagery; glowing circuitry; neon; an all-green "environmental" palette; human silhouettes; anything resembling a "march of progress".
+
+**Motion** is calm and opt-in. Without a stated preference for motion, every state change is instant. With it: branches draw themselves in (≈750 ms, staggered by generation), elements fade in, and knowledge pulses travel along new connections three times (≈4.5 s, so no pause control is needed under WCAG 2.2.2) and then stop. Nothing loops forever, nothing flashes.
+
+## 3. The signature exploration: Origins
+
+**Nature → Intelligence → Imagination → Engineering → Collaboration → Evolution**, drawn as four structures that grow, connect and create something none of them could alone.
+
+| Stage | What appears | What it says |
+| :--- | :--- | :--- |
+| 1 · Nature | Four branching forms, each from a seed | Simple rules, repeated, build remarkable structure |
+| 2 · Intelligence | Branch tips become points of attention; near points link | Noticing and connecting |
+| 3 · Imagination | Dotted paths into open space; one faces the others | Picturing what is not there yet |
+| 4 · Engineering | That possibility becomes a precise truss; dashed terracotta AI proposals extend it | Making a possibility real; tools extend reach; people decide |
+| 5 · Collaboration | Organic bridges between structures; knowledge pulses along them | Growing together |
+| 6 · Evolution | New nodes where contributions meet, sprouting new growth; an open dashed node | More than the sum; it branches rather than climbs; the next branch is yours |
+
+Each structure stands for one **human capability**: Curiosity, Craft, Rigour and Care. Visitors can switch any of them off. Its own structure fades to a ghost (it is still there), and every bridge and shared idea that *needed* it disappears. The status line states the result in words, for example "3 capabilities, 3 connections, 2 shared ideas", and announces it to screen readers. With all four on there are 6 connections and 5 shared ideas; the centre one needs all four.
+
+**Why this interaction:** it makes "individual capabilities combine into emergent value" something you can test with one click, rather than a claim. Leaving Care out removes three of the five shared ideas.
+
+## 4. 2D and 3D
+
+**One rule: both experiences have identical content, navigation and purpose.** The text, headings, controls, links and order are the same markup. Only the renderers differ.
+
+| | 2D (default) | 3D (opt-in) |
+| :--- | :--- | :--- |
+| Origins drawing | Static SVG rendered at build time (the front view) | The same elements with their depth, on a canvas; drag or use arrow keys to turn, `+`/`−` to zoom, `0` to reset |
+| Controls | Native radios (stages) and checkboxes (capabilities), driven by CSS `:has()` | The same radios and checkboxes |
+| Hero map | Flat | The map becomes a surface; AI drafts float above it, over a dashed outline of where they would land, until accepted |
+| JavaScript needed | None (the status line, "Play from the start" and the switch are enhancements) | A ~6.5 KB gz chunk, fetched only when chosen |
+
+**What 3D adds, and why it is there.** The 2D drawing is literally the front view of a 3D structure; switching to 3D turns the camera so you see the depth the flat view hides: four capabilities living at different depths, bridged by collaboration. In the hero, depth carries the product's core rule: AI drafts don't settle on your map until you accept them. 3D is used in these two places only, where depth means something.
+
+**Switching.** The header has a 2D/3D toggle (hidden below 30rem, where there is no room) and the Origins figure has "View in 3D"; both are the same `aria-pressed` toggle. The choice is stored as `chitvaai-experience = "3d"` in `localStorage` (no entry = 2D) and applied before first paint, like the theme. The 3D view replaces the SVG only after its first frame is drawn, so the figure is never blank; if the canvas can't start, the page returns to 2D and says so.
+
+## 5. A programmable world
+
+Inspired by GraphicsAI ([pj-25/graphicsAI-3D-Editor](https://github.com/pj-25/graphicsAI-3D-Editor)), an earlier open-source browser 3D editor whose generators were driven by plain, editable parameters: **make the world programmable and understandable, by people and by AI.**
+
+- The whole drawing is grown by [`site/src/lib/growth.ts`](../../site/src/lib/growth.ts) from a small `RULES` object (seed, branching, reach, bridges…), with a seeded random generator, so the same rules always grow the same structure.
+- The page prints those rules under "See the rules behind it". They are plain data: a person or an AI agent can read them, explain them and propose a change, and predict that the structure will regrow differently in both views.
+- [`site/tests/growth.test.mjs`](../../site/tests/growth.test.mjs) pins the meaning, not the pixels: determinism, frame bounds, the order of the six stages, every shared idea needing at least two capabilities, the centre needing all four, ghosting versus removal, and that the 3D depth range is large enough to be worth showing.
+
+GraphicsAI's code and dependencies (webpack, three.js, dat.gui) were not reused; only the idea was.
+
+## 6. Honesty and science
+
+The site's honesty rule applies to metaphors too.
+
+- **Labelled as illustration:** "An illustration of an idea, not a scientific model." It does not simulate biology, brains or societies.
+- **Claims kept to what is well established:** branching patterns recur in rivers, roots, lungs and neurons; life has been adapting for billions of years; evolution branches rather than climbing a ladder.
+- **Deliberately avoided:** contested claims (for example "trees talk through fungal networks"), any literal depiction of human evolution, hierarchies of people, and "the AI evolves" framing. Human capabilities are the actors; AI appears only as dashed proposals that a person accepts or not.
+- **No invented numbers:** the counts in the status line are computed from the drawing itself.
+
+## 7. Accessibility
+
+- The SVG has a `<title>` and a `<desc>` describing the whole scene; the 3D canvas has `role="img"`, a label and the same description plus keyboard instructions.
+- Stages are a native radio group: arrow keys move between them, each radio's description is the stage text, and the chosen stage shows a visible focus ring.
+- Capabilities are native checkboxes with visible labels; hovering or focusing one highlights its part of the drawing (in 2D and 3D).
+- Without `:has()` support, every stage's text stays visible and the drawing shows the complete picture.
+- Forced colours: the drawing maps to `CanvasText`/`LinkText`, decorative light and backdrops are removed, and the 3D view reads its colours from the same token probes, so it follows forced colours too.
+- Reduced motion: no transitions, no growth animation, no pulses, no camera flight; the 3D view opens directly at its angled view.
+
+## 8. Performance and architecture decisions
+
+| Decision | Chosen | Alternatives considered | Why |
+| :--- | :--- | :--- | :--- |
+| 3D rendering | Perspective projection onto **Canvas 2D**, no dependency | three.js (on the order of 100 KB+ gzipped once its renderer is included), raw WebGL | The scene is ~250 lines and dots. Canvas 2D gives anti-aliased variable-width strokes and native dashes, so the design language (solid = human, dashed terracotta = AI) survives intact; WebGL lines are 1 px without extra geometry. Revisit if we need lighting, meshes or thousands of elements. |
+| 2D rendering | **Build-time SVG**, CSS `:has()` state | Client-rendered SVG | Works with no JavaScript, crawlable, accessible, zero layout shift. |
+| Rendering loop | **On demand** (frames only while something changes) | Continuous `requestAnimationFrame` | No idle CPU or battery cost; pauses off-screen. |
+| Scope attributes | The two generated SVGs are style-less components styled by `.gx`-prefixed global rules | Scoped styles | Avoids ~500 `data-astro-cid-*` attributes in the HTML. |
+
+**Budget** (`npm run budget` in `site/`, enforced in CI): home page HTML ≤ 32 KB gz (now ~26 KB), inline scripts ≤ 5 KB gz, JavaScript loaded on page load ≤ 4 KB gz (now ~2 KB, the Origins controller), any lazy chunk ≤ 12 KB gz (3D: ~6.5 KB), all JavaScript ≤ 16 KB gz. This replaces a blanket "zero JS files" guard: the principle stays (nothing needs JavaScript to read or use), and the one opt-in chunk is capped instead.
+
+## 9. Next (hypotheses, not commitments)
+
+- **Edit the rules live:** sliders for a few `RULES` values, and a shareable seed in the URL, so visitors can grow their own structure.
+- **AI as a proposing collaborator in the scene:** an agent suggests a rule change; it appears as a dashed draft structure that a person accepts or dismisses, the same contract as Chitváài Map.
+- **Contributors in the picture:** grow a branch per merged contribution (with consent), making collective intelligence literal.
+- **Bring the depth idea to the product:** a spatial view of Chitváài Map where provisional AI drafts float above accepted structure.
+
+Each would be judged by the same test as this version: does it add meaning, or only visual complexity?

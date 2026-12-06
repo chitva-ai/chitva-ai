@@ -1,0 +1,74 @@
+---
+/**
+ * The Origins explorer drawing (2D, front view), rendered at build time from
+ * src/lib/growth.ts. Deliberately has no <style> block, so Astro adds no scope
+ * attributes to its ~250 elements; Origins.astro styles it with `.gx`-prefixed
+ * global rules.
+ */
+import { grow, svgPath, viewBox, type Dot, type Stroke } from '../lib/growth';
+
+const scene = grow();
+const own = (el: Stroke | Dot) =>
+  el.by.length === 1 ? { 'data-by': el.by[0] } : el.by.length > 1 ? { 'data-needs': el.by.join(' ') } : {};
+const cls = (el: Stroke | Dot, ...extra: string[]) => [`k-${el.kind}`, `st${el.stage}`, ...extra].join(' ');
+const strokes = (kind: Stroke['kind']) => scene.strokes.filter((s) => s.kind === kind);
+const dots = (kind: Dot['kind']) => scene.dots.filter((d) => d.kind === kind);
+const invite = dots('invite')[0];
+---
+<svg class="gx-art" viewBox={viewBox()} role="img" aria-labelledby="gx-title gx-desc">
+  <title id="gx-title">Six stages of growth, from nature to evolution</title>
+  <desc id="gx-desc">
+    Four organic, branching structures, one for each human capability: Curiosity, Craft, Rigour
+    and Care. Their branch tips link into small networks, and dotted paths show possibilities.
+    Each structure builds one possibility into a precise truss facing the others, with dashed
+    terracotta AI proposals at its end. Curved bridges connect the structures, and five new
+    nodes appear where they meet: four between neighbours, and one at the centre that needs all
+    four. An open, dashed circle invites the next contributor.
+  </desc>
+
+  <g class="layer-nature">
+    {strokes('branch').map((s) => (
+      <path class={cls(s, `d${s.depth}`)} d={svgPath(s)} pathLength="1" {...own(s)} />
+    ))}
+  </g>
+  <g class="layer-intelligence">
+    {strokes('link').map((s) => <path class={cls(s)} d={svgPath(s)} {...own(s)} />)}
+  </g>
+  <g class="layer-imagination">
+    {strokes('possibility').map((s) => <path class={cls(s)} d={svgPath(s)} {...own(s)} />)}
+  </g>
+  <g class="layer-engineering">
+    {strokes('scaffold').map((s) => <path class={cls(s)} d={svgPath(s)} {...own(s)} />)}
+    {strokes('proposal').map((s) => <path class={cls(s)} d={svgPath(s)} {...own(s)} />)}
+  </g>
+  <g class="layer-collaboration">
+    {strokes('bridge').map((s) => <path class={cls(s)} d={svgPath(s)} pathLength="1" {...own(s)} />)}
+    {strokes('bridge').map((s, i) => (
+      <path class={cls(s, 'k-pulse')} d={svgPath(s)} pathLength="100" style={`--pulse-delay:${i * -260}ms`} {...own(s)} />
+    ))}
+  </g>
+  <g class="layer-evolution">
+    {strokes('sprout').map((s) => <path class={cls(s)} d={svgPath(s)} pathLength="1" {...own(s)} />)}
+    {strokes('invite').map((s) => <path class={cls(s)} d={svgPath(s)} />)}
+  </g>
+  <g class="layer-points">
+    {scene.dots
+      .filter((d) => d.kind !== 'emergent' && d.kind !== 'invite')
+      .map((d) => <circle class={cls(d)} cx={d.at.x} cy={d.at.y} r={d.r} {...own(d)} />)}
+    {dots('emergent').map((d) => (
+      <g class={cls(d)} {...own(d)}>
+        <circle class="emergent-ring" cx={d.at.x} cy={d.at.y} r={d.r} />
+        <circle class="emergent-core" cx={d.at.x} cy={d.at.y} r={d.r * 0.42} />
+      </g>
+    ))}
+    <g class={cls(invite)}>
+      <circle cx={invite.at.x} cy={invite.at.y} r={invite.r} />
+      <path d={`M${invite.at.x - 4.5} ${invite.at.y}h9M${invite.at.x} ${invite.at.y - 4.5}v9`} />
+    </g>
+  </g>
+  <g class="layer-labels">
+    {scene.labels.map((l) => (
+      <text class="gx-label" x={l.at.x} y={l.at.y} text-anchor={l.anchor} data-by={l.id}>{l.text}</text>
+    ))}
+  </g>
+</svg>

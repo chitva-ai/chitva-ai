@@ -1,0 +1,85 @@
+#!/usr/bin/env node
+// Performance budget for the built site (run after `npm run build`).
+//
+// The site stays light by default: no JavaScript is required to read or use
+// any page. The only external script on the home page is the small Origins
+// controller; the 3D renderer is a separate chunk fetched only when a visitor
+// opts in. This check fails the build if that ever drifts.
+//
+// Zero dependencies. Usage: node scripts/check-budget.mjs [distDir]
+
+import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { join, relative } from 'node:path';
+import { gzipSync } from 'node:zlib';
+
+const dist = process.argv[2] ?? 'dist';
+const KB = 1024;
+
+/** Budgets in gzipped bytes unless noted. */
+const BUDGET = {
+  htmlPerPage: 32 * KB, // inline CSS + markup of one page (home: ~26 KB)
+  inlineScriptsPerPage: 5 * KB, // pre-paint theme/experience, theme menu (~1.6 KB); room for the palette (PR #27, ~1.6 KB)
+  initialJsPerPage: 4 * KB, // <script src> loaded on page load (Origins controller)
+  lazyChunk: 12 * KB, // any chunk not referenced by HTML (the 3D renderer)
+  totalJs: 16 * KB, // every .js file in dist
+};
+
+const gz = (buf) => gzipSync(buf, { level: 9 }).length;
+const fmt = (n) => `${(n / KB).toFixed(1)} KB`;
+
+function walk(dir) {
+  return readdirSync(dir).flatMap((name) => {
+    const p = join(dir, name);
+    return statSync(p).isDirectory() ? walk(p) : [p];
+  });
+}
+
+const files = walk(dist);
+const html = files.filter((f) => f.endsWith('.html'));
+const js = files.filter((f) => f.endsWith('.js'));
+const failures = [];
+const rows = [];
+const check = (label, actual, budget) => {
+  const ok = actual <= budget;
+  rows.push(`${ok ? 'ok  ' : 'FAIL'}  ${label.padEnd(44)} ${fmt(actual).padStart(9)}  / ${fmt(budget)}`);
+  if (!ok) failures.push(label);
+};
+
+const referenced = new Set();
+for (const page of html) {
+  const source = readFileSync(page, 'utf8');
+  const name = relative(dist, page);
+  check(`${name}: HTML (gzip)`, gz(Buffer.from(source)), BUDGET.htmlPerPage);
+
+  const inline = [...source.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)]
+    .filter((m) => !/type="application\/ld\+json"/.test(m[0]))
+    .map((m) => m[1])
+    .join('');
+  check(`${name}: inline scripts (gzip)`, gz(Buffer.from(inline)), BUDGET.inlineScriptsPerPage);
+
+  let initial = 0;
+  for (const m of source.matchAll(/<script[^>]*\bsrc="\/([^"]+)"/g)) {
+    referenced.add(join(dist, m[1]));
+    initial += gz(readFileSync(join(dist, m[1])));
+  }
+  for (const m of source.matchAll(/<link[^>]*rel="modulepreload"[^>]*href="\/([^"]+)"/g)) {
+    referenced.add(join(dist, m[1]));
+    initial += gz(readFileSync(join(dist, m[1])));
+  }
+  check(`${name}: JS loaded on page load (gzip)`, initial, BUDGET.initialJsPerPage);
+}
+
+let total = 0;
+for (const file of js) {
+  const size = gz(readFileSync(file));
+  total += size;
+  if (!referenced.has(file)) check(`lazy chunk ${relative(dist, file)}`, size, BUDGET.lazyChunk);
+}
+check('all JavaScript (gzip)', total, BUDGET.totalJs);
+
+console.log(rows.join('\n'));
+if (failures.length) {
+  console.error(`\nPerformance budget exceeded: ${failures.join('; ')}`);
+  process.exit(1);
+}
+console.log('\nWithin budget.');

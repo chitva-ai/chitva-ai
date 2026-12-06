@@ -1,9 +1,10 @@
 ---
 /**
  * Signature motif: a calm "thought map". Solid ink nodes and connectors are
- * human-owned; dashed terracotta ones are AI drafts (DESIGN.md §5). Pure SVG,
- * no JS. AI drafts fade in once on load (< 2s total) only when the user has
- * no reduced-motion preference; the final state is the static default.
+ * human-owned; dashed terracotta ones are AI drafts (DESIGN.md §5). Pure SVG
+ * and CSS, no JS; the optional 3D tilt is CSS keyed on <html data-experience>.
+ * AI drafts fade in once on load (< 2s total) only when the user has no
+ * reduced-motion preference; the final state is the static default.
  */
 type Kind = 'concept' | 'decision' | 'question' | 'insight';
 interface MapNode {
@@ -34,46 +35,71 @@ const edges: { d: string; ai?: boolean; delay?: number }[] = [
 ];
 
 const label = (n: MapNode) => (n.ai ? `${n.kind} · AI draft` : n.kind);
+
+/* Two layers, one picture: in 2D they overlay exactly. In the optional 3D
+   experience the map tilts and AI drafts float above it, over the place they
+   would land, until a person accepts them. */
+const layers = [
+  { ai: false, nodes: nodes.filter((n) => !n.ai) },
+  { ai: true, nodes: nodes.filter((n) => n.ai) },
+];
 ---
 <figure class="map">
   <div class="map-canvas">
-    <svg viewBox="0 0 480 400" role="img" aria-labelledby="map-title map-desc">
-      <title id="map-title">An example Chitváài Map</title>
-      <desc id="map-desc">
-        Three nodes written by people (a concept, "Live dialogue to map"; a decision, "Small teams first";
-        and a question, "What stays private?") are joined by solid connectors. Two AI drafts are linked
-        with dashed connectors: an insight, "Both hinge on trust", with Accept and Dismiss controls, and
-        a concept, "Store maps locally". The drafts stay provisional until a person accepts them.
-      </desc>
-
-      {edges.map((e) => (
-        <path
-          class:list={['edge', { 'edge-ai': e.ai, 'ai-enter': e.ai }]}
-          d={e.d}
-          style={e.delay ? `--d:${e.delay}ms` : undefined}
-        />
-      ))}
-
-      {nodes.map((n) => (
-        <g class:list={['node', `kind-${n.kind}`, { 'node-ai': n.ai, 'ai-enter': n.ai }]} style={n.delay ? `--d:${n.delay}ms` : undefined}>
-          {n.kind === 'insight' && (
-            <rect class="node-live" x={n.x - 5} y={n.y - 5} width={n.w + 10} height={n.h + 10} rx="16" />
+    <div class="map-stage">
+      {layers.map((layer) => (
+        <svg
+          class:list={['map-layer', { 'map-layer--ai': layer.ai }]}
+          viewBox="0 0 480 400"
+          {...(layer.ai
+            ? { 'aria-hidden': 'true', focusable: 'false' }
+            : { role: 'img', 'aria-labelledby': 'map-title map-desc' })}
+        >
+          {!layer.ai && (
+            <>
+              <title id="map-title">An example Chitváài Map</title>
+              <desc id="map-desc">
+                Three nodes written by people (a concept, "Live dialogue to map"; a decision, "Small teams
+                first"; and a question, "What stays private?") are joined by solid connectors. Two AI drafts
+                are linked with dashed connectors: an insight, "Both hinge on trust", with Accept and Dismiss
+                controls, and a concept, "Store maps locally". The drafts stay provisional until a person
+                accepts them.
+              </desc>
+              {edges.map((e) => (
+                <path
+                  class:list={['edge', { 'edge-ai': e.ai, 'ai-enter': e.ai }]}
+                  d={e.d}
+                  style={e.delay ? `--d:${e.delay}ms` : undefined}
+                />
+              ))}
+              {nodes.filter((n) => n.ai).map((n) => (
+                <rect class="ai-landing" x={n.x} y={n.y} width={n.w} height={n.h} rx="12" />
+              ))}
+            </>
           )}
-          <rect class="node-box" x={n.x} y={n.y} width={n.w} height={n.h} rx="12" />
-          <circle class="node-dot" cx={n.x + 19} cy={n.y + 21} r="3.5" />
-          <text class="node-eyebrow" x={n.x + 29} y={n.y + 25}>{label(n)}</text>
-          <text class="node-title" x={n.x + 16} y={n.y + 48}>{n.title}</text>
-          {n.kind === 'insight' && (
-            <g class="chips">
-              <rect class="chip chip-accept" x={n.x + 16} y={n.y + 64} width="64" height="24" rx="6" />
-              <text class="chip-text chip-text-accept" x={n.x + 48} y={n.y + 80}>Accept</text>
-              <rect class="chip chip-dismiss" x={n.x + 88} y={n.y + 64} width="72" height="24" rx="6" />
-              <text class="chip-text" x={n.x + 124} y={n.y + 80}>Dismiss</text>
+
+          {layer.nodes.map((n) => (
+            <g class:list={['node', `kind-${n.kind}`, { 'node-ai': n.ai, 'ai-enter': n.ai }]} style={n.delay ? `--d:${n.delay}ms` : undefined}>
+              {n.kind === 'insight' && (
+                <rect class="node-live" x={n.x - 5} y={n.y - 5} width={n.w + 10} height={n.h + 10} rx="16" />
+              )}
+              <rect class="node-box" x={n.x} y={n.y} width={n.w} height={n.h} rx="12" />
+              <circle class="node-dot" cx={n.x + 19} cy={n.y + 21} r="3.5" />
+              <text class="node-eyebrow" x={n.x + 29} y={n.y + 25}>{label(n)}</text>
+              <text class="node-title" x={n.x + 16} y={n.y + 48}>{n.title}</text>
+              {n.kind === 'insight' && (
+                <g class="chips">
+                  <rect class="chip chip-accept" x={n.x + 16} y={n.y + 64} width="64" height="24" rx="6" />
+                  <text class="chip-text chip-text-accept" x={n.x + 48} y={n.y + 80}>Accept</text>
+                  <rect class="chip chip-dismiss" x={n.x + 88} y={n.y + 64} width="72" height="24" rx="6" />
+                  <text class="chip-text" x={n.x + 124} y={n.y + 80}>Dismiss</text>
+                </g>
+              )}
             </g>
-          )}
-        </g>
+          ))}
+        </svg>
       ))}
-    </svg>
+    </div>
   </div>
   <figcaption class="legend">
     <span class="legend-item">
@@ -92,6 +118,48 @@ const label = (n: MapNode) => (n.ai ? `${n.kind} · AI draft` : n.kind);
     margin: 0;
     display: grid;
     gap: 0.75rem;
+    perspective: 1400px;
+  }
+
+  .map-stage {
+    position: relative;
+  }
+
+  .map-layer--ai {
+    position: absolute;
+    inset: 0;
+  }
+
+  .ai-landing {
+    fill: none;
+    stroke: var(--accent-primary);
+    stroke-width: 1;
+    stroke-dasharray: 3 4;
+    opacity: 0;
+  }
+
+  /* Optional 3D experience: the map becomes a surface; drafts hover until accepted. */
+  :global(:root[data-experience='3d']) .map-canvas {
+    transform: rotateX(24deg) rotateZ(-4deg) scale(0.95);
+  }
+  :global(:root[data-experience='3d']) :is(.map-canvas, .map-stage) {
+    transform-style: preserve-3d;
+  }
+  :global(:root[data-experience='3d']) .map-layer--ai {
+    transform: translateZ(48px);
+  }
+  :global(:root[data-experience='3d']) .ai-landing {
+    opacity: 0.55;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .map-canvas,
+    .map-layer--ai {
+      transition: transform 700ms var(--ease-spatial);
+    }
+    .ai-landing {
+      transition: opacity 400ms var(--ease-out);
+    }
   }
 
   .map-canvas {
