@@ -240,15 +240,22 @@ const links = [
     background: var(--bg-subtle);
   }
 
-  /* Very narrow (below 24rem, e.g. 320px phones): brand and CTA share the
-     first row; the theme toggle moves to the end of the nav row so the
-     header never overflows horizontally. */
-  @media (max-width: 23.999rem) {
+  /* Narrow phones (below 26rem): one row of brand, search, theme and CTA
+     needs about 396px, so brand and CTA share the first row and the search
+     and theme buttons move to the end of the nav row. The header never
+     overflows horizontally. */
+  @media (max-width: 25.999rem) {
     .header-inner {
       grid-template-columns: minmax(0, 1fr) auto auto;
       grid-template-areas:
         'brand cta cta'
-        'nav nav toggle';
+        'nav search toggle';
+    }
+
+    .search-trigger {
+      grid-area: search;
+      align-self: start;
+      justify-self: end;
     }
 
     .header-actions {
@@ -288,9 +295,10 @@ const links = [
     display: none;
   }
 
-  /* Small screens: the header has no room for it. The same switch sits beside
-     the Origins explorer ("View in 3D"), where 3D actually changes something. */
-  @media (max-width: 29.999rem) {
+  /* Small screens (below 33rem, ~528px): with search, theme and the CTA the
+     row has no room for it. The same switch sits beside the Origins explorer
+     ("View in 3D") and in the command palette (⌘K, action 7). */
+  @media (max-width: 32.999rem) {
     .xp-toggle {
       display: none;
     }

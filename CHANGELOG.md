@@ -31,6 +31,7 @@ Notable changes to Chitváài Map and this repository. The format follows [Keep 
 
 ### Fixed
 
+- **Website header on narrow phones** (about 384–415 px wide): the search, theme and "Try the Map" buttons no longer overflow the screen; below 26rem the search and theme buttons move to the navigation row.
 - **Unbounded model latency:** every Gemini call now has a per-attempt deadline with escalation to a faster fallback model, typed errors (503, 504, 502) and structured JSON logs. Worst-case request time fell from about 240 seconds to about 33 seconds. ([#1](https://github.com/chitva-ai/chitva-ai/pull/1))
 - `npm install` no longer fails on conflicting dependency versions.
 

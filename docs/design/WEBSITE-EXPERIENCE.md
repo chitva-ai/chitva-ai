@@ -71,7 +71,7 @@ Each structure stands for one **human capability**: Curiosity, Craft, Rigour and
 
 **What 3D adds, and why it is there.** The 2D drawing is literally the front view of a 3D structure; switching to 3D turns the camera so you see the depth the flat view hides: four capabilities living at different depths, bridged by collaboration. In the hero, depth carries the product's core rule: AI drafts don't settle on your map until you accept them. 3D is used in these two places only, where depth means something.
 
-**Switching.** The header has a 2D/3D toggle (hidden below 30rem, where there is no room) and the Origins figure has "View in 3D"; both are the same `aria-pressed` toggle. The choice is stored as `chitvaai-experience = "3d"` in `localStorage` (no entry = 2D) and applied before first paint, like the theme. The 3D view replaces the SVG only after its first frame is drawn, and repaints in the same frame on resize, so the figure is never blank; if the canvas can't start, the page returns to 2D and says so.
+**Switching.** The header has a 2D/3D toggle (hidden below 33rem, where there is no room), the Origins figure has "View in 3D", and the command palette has it as quick action 7; all drive the same `aria-pressed` toggle. The choice is stored as `chitvaai-experience = "3d"` in `localStorage` (no entry = 2D) and applied before first paint, like the theme. The 3D view replaces the SVG only after its first frame is drawn, and repaints in the same frame on resize, so the figure is never blank; if the canvas can't start, the page returns to 2D and says so.
 
 ## 5. A programmable world
 
