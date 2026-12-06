@@ -140,13 +140,14 @@ export function failureLines(output, max = 60) {
 /** A Conventional-Commits-style branch name for an issue. */
 export function branchFor(number, title, labels = []) {
   const names = labels.map((l) => (typeof l === 'string' ? l : l.name));
-  const type = names.includes('bug')
-    ? 'fix'
-    : names.includes('documentation')
-      ? 'docs'
-      : names.includes('testing')
-        ? 'test'
-        : 'feat';
+  const byLabel = [
+    ['bug', 'fix'],
+    ['documentation', 'docs'],
+    ['performance', 'perf'],
+    ['tech-debt', 'refactor'],
+    ['testing', 'test'],
+  ];
+  const type = byLabel.find(([label]) => names.includes(label))?.[1] ?? 'feat';
   const slug = String(title)
     .toLowerCase()
     .replace(/^first contribution:\s*/, '')

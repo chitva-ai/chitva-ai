@@ -91,6 +91,8 @@ test('branch names follow the Conventional Commits types', () => {
   );
   assert.equal(branchFor(28, 'Show a listening indicator', ['bug']), 'fix/28-show-a-listening-indicator');
   assert.equal(branchFor(16, 'Code-split the main JS bundle (~532 kB)', []), 'feat/16-code-split-the-main-js-bundle');
+  assert.equal(branchFor(16, 'Code-split the bundle', ['good first issue', 'performance']), 'perf/16-code-split-the-bundle');
+  assert.equal(branchFor(18, 'Rename GEMINI_API_KEY', ['tech-debt']), 'refactor/18-rename-gemini-api-key');
 });
 
 test('dependency drift compares node_modules with the lockfile', () => {
