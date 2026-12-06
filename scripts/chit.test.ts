@@ -13,6 +13,7 @@ import {
   parseDotenv,
   testCounts,
   unsignedCommits,
+  winQuote,
 } from './chit.mjs';
 
 test('engine check compares majors against ">=N"', () => {
@@ -39,7 +40,11 @@ test('key status mirrors dotenv precedence and never exposes the value', () => {
     state: 'set',
     source: 'environment',
   });
-  assert.deepEqual(keyStatus('', { GEMINI_API_KEY: 'k' }), { state: 'set', source: '.env' });
+  assert.deepEqual(
+    keyStatus('', { GEMINI_API_KEY: 'k' }),
+    { state: 'missing', source: 'environment' },
+    'dotenv never overrides a variable that is already set, even to ""'
+  );
   const shown = JSON.stringify(keyStatus('super-secret', null));
   assert.ok(!shown.includes('super-secret'));
 });
@@ -120,4 +125,10 @@ test('test counts parse both node:test reporters (Node 22 TAP when piped, spec o
 test('failure output drops passing tests in both reporters', () => {
   const out = '✔ a (1ms)\nok 2 - b\nnot ok 3 - c\n✖ c (1ms)\n  AssertionError: 1 !== 2';
   assert.deepEqual(failureLines(out), ['not ok 3 - c', '✖ c (1ms)', '  AssertionError: 1 !== 2']);
+});
+
+test('Windows quoting keeps multi-word arguments whole', () => {
+  assert.equal(winQuote('issue'), 'issue');
+  assert.equal(winQuote('good first issue'), '"good first issue"');
+  assert.equal(winQuote('a"b c'), '"a""b c"');
 });

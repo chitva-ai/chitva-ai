@@ -56,12 +56,13 @@ export function parseDotenv(text) {
 }
 
 /**
- * Where the server would get GEMINI_API_KEY from, mirroring dotenv (the real
- * environment wins over .env). Never returns the value itself.
+ * Where the server would get GEMINI_API_KEY from, mirroring dotenv: a variable
+ * already in the environment wins over .env, even when it is empty. Never
+ * returns the value itself.
  */
 export function keyStatus(envValue, dotenvValues) {
   const pick = (v) => (!v ? 'missing' : v === PLACEHOLDER_KEY ? 'placeholder' : 'set');
-  if (envValue !== undefined && envValue !== '') return { state: pick(envValue), source: 'environment' };
+  if (envValue !== undefined) return { state: pick(envValue), source: 'environment' };
   if (dotenvValues && 'GEMINI_API_KEY' in dotenvValues) {
     return { state: pick(dotenvValues.GEMINI_API_KEY), source: '.env' };
   }
@@ -198,17 +199,25 @@ const secs = (ms) => `${(ms / 1000).toFixed(1)}s`;
 // Process helpers
 // ---------------------------------------------------------------------------
 
+/** Quote one argument for cmd.exe (Windows only). */
+export function winQuote(arg) {
+  return /[\s"&|<>^]/.test(arg) ? `"${arg.replaceAll('"', '""')}"` : arg;
+}
+
 function run(cmd, args, { cwd = ROOT, stream = false, env } = {}) {
   const startedAt = Date.now();
-  const r = spawnSync(cmd, args, {
+  const options = {
     cwd,
     env: env ?? process.env,
     encoding: 'utf8',
-    // npm and gh are .cmd shims on Windows and need a shell there.
-    shell: IS_WIN,
     stdio: stream ? 'inherit' : 'pipe',
     maxBuffer: 64 * 1024 * 1024,
-  });
+  };
+  // npm and gh are .cmd shims on Windows and need a shell there. Pass one
+  // quoted command line, so arguments such as "good first issue" stay whole.
+  const r = IS_WIN
+    ? spawnSync([cmd, ...args.map(winQuote)].join(' '), { ...options, shell: true })
+    : spawnSync(cmd, args, options);
   return {
     code: r.error ? 127 : (r.status ?? 1),
     out: `${r.stdout ?? ''}${r.stderr ?? ''}`,
