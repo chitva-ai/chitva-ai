@@ -30,11 +30,17 @@ The workflow has two jobs, so third-party code never runs where the OIDC token c
 
 ## Concurrency
 
-All live deploys (pushes to `main` and manual runs on any ref) share one concurrency group, `deploy-site-live`. They queue instead of racing, so an older release cannot overwrite a newer one or a manual redeploy. Previews use one group per pull request (`deploy-site-pr-<n>`), and a new push cancels the PR's older preview run.
+All live deploys (pushes to `main` and manual runs on any ref) share one concurrency group, `deploy-site-live`, so two live deploys never run at the same time. GitHub keeps **at most one pending run** per group: if a run is waiting and a newer one arrives, the waiting run is **cancelled** (for example, a manual redeploy queued behind a running deploy is replaced by a later push). **After any manual redeploy, confirm that the run completed** (`gh run watch <id>` shows success) rather than assuming it ran. Previews use one group per pull request (`deploy-site-pr-<n>`), and a new push cancels the PR's older preview run.
 
 ## Roll back
 
-1. **Stop live deploys first.** A deploy that is still uploading publishes after a console rollback and replaces it. Cancel every running or queued live run, and wait until none remain:
+1. **Pause the workflow** so no new deploy can start during the rollback (running runs are not affected):
+
+   ```sh
+   gh workflow disable deploy-site.yml
+   ```
+
+2. **Stop live deploys already started.** A deploy that is still uploading publishes after a console rollback and replaces it. Cancel every running or queued live run, and wait until none remain:
 
    ```sh
    for s in in_progress queued; do
@@ -44,17 +50,24 @@ All live deploys (pushes to `main` and manual runs on any ref) share one concurr
    gh run list --workflow deploy-site.yml --limit 5   # confirm nothing is in progress or queued
    ```
 
-2. Firebase console → Hosting → Release history → pick the previous release → **Rollback**. Alternatively, run *Deploy website* manually (*Run workflow*) on a known-good ref.
-3. **Make it stick:** revert the bad commit on `main`. Otherwise the next merge that touches the site redeploys it.
+3. Firebase console → Hosting → Release history → pick the previous release → **Rollback**.
+4. **Fix `main`:** merge a revert of the bad commit. While the workflow is paused, this does not deploy.
+5. **Resume and redeploy the corrected `main`,** then confirm that the run completed:
+
+   ```sh
+   gh workflow enable deploy-site.yml
+   gh workflow run deploy-site.yml --ref main
+   gh run watch "$(gh run list --workflow deploy-site.yml --event workflow_dispatch --limit 1 --json databaseId --jq '.[0].databaseId')"
+   ```
 
 ## Revoke access
 
-1. **Contain immediately:** disable the deploy service account. It can no longer authenticate or obtain new tokens:
+1. **Contain immediately:** disable the deploy service account. It can no longer authenticate, and Google rejects the access tokens already issued to it:
 
    ```sh
    gcloud iam service-accounts disable github-hosting-deployer@chitva-ai.iam.gserviceaccount.com --project chitva-ai
    ```
 
-   Access tokens issued before that expire within one hour (the default lifetime). Check Hosting → Release history for releases you don't recognise during that window, and roll them back.
+   Check Hosting → Release history for releases you don't recognise, and roll them back (see above).
 2. **Stop future token exchanges:** remove the `roles/iam.workloadIdentityUser` binding on the service account, or disable the `github-oidc` provider.
-3. Investigate, then re-enable the service account (`gcloud iam service-accounts enable …`) only once the cause is fixed. There is no key to rotate.
+3. **Wait before re-enabling.** Re-enabling the account makes any unexpired tokens valid again. Wait at least **one hour** after disabling (the maximum lifetime of the tokens this workflow obtains), fix the cause, then run `gcloud iam service-accounts enable …` and restore step 2. There is no key to rotate.

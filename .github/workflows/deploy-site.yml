@@ -145,7 +145,9 @@ jobs:
         with:
           script: |
             const marker = '<!-- firebase-hosting-preview -->';
-            const body = `${marker}\n**Website preview:** ${process.env.URL}\n\nCommit \`${context.sha.slice(0, 7)}\` · expires ${process.env.EXPIRES}`;
+            // The PR head commit (context.sha is GitHub's temporary merge commit).
+            const sha = context.payload.pull_request?.head.sha ?? context.sha;
+            const body = `${marker}\n**Website preview:** ${process.env.URL}\n\nCommit \`${sha.slice(0, 7)}\` · expires ${process.env.EXPIRES}`;
             const { owner, repo } = context.repo;
             const issue_number = context.issue.number;
             const comments = await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number });
