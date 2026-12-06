@@ -3,6 +3,7 @@ import Emblem from './Emblem.astro';
 import Wordmark from './Wordmark.astro';
 
 const year = new Date().getFullYear();
+const REPO_URL = 'https://github.com/chitva-ai/chitva-ai';
 ---
 <footer class="site-footer">
   <div class="container footer-inner">
@@ -17,13 +18,16 @@ const year = new Date().getFullYear();
     <nav class="footer-nav" aria-label="Footer">
       <ul>
         <li><a href="https://app.chitvaai.com">Chitváài Map</a></li>
-        <li><a href="https://github.com/chitva-ai/chitva-ai">GitHub</a></li>
+        <li><a href={REPO_URL}>GitHub</a></li>
+        <li><a href={`${REPO_URL}/blob/main/docs/ROADMAP.md`}>Roadmap</a></li>
         <li><a href="https://www.linkedin.com/company/chitvaai">LinkedIn</a></li>
       </ul>
     </nav>
 
     <p class="footer-meta">
-      © {year} Chitváài (Chitva AI). Open source under the Apache License 2.0. Built in the open by people, with AI.
+      © {year} Chitváài (Chitva AI). Code under the
+      <a href={`${REPO_URL}/blob/main/LICENSE`}>Apache License 2.0</a>, documentation under
+      <a href={`${REPO_URL}/blob/main/docs/LICENSE.md`}>CC BY 4.0</a>. Built in the open by people, with AI.
     </p>
   </div>
 </footer>

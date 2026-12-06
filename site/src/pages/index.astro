@@ -26,6 +26,11 @@ const capabilities: { title: string; status: StatusKind; body: string }[] = [
     body: 'Accepting a draft, or dragging it into place, makes it yours and pins it. Dismissed suggestions stay dismissed and are not proposed again.',
   },
   {
+    title: 'Chitanion, a guided first run',
+    status: 'live',
+    body: 'New to the Map? Chitanion walks you through a sample map and suggests one structural move at a time: park a tangent, surface a tension, lock a decision. Hover to preview what will change. Nothing moves until you click, and a single undo puts it back.',
+  },
+  {
     title: 'Insights across the map',
     status: 'live',
     body: 'Ask for cross-connections and tensions you might have missed. They arrive as drafts too, so you decide what is true.',
@@ -239,7 +244,8 @@ const openAreas = [
         <p class="eyebrow">Build with us</p>
         <h2 id="build-heading" class="section-title">Open source, and open to you</h2>
         <p class="lede">
-          Chitváài is developed in public on GitHub under the Apache License 2.0. It is also an open
+          Chitváài is developed in public on GitHub: code under the Apache License 2.0, documentation
+          under CC BY 4.0. It is also an open
           collaboration experiment: AI agents do much of the groundwork, and people bring the judgement,
           craft and care that make it worth using.
         </p>
@@ -254,8 +260,10 @@ const openAreas = [
               <a href={`${REPO_URL}/issues`}>open an issue</a> about what helped or got in your way.
             </li>
             <li>
-              <strong>Pick something scoped.</strong> Read the repository’s contribution notes and choose an
-              open issue. <Status kind="progress" />
+              <strong>Pick something scoped.</strong> Read the
+              <a href={`${REPO_URL}/blob/main/CONTRIBUTING.md`}>contribution guide</a> and choose a
+              <a href={`${REPO_URL}/issues?q=is%3Aopen+label%3A%22good+first+issue%22`}>good first issue</a> or another
+              <a href={`${REPO_URL}/issues?q=is%3Aopen+label%3Aopportunity`}>open work package</a>.
             </li>
             <li>
               <strong>Propose a change.</strong> Open a pull request. Every change is reviewed by a person
@@ -276,10 +284,12 @@ const openAreas = [
               <li><strong>Learning.</strong> Real AI-native product engineering, in the open, alongside people who care about craft.</li>
               <li><strong>Recognition.</strong> Contributions are attributed publicly to the people who made them.</li>
               <li><strong>Reputation.</strong> A visible, verifiable track record of work you can point to.</li>
+              <li><strong>Reusable assets.</strong> Everything is open source, so you can reuse what you build under its licence.</li>
             </ul>
             <p class="offer-terms">
-              To be clear: contributing does not create equity, revenue share or payment. Anything beyond
-              learning, recognition and reputation would need an explicit, written agreement.
+              To be clear: contributing does not create equity, revenue share, payment or employment. Anything
+              beyond learning, recognition, reputation and reusable assets would need an explicit, written
+              agreement.
             </p>
           </div>
 
@@ -289,7 +299,6 @@ const openAreas = [
               View on GitHub
             </a>
             <a class="cv-button cv-button--secondary site-cta" href={LINKEDIN_URL}>Follow on LinkedIn</a>
-            <!-- TODO founder: Slack invite URL -->
             <p class="channel-note">Community Slack: invite link coming soon.</p>
           </div>
         </div>

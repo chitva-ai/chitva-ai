@@ -2,6 +2,15 @@
   "name": "chitva-ai-map",
   "private": true,
   "version": "0.1.0",
+  "description": "Chitváài Map: an open-source, AI-native canvas that turns live conversation into a human-owned visual map. AI proposes; people decide.",
+  "homepage": "https://chitvaai.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/chitva-ai/chitva-ai.git"
+  },
+  "bugs": {
+    "url": "https://github.com/chitva-ai/chitva-ai/issues"
+  },
   "license": "Apache-2.0",
   "type": "module",
   "scripts": {

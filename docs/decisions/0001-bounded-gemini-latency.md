@@ -1,9 +1,9 @@
 # ADR-0001: Bound Gemini synthesis latency and make failures observable
 
-Status: accepted (implemented on `fix/synthesis-timeout-logging`, not yet deployed) · 2026-12-02
+Status: accepted · 2026-12-02 · Implemented in [#1](https://github.com/chitva-ai/chitva-ai/pull/1) and in production since 2 December 2026
 
 ## 1. Problem and user impact
-Prod logs on 2026-11-27 show `/api/synthesize` taking 208 s and 242 s. One request ended in a 502 with no error logged. For a *live* conversation-mapping tool this is a hard failure: a node arriving four minutes after the utterance has no value, and the user has no feedback during the wait. Nobody could diagnose the 502 because the server only returned the error to the client.
+Production logs from 2026-11-27 show `/api/synthesize` taking 208 s and 242 s. One request ended in a 502 with no error logged. For a *live* conversation-mapping tool this is a hard failure: a node arriving four minutes after the utterance has no value, and the user has no feedback during the wait. Nobody could diagnose the 502 because the server only returned the error to the client.
 
 ## 2. Constraints and assumptions
 - Gen AI SDK 3.6.1; `generateContent` accepts `config.abortSignal`. The abort is client-side only, so the server-side generation may still be billed.
@@ -36,7 +36,7 @@ A per-attempt timeout ladder: primary 20 s → (primary retry only on 429/503) �
 - 100% of 5xx responses have a matching `synthesis_failed` log entry with a `kind`.
 - Fallback rate (`gemini_attempt_failed` count / requests) visible and < 10%.
 
-## AWS ↔ GCP notes
+## Notes for readers familiar with AWS
 - JSON-to-stdout → Cloud Logging `jsonPayload` is the equivalent of Lambda/ECS JSON logs → CloudWatch Logs Insights. Severity mapping is automatic in GCP; in CloudWatch you parse it yourself.
 - Log-based metrics in Cloud Monitoring ≈ CloudWatch metric filters.
 - Cloud Run's 300 s request timeout ≈ the ALB idle timeout on ECS/Fargate. In both cases the app must enforce its own downstream deadlines.

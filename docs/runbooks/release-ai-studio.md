@@ -1,29 +1,34 @@
-# Runbook: release through AI Studio (current, deliberate path)
+# Runbook: release through Google AI Studio (current path)
 
-Decision 2026-12-02: production stays in the AI Studio-managed project and **AI Studio is the release tool**. ADR-0002 (owned project + CI deploys) is deferred, not rejected.
-
-> `<prod-project>` = the AI Studio-managed project ID, kept in the maintainers' private notes.
+Production (`app.chitvaai.com`) runs in a Google AI Studio-managed project, and AI Studio is the release tool. Moving to an owned project with CI-driven releases is designed but deferred ([ADR-0002](../decisions/0002-own-the-gcp-project.md), [future runbook](./deploy.md)). Releases are made by maintainers; contributors only need the first step.
 
 ## Release checklist
-1. **Change in git first.** Branch → PR → CI green (`npm run lint && npm test && npm run build`).
-2. **Apply to AI Studio** (Code view). For agents: `window.monaco.editor.getModels()`. Patch the model and compare the SHA-256 against the PR branch file before saving.
-   - Create new modules **before** saving files that import them. A missing import crashes the dev server, and AI Studio then auto-starts its agent ("The dev server didn't start"). **Cancelling that agent restores an older snapshot and can drop new files.** Re-check the file tree afterwards.
-   - `package.json` start/build scripts: AI Studio deploys run `npm start`. Don't switch to the compiled `build/server.mjs` path there without testing a publish.
-3. **Test on the dev server.** Open the preview's dev-server URL in its own tab and hit `/api/health`. Run the eval cases from that origin (method: `evals/reports/2026-12-02-candidate-vs-prod.md`). Ship only if there are 0 invariant violations and no metric regresses.
-4. **Publish.** Publish → Republish → (spend cap) → Continue with free URL → Publish your app. This shifts **100% of traffic immediately**; there is no staged rollout.
+
+1. **Change in git first.** Every change lands on `main` through a pull request with a green CI gate (`npm run lint && npm test && npm run build`). Git is the source of truth.
+2. **Apply the change in AI Studio.** Copy the changed files from `main` into the AI Studio project and confirm each file matches the version in git (for example by comparing SHA-256 hashes).
+   - Create new modules before saving the files that import them. A missing import stops the AI Studio development server, and AI Studio may then start an automatic repair that restores an older snapshot. Re-check the file tree after any automatic repair.
+   - AI Studio deploys run `npm start`. Do not change the start or build scripts there without testing a publish.
+3. **Test before publishing.** Check `/api/health` on the AI Studio development server and run the synthesis eval cases against it. Ship only with 0 invariant violations and no regression against the last report in [`evals/reports/`](../../evals/reports/).
+4. **Publish.** Publishing shifts 100% of traffic to the new revision immediately; there is no staged rollout.
 5. **Verify production** within 10 minutes:
-   - `gcloud run revisions list --service chitva-ai --region asia-east1 --project <prod-project>`: the new revision is at 100%.
-   - `curl https://app.chitvaai.com/api/health` and `https://chitva.ai.studio/api/health` both return 200.
+   - `curl https://app.chitvaai.com/api/health` returns 200.
    - `EVAL_BASE_URL=https://app.chitvaai.com npm run eval` shows no regression against the last report.
-   - Cloud Logging `jsonPayload.message="synthesis_ok"`: `kindDefaulted`/`summaryMissing` should stay at 0.
-6. **Sync back to git.** Changes made directly in AI Studio (e.g. the 2026-12-02 status banner and URL change) are not in the repo until you push them with AI Studio → GitHub. Do that after every release so git stays the source of truth.
+   - Structured logs show `synthesis_ok` entries and no new `synthesis_failed` pattern.
+6. **Sync back to git.** If anything was changed directly in AI Studio, push it back to the repository through a pull request so `main` and production stay identical.
 
 ## Rollback
-AI Studio → Versions → restore the previous version → Republish. Previous Cloud Run revisions are retained (`chitva-ai-0000N-*`). End-user `update-traffic` on the managed project is **untested** and may be denied like deploys.
+
+In AI Studio, restore the previous version and publish again. Previous Cloud Run revisions are retained.
 
 ## Known limits of this path
+
 - No staged rollout, no automated deploy, no CI-triggered release.
-- Secrets are configured through AI Studio rather than Secret Manager.
-- Default compute service account.
+- Secrets are configured through AI Studio rather than a secret manager.
+- The runtime uses the platform's default service account.
 
 Revisit ADR-0002 when one of these starts to hurt.
+
+## Tips
+
+- Attach images to AI Studio chats as PNG, JPEG or WebP. An SVG attachment caused every later request in that chat to fail with "invalid argument"; commit logos as files instead.
+- Start a new AI Studio chat for each task. Long histories make even trivial requests slow and have caused time-outs.

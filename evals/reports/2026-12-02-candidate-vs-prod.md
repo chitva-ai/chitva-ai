@@ -25,4 +25,4 @@ Sample candidate outputs:
 - dismissed (Kubernetes) → open question about scaling control; no re-proposal
 
 Verdict: ship. Clear quality gain, no invariant violations, no latency regression.
-Status: saved in AI Studio, **not published** (publish click requires founder approval).
+Status at the time of writing: saved in AI Studio, **not yet published** (publishing requires maintainer approval). It was published later the same day; see the `2026-12-02T121343` report.

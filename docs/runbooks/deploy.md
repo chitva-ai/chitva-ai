@@ -1,6 +1,6 @@
-# Runbook: deploy & roll back (owned project, ADR-0002) — FUTURE
+# Runbook: deploy and roll back in an owned project (future, ADR-0002)
 
-> **Not the current release path.** ADR-0002 is deferred; production releases go through AI Studio (`docs/runbooks/release-ai-studio.md`). This runbook applies only once an owned project exists.
+> **Not the current release path.** [ADR-0002](../decisions/0002-own-the-gcp-project.md) is deferred; production releases go through AI Studio ([`release-ai-studio.md`](./release-ai-studio.md)). This runbook applies only once an owned project exists.
 
 Prerequisite: ADR-0002 approved and `infra/bootstrap.sh --apply` run once.
 
@@ -17,7 +17,7 @@ gcloud run services update-traffic chitva-ai --region asia-east1 --project chitv
   --to-revisions <previous-revision>=100
 ```
 
-## Domain cutover (one-time, founder-approved)
+## Domain cutover (one-time, maintainer-approved)
 1. Deploy to `chitva-ai-prod` and verify the `*.run.app` URL plus the eval.
 2. `gcloud domains verify chitvaai.com` (Search Console) with the account that owns the new project.
 3. Create the `app.chitvaai.com` domain mapping in `chitva-ai-prod`. Wait for the managed certificate (`gcloud beta run domain-mappings describe …` → `CertificateProvisioned=True`).

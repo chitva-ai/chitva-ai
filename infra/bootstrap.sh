@@ -57,7 +57,7 @@ exists gcloud iam service-accounts describe "$RUNTIME_SA" --project "$PROJECT_ID
   run gcloud iam service-accounts create "${SERVICE}-runtime" --project "$PROJECT_ID" \
     --display-name="Chitvaai Map runtime"
 
-# 4. Secret: value is piped from the Keychain cache, never on argv -------------
+# 4. Secret: the value is read from stdin, never passed on argv ----------------
 if ! exists gcloud secrets describe "$SECRET" --project "$PROJECT_ID"; then
   run gcloud secrets create "$SECRET" --project "$PROJECT_ID" --replication-policy=automatic
   echo "# then add the value without echoing it:"

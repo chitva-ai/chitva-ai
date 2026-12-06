@@ -1,0 +1,53 @@
+# Changelog
+
+Notable changes to Chitváài Map and this repository. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The project does not tag releases yet; production is released from `main` and changes are listed here by area, newest first, with links to the pull requests that introduced them.
+
+## [Unreleased]
+
+### Added
+
+- **Chitanion guided first run.** New visitors start on a sample map and are offered three consent-based, reversible structural moves (Chitcodes): `/park-tangent`, `/surface-tension` and `/lock-decision`. Each move previews the nodes it affects on hover, runs only on an explicit click as a single Yjs transaction, and can be undone with `Cmd/Ctrl+Z`. Includes Parking Lot and Decision Card node variants and tests for the full flow.
+- **Website v1** (`site/`): a static Astro site built on the shared design system, with Live / In progress / Exploring labels on every capability, no client JavaScript beyond a small theme script, and Firebase Hosting configuration. ([#15](https://github.com/chitva-ai/chitva-ai/pull/15))
+- **Strategy and contributor guide:** `docs/STRATEGY.md` (vision, mission, principles, product direction, objectives) and `docs/community/BUILD-WITH-US.md`. ([#13](https://github.com/chitva-ai/chitva-ai/pull/13))
+- **Open-collaboration foundation:** Apache-2.0 licence for code and CC-BY-4.0 for documentation, `NOTICE`, `CONTRIBUTING.md` with DCO sign-off and an AI-assisted contribution policy, Code of Conduct, security policy, issue and pull request templates, and the first scoped work packages (issues [#16](https://github.com/chitva-ai/chitva-ai/issues/16)–[#21](https://github.com/chitva-ai/chitva-ai/issues/21)). ([#12](https://github.com/chitva-ai/chitva-ai/pull/12))
+- **Design system v1.1** in `packages/ui`: design tokens, shared components, a Tailwind bridge, and tests that keep the spec in `docs/design/DESIGN.md` and the tokens in step and check contrast. ([#11](https://github.com/chitva-ai/chitva-ai/pull/11))
+- **In-app status banner** showing which product stages are Live and which are Exploring.
+- **Synthesis eval harness** (`npm run eval`): an 8-case black-box evaluation of invariant violations, tension and question recall, summary coverage and latency, with recorded reports in `evals/reports/`. ([#4](https://github.com/chitva-ai/chitva-ai/pull/4))
+- **Synthesis diagnostics:** per-request counters for every field the server had to default, logged with each response. ([#4](https://github.com/chitva-ai/chitva-ai/pull/4))
+- **Owned-environment tooling (not in use yet):** a dry-run-by-default GCP bootstrap script (`infra/bootstrap.sh`), a manual deploy workflow that stages a no-traffic revision and smoke-tests it, and a runbook. See [ADR-0002](docs/decisions/0002-own-the-gcp-project.md). ([#5](https://github.com/chitva-ai/chitva-ai/pull/5))
+- **Theme-aware SVG favicon** with an ICO fallback. ([#3](https://github.com/chitva-ai/chitva-ai/pull/3))
+- **Continuous integration:** lint, test and build on every pull request and on `main`. ([#2](https://github.com/chitva-ai/chitva-ai/pull/2))
+- **Architecture decision records:** [ADR-0001](docs/decisions/0001-bounded-gemini-latency.md) (bounded model latency) and [ADR-0002](docs/decisions/0002-own-the-gcp-project.md) (owning the production environment, deferred).
+- `docs/ROADMAP.md` and this changelog.
+
+### Changed
+
+- **Synthesis quality:** the model's response schema now requires the fields each operation needs, and the prompt gives explicit rules for node kinds and relations. In the recorded eval this raised summary coverage from 0% to 100% and tension recall to 100%, with no invariant violations. ([#4](https://github.com/chitva-ai/chitva-ai/pull/4))
+- **Build:** `npm run build` also compiles the server with esbuild to `build/server.mjs`; `npm start` uses it when present. ([#1](https://github.com/chitva-ai/chitva-ai/pull/1))
+- CI also checks and builds the website, and the root type-check excludes `site/`.
+- Documentation prepared for a public repository: internal infrastructure identifiers redacted ([#22](https://github.com/chitva-ai/chitva-ai/pull/22)); internal operations notes replaced by this changelog and the roadmap.
+
+### Fixed
+
+- **Unbounded model latency:** every Gemini call now has a per-attempt deadline with escalation to a faster fallback model, typed errors (503, 504, 502) and structured JSON logs. Worst-case request time fell from about 240 seconds to about 33 seconds. ([#1](https://github.com/chitva-ai/chitva-ai/pull/1))
+- `npm install` no longer fails on conflicting dependency versions.
+
+### Removed
+
+- Stale copies of documents exported from Google AI Studio.
+- The unused `bun.lock`; npm and `package-lock.json` are the supported toolchain.
+
+## [0.1.0] - 2026-11-26
+
+Initial prototype, created in Google AI Studio.
+
+### Added
+
+- Spatial canvas of typed nodes and edges.
+- Dialogue panel with typed and spoken turns; a server-side Gemini pipeline that proposes typed graph changes.
+- Human-ownership rules for AI drafts: accept, dismiss, pin.
+- Yjs CRDT document persisted in the browser, with Markdown and JSON export.
+- Command palette, inspector panel and preset sample sessions.
+
+[Unreleased]: https://github.com/chitva-ai/chitva-ai/commits/main
+[0.1.0]: https://github.com/chitva-ai/chitva-ai/commit/cf58875
