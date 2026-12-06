@@ -4,9 +4,10 @@ import ThoughtMap from '../components/ThoughtMap.astro';
 import Origins from '../components/Origins.astro';
 import Status, { type StatusKind } from '../components/Status.astro';
 import HeroBackdrop from '../components/HeroBackdrop.astro';
+import RepoLink from '../components/RepoLink.astro';
+import { REPO_PUBLIC, REPO_URL } from '../lib/links';
 
 const APP_URL = 'https://app.chitvaai.com';
-const REPO_URL = 'https://github.com/chitva-ai/chitva-ai';
 const LINKEDIN_URL = 'https://www.linkedin.com/company/chitvaai';
 
 /* Every capability carries a status. Live = verified in the app source
@@ -251,8 +252,10 @@ const openAreas = [
         <p class="eyebrow">Build with us</p>
         <h2 id="build-heading" class="section-title">Open source, and open to you</h2>
         <p class="lede">
-          Chitváài is developed in public on GitHub: code under the Apache License 2.0, documentation
-          under CC BY 4.0. It is also an open
+          {REPO_PUBLIC
+            ? 'Chitváài is developed in public on GitHub: code under the Apache License 2.0, documentation under CC BY 4.0.'
+            : 'Chitváài’s code is licensed under the Apache License 2.0 and its documentation under CC BY 4.0. The GitHub repository opens soon.'}
+          It is also an open
           collaboration experiment: AI agents do much of the groundwork, and people bring the judgement,
           craft and care that make it worth using.
         </p>
@@ -264,13 +267,13 @@ const openAreas = [
           <ol class="steps">
             <li>
               <strong>Use it.</strong> Try <a href={APP_URL}>Chitváài Map</a> on a real conversation and
-              <a href={`${REPO_URL}/issues`}>open an issue</a> about what helped or got in your way.
+              <RepoLink path="/issues">open an issue</RepoLink> about what helped or got in your way.
             </li>
             <li>
               <strong>Pick something scoped.</strong> Read the
-              <a href={`${REPO_URL}/blob/main/CONTRIBUTING.md`}>contribution guide</a> and choose a
-              <a href={`${REPO_URL}/issues?q=is%3Aopen+label%3A%22good+first+issue%22`}>good first issue</a> or another
-              <a href={`${REPO_URL}/issues?q=is%3Aopen+label%3Aopportunity`}>open work package</a>.
+              <RepoLink path="/blob/main/CONTRIBUTING.md">contribution guide</RepoLink> and choose a
+              <RepoLink path="/issues?q=is%3Aopen+label%3A%22good+first+issue%22">good first issue</RepoLink> or another
+              <RepoLink path="/issues?q=is%3Aopen+label%3Aopportunity">open work package</RepoLink>.
             </li>
             <li>
               <strong>Propose a change.</strong> Open a pull request. Every change is reviewed by a person
@@ -301,11 +304,18 @@ const openAreas = [
           </div>
 
           <div class="channels">
-            <a class="cv-button cv-button--primary site-cta" href={REPO_URL}>
-              <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z" /></svg>
-              View on GitHub
-            </a>
-            <a class="cv-button cv-button--secondary site-cta" href={LINKEDIN_URL}>Follow on LinkedIn</a>
+            {REPO_PUBLIC ? (
+              <a class="cv-button cv-button--primary site-cta" href={REPO_URL}>
+                <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z" /></svg>
+                View on GitHub
+              </a>
+            ) : (
+              <span class="cv-button cv-button--secondary site-cta site-cta--soon">
+                <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z" /></svg>
+                GitHub <Status kind="soon" />
+              </span>
+            )}
+            <a class={`cv-button ${REPO_PUBLIC ? 'cv-button--secondary' : 'cv-button--primary'} site-cta`} href={LINKEDIN_URL}>Follow on LinkedIn</a>
             <p class="channel-note">Community Slack: invite link coming soon.</p>
           </div>
         </div>
@@ -649,6 +659,13 @@ const openAreas = [
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-3);
+  }
+
+  /* The repository is private until launch: shown, not clickable (src/lib/links.ts). */
+  .site-cta--soon {
+    pointer-events: none;
+    color: var(--ink-secondary);
+    border-style: dashed;
   }
 
   .channel-note {

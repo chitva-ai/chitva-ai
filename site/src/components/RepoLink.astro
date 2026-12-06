@@ -1,0 +1,13 @@
+---
+/**
+ * A link into the GitHub repository: a normal link once the repository is
+ * public, plain text before that (see src/lib/links.ts).
+ */
+import { REPO_PUBLIC, repoUrl } from '../lib/links';
+
+interface Props {
+  path?: string;
+}
+const { path = '' } = Astro.props;
+---
+{REPO_PUBLIC ? <a href={repoUrl(path)}><slot /></a> : <slot />}

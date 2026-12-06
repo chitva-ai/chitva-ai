@@ -1,9 +1,11 @@
 ---
 import Emblem from './Emblem.astro';
 import Wordmark from './Wordmark.astro';
+import RepoLink from './RepoLink.astro';
+import Status from './Status.astro';
+import { REPO_PUBLIC, REPO_URL, repoUrl } from '../lib/links';
 
 const year = new Date().getFullYear();
-const REPO_URL = 'https://github.com/chitva-ai/chitva-ai';
 ---
 <footer class="site-footer">
   <div class="container footer-inner">
@@ -18,16 +20,22 @@ const REPO_URL = 'https://github.com/chitva-ai/chitva-ai';
     <nav class="footer-nav" aria-label="Footer">
       <ul>
         <li><a href="https://app.chitvaai.com">Chitváài Map</a></li>
-        <li><a href={REPO_URL}>GitHub</a></li>
-        <li><a href={`${REPO_URL}/blob/main/docs/ROADMAP.md`}>Roadmap</a></li>
+        {REPO_PUBLIC ? (
+          <>
+            <li><a href={REPO_URL}>GitHub</a></li>
+            <li><a href={repoUrl('/blob/main/docs/ROADMAP.md')}>Roadmap</a></li>
+          </>
+        ) : (
+          <li class="footer-soon">GitHub <Status kind="soon" /></li>
+        )}
         <li><a href="https://www.linkedin.com/company/chitvaai">LinkedIn</a></li>
       </ul>
     </nav>
 
     <p class="footer-meta">
       © {year} Chitváài (Chitva AI). Code under the
-      <a href={`${REPO_URL}/blob/main/LICENSE`}>Apache License 2.0</a>, documentation under
-      <a href={`${REPO_URL}/blob/main/docs/LICENSE.md`}>CC BY 4.0</a>. Built in the open by people, with AI.
+      <RepoLink path="/blob/main/LICENSE">Apache License 2.0</RepoLink>, documentation under
+      <RepoLink path="/blob/main/docs/LICENSE.md">CC BY 4.0</RepoLink>. Built in the open by people, with AI.
     </p>
   </div>
 </footer>
@@ -84,6 +92,15 @@ const REPO_URL = 'https://github.com/chitva-ai/chitva-ai';
     display: inline-flex;
     align-items: center;
     min-block-size: 2.5rem;
+    font-weight: 500;
+  }
+
+  .footer-soon {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-block-size: 2.5rem;
+    color: var(--ink-secondary);
     font-weight: 500;
   }
 

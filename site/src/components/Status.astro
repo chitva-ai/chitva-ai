@@ -1,6 +1,6 @@
 ---
 /** Honesty label shown on every capability. */
-export type StatusKind = 'live' | 'progress' | 'exploring';
+export type StatusKind = 'live' | 'progress' | 'exploring' | 'soon';
 interface Props {
   kind: StatusKind;
 }
@@ -8,6 +8,7 @@ const LABELS: Record<StatusKind, string> = {
   live: 'Live',
   progress: 'In progress',
   exploring: 'Exploring',
+  soon: 'Coming soon',
 };
 const { kind } = Astro.props;
 ---

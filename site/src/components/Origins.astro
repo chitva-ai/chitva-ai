@@ -17,8 +17,8 @@
  */
 import GrowthArt from './GrowthArt.astro';
 import { grow, summarise, RULES, CAPABILITY_IDS, type CapabilityId } from '../lib/growth';
+import { REPO_PUBLIC, repoUrl } from '../lib/links';
 
-const REPO_URL = 'https://github.com/chitva-ai/chitva-ai';
 const scene = grow();
 
 const stages = [
@@ -184,8 +184,14 @@ const rulesText = format(RULES);
           </p>
           <pre class="gx-rules" tabindex="0" aria-label="Growth rules as data"><code>{rulesText}</code></pre>
           <p>
-            Read the generator, <a href={`${REPO_URL}/blob/main/site/src/lib/growth.ts`}>growth.ts</a>, and
-            its tests on GitHub.
+            {REPO_PUBLIC ? (
+              <>
+                Read the generator, <a href={repoUrl('/blob/main/site/src/lib/growth.ts')}>growth.ts</a>, and
+                its tests on GitHub.
+              </>
+            ) : (
+              <>The generator (<code>growth.ts</code>) and its tests will be on GitHub when the repository opens.</>
+            )}
           </p>
         </div>
       </details>

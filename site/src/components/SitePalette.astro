@@ -18,8 +18,11 @@
  *
  * Progressive enhancement: the dialog and the header trigger stay hidden
  * unless the inline script runs, so the site still works without JS. No
- * bundle is emitted (the CI zero-JS guard still holds).
+ * bundle is emitted: the script is inline (counted by `npm run budget`).
  */
+import Status from './Status.astro';
+import { REPO_PUBLIC, REPO_URL } from '../lib/links';
+
 interface Item {
   label: string;
   keywords: string;
@@ -27,6 +30,8 @@ interface Item {
   theme?: 'light' | 'dark' | 'system';
   /** Toggles the 2D/3D experience (label is set when the palette opens). */
   experience?: boolean;
+  /** Shown but not actionable yet (e.g. GitHub while the repository is private). */
+  soon?: boolean;
   n?: number;
 }
 
@@ -40,7 +45,7 @@ const sections: Item[] = [
 
 const actions: Item[] = [
   { n: 1, href: 'https://app.chitvaai.com', label: 'Try the Map', keywords: 'open app launch demo try' },
-  { n: 2, href: 'https://github.com/chitva-ai/chitva-ai', label: 'View the source on GitHub', keywords: 'code repository open source contribute' },
+  { n: 2, href: REPO_PUBLIC ? REPO_URL : undefined, soon: !REPO_PUBLIC, label: 'View the source on GitHub', keywords: 'code repository open source contribute github coming soon' },
   { n: 3, href: 'https://www.linkedin.com/company/chitvaai', label: 'Follow on LinkedIn', keywords: 'social updates news follow' },
   { n: 4, theme: 'light', label: 'Use Warm Paper (light)', keywords: 'theme appearance light mode day' },
   { n: 5, theme: 'dark', label: 'Use Deep Slate (dark)', keywords: 'theme appearance dark mode night' },
@@ -99,8 +104,10 @@ const search = (i: Item) => `${i.label} ${i.keywords}`.toLowerCase();
           data-palette-experience={a.experience || undefined}
           data-search={search(a)}
           aria-keyshortcuts={`${a.n} Meta+${a.n} Control+${a.n}`}
+          aria-disabled={a.soon ? 'true' : undefined}
         >
           <span class="cv-menu-item__label">{a.label}</span>
+          {a.soon && <Status kind="soon" />}
           <kbd class="cv-kbd" aria-hidden="true" data-n-badge={a.n}>{a.n}</kbd>
         </button>
       )
@@ -224,6 +231,7 @@ const search = (i: Item) => `${i.label} ${i.keywords}`.toLowerCase();
     // Activating an item: links navigate natively, theme buttons reuse the header theme menu.
     items.forEach(function (el) {
       el.addEventListener('click', function () {
+        if (el.getAttribute('aria-disabled') === 'true') return; // "Coming soon": stay open, do nothing
         var theme = el.getAttribute('data-palette-theme');
         if (theme) {
           var option = document.querySelector('#theme-menu [data-theme-option="' + theme + '"]');
@@ -380,6 +388,11 @@ const search = (i: Item) => `${i.label} ${i.keywords}`.toLowerCase();
 
   .palette__item {
     text-decoration: none;
+  }
+
+  .palette__item[aria-disabled='true'] {
+    color: var(--ink-secondary);
+    cursor: default;
   }
 
   .palette__item:focus-visible {
