@@ -37,17 +37,18 @@ All live deploys (pushes to `main` and manual runs on any ref) share one concurr
 1. **Pause the workflow** so no new deploy can start during the rollback (running runs are not affected):
 
    ```sh
-   gh workflow disable deploy-site.yml
+   R=chitva-ai/chitva-ai   # every gh command below names the repository explicitly
+   gh workflow disable deploy-site.yml -R $R
    ```
 
 2. **Stop live deploys already started.** A deploy that is still uploading publishes after a console rollback and replaces it. Cancel every running or queued live run, and wait until none remain:
 
    ```sh
    for s in in_progress queued; do
-     gh run list --workflow deploy-site.yml --event push --status $s --json databaseId --jq '.[].databaseId'
-     gh run list --workflow deploy-site.yml --event workflow_dispatch --status $s --json databaseId --jq '.[].databaseId'
-   done | xargs -r -n1 gh run cancel
-   gh run list --workflow deploy-site.yml --limit 5   # confirm nothing is in progress or queued
+     gh run list -R $R --workflow deploy-site.yml --event push --status $s --json databaseId --jq '.[].databaseId'
+     gh run list -R $R --workflow deploy-site.yml --event workflow_dispatch --status $s --json databaseId --jq '.[].databaseId'
+   done | xargs -r -n1 gh run cancel -R $R
+   gh run list -R $R --workflow deploy-site.yml --limit 5   # confirm nothing is in progress or queued
    ```
 
 3. Firebase console → Hosting → Release history → pick the previous release → **Rollback**.
@@ -55,13 +56,13 @@ All live deploys (pushes to `main` and manual runs on any ref) share one concurr
 5. **Resume and redeploy the corrected `main`,** then confirm that the run completed:
 
    ```sh
-   gh workflow enable deploy-site.yml
-   sha=$(git ls-remote origin refs/heads/main | cut -f1)   # the corrected main
-   gh workflow run deploy-site.yml --ref main
+   gh workflow enable deploy-site.yml -R $R
+   sha=$(gh api repos/$R/commits/main --jq .sha)   # the corrected main, from the same repository
+   gh workflow run deploy-site.yml -R $R --ref main
    sleep 5   # let the run register; re-run the next line if it prints nothing
-   id=$(gh run list --workflow deploy-site.yml --event workflow_dispatch --branch main --commit "$sha" \
+   id=$(gh run list -R $R --workflow deploy-site.yml --event workflow_dispatch --branch main --commit "$sha" \
           --limit 1 --json databaseId --jq '.[0].databaseId')
-   gh run watch "$id" --exit-status   # must end in success for this exact commit
+   gh run watch "$id" -R $R --exit-status   # must end in success for this exact commit
    ```
 
 ## Revoke access
