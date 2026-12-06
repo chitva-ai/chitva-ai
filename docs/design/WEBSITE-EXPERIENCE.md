@@ -60,6 +60,10 @@ Each structure stands for one **human capability**: Curiosity, Craft, Rigour and
 
 **Why this interaction:** it makes "individual capabilities combine into emergent value" something you can test with one click, rather than a claim. Leaving Care out removes three of the five shared ideas.
 
+**A scroll story.** Where the viewport is tall enough (32rem and up) and JavaScript runs, the six steps become a story you scroll through. Every step's text is shown, with room between steps, and the picture stays pinned: beside the text on wide screens, above it on narrow ones (with the capabilities and Play just below the picture). The step that crosses the reading line (45% down the screen when the picture is beside the text, just below the pinned picture when it is above) is the stage drawn. Scrolling is never taken over: the page only follows the visitor, except when they ask for movement. Picking a step (a click or the arrow keys) glides its text to the reading line and shows its stage at once, without flickering through the stages passed. "Play from the start" glides through all six, about 2.4 s each, and any wheel, touch, key or click elsewhere hands control straight back. Without JavaScript, or on a short screen, the explorer stays compact: one stage's text at a time.
+
+**The open branch** at stage 6 is a way in, in both views: clicking (or tapping) it in 2D or 3D goes to "Build with us", and hovering names it ("Your branch: build with us"). It has a larger, invisible hit area that exists only once stage 6 shows it. Keyboard and screen reader users get the same destination from the visible "Add your branch" link in step 6, so the drawing itself stays a single image with no controls inside it.
+
 ## 4. 2D and 3D
 
 **One rule: both experiences have identical content, navigation and purpose.** The text, headings, controls, links and order are the same markup. Only the renderers differ.
@@ -69,7 +73,7 @@ Each structure stands for one **human capability**: Curiosity, Craft, Rigour and
 | Origins drawing | Static SVG rendered at build time (the front view) | The same elements with their depth, on a canvas; drag or use arrow keys to turn, `+`/`−` to zoom, `0` to reset |
 | Controls | Native radios (stages) and checkboxes (capabilities), driven by CSS `:has()` | The same radios and checkboxes |
 | Hero map | Flat | The map becomes a surface; AI drafts float above it, over a dashed outline of where they would land, until accepted |
-| JavaScript needed | None (the status line, "Play from the start" and the switch are enhancements) | A ~6.5 KB gz chunk, fetched only when chosen |
+| JavaScript needed | None (the status line, the scroll story, "Play from the start", the clickable open branch and the switch are enhancements) | A ~6.5 KB gz chunk, fetched only when chosen |
 
 **What 3D adds, and why it is there.** The 2D drawing is literally the front view of a 3D structure; switching to 3D turns the camera so you see the depth the flat view hides: four capabilities living at different depths, bridged by collaboration. In the hero, depth carries the product's core rule: AI drafts don't settle on your map until you accept them. 3D is used in these two places only, where depth means something.
 
@@ -97,11 +101,11 @@ The site's honesty rule applies to metaphors too.
 ## 7. Accessibility
 
 - The SVG has a `<title>` and a `<desc>` describing the whole scene; the 3D canvas has `role="img"`, a label and the same description plus keyboard instructions.
-- Stages are a native radio group: arrow keys move between them, each radio's description is the stage text, and the chosen stage shows a visible focus ring.
+- Stages are a native radio group: arrow keys move between them, each radio's description is the stage text, and the chosen stage shows a visible focus ring. In the scroll story, choosing a stage also brings its text to the reading line; focus never moves on scroll.
 - Capabilities are native checkboxes with visible labels; hovering or focusing one highlights its part of the drawing (in 2D and 3D).
 - Without `:has()` support, every stage's text stays visible and the drawing shows the complete picture.
 - Forced colours: the drawing maps to `CanvasText` and `Canvas`, AI drafts to `LinkText` (still dashed), decorative light and backdrops are removed, and the 3D view maps the same roles to the same system colours.
-- Reduced motion: no transitions, no growth animation, no pulses, no camera flight; the 3D view opens directly at its angled view.
+- Reduced motion: no transitions, no growth animation, no pulses, no camera flight; the 3D view opens directly at its angled view. In the scroll story, picking a step, Play and the open branch jump instead of gliding (the page's `scroll-behavior` decides).
 
 ## 8. Performance and architecture decisions
 
@@ -112,7 +116,7 @@ The site's honesty rule applies to metaphors too.
 | Rendering loop | **On demand** (frames only while something changes) | Continuous `requestAnimationFrame` | No idle CPU or battery cost; pauses off-screen. |
 | Scope attributes | The two generated SVGs are style-less components styled by `.gx`-prefixed global rules | Scoped styles | Avoids ~500 `data-astro-cid-*` attributes in the HTML. |
 
-**Budget** (`npm run budget` in `site/`, enforced in CI): home page HTML ≤ 32 KB gz (now ~31 KB), inline scripts ≤ 5 KB gz, JavaScript loaded on page load ≤ 4 KB gz (now ~2 KB, the Origins controller), any lazy chunk ≤ 12 KB gz (3D: ~6.5 KB), all JavaScript ≤ 16 KB gz. This replaces a blanket "zero JS files" guard: the principle stays (nothing needs JavaScript to read or use), and the one opt-in chunk is capped instead.
+**Budget** (`npm run budget` in `site/`, enforced in CI): home page HTML ≤ 32 KB gz (now ~31 KB), inline scripts ≤ 5 KB gz, JavaScript loaded on page load ≤ 4 KB gz (now ~2.7 KB, the Origins controller), any lazy chunk ≤ 12 KB gz (3D: ~6.5 KB), all JavaScript ≤ 16 KB gz. This replaces a blanket "zero JS files" guard: the principle stays (nothing needs JavaScript to read or use), and the one opt-in chunk is capped instead.
 
 ## 9. Next (hypotheses, not commitments)
 

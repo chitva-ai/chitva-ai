@@ -11,6 +11,9 @@
  *   - 3D (opt-in): the same elements with their depth, drawn by a lazily
  *     loaded canvas renderer (src/scripts/growth3d.ts). The text, controls and
  *     navigation are this same markup in both modes.
+ * With the script and a tall enough viewport, the steps become a scroll story
+ * (`data-story`, src/scripts/experience.ts): the step at the reading line is
+ * the stage drawn, and the picture stays pinned.
  */
 import GrowthArt from './GrowthArt.astro';
 import { grow, summarise, RULES, CAPABILITY_IDS, type CapabilityId } from '../lib/growth';
@@ -352,10 +355,55 @@ const rulesText = format(RULES);
     outline-offset: 2px;
   }
 
-  /* Bodies collapse to the chosen stage only where :has() works; elsewhere every stage stays readable. */
+  /* Bodies collapse to the chosen stage only where :has() works; elsewhere every stage stays readable.
+     The scroll story keeps every step readable: the step at the reading line is the chosen one. */
   @supports selector(:has(*)) {
-    .gx-stage:not(:has(input:checked)) .gx-body {
+    .gx:not([data-story]) .gx-stage:not(:has(input:checked)) .gx-body {
       display: none;
+    }
+  }
+
+  /* ── Scroll story (the script sets data-story where the viewport is tall enough) ──
+     Room between steps turns scrolling into stepping; the picture stays in view,
+     small enough that it and its controls fit on screen. */
+  .gx[data-story] .gx-stage + .gx-stage {
+    margin-block-start: 28svh;
+  }
+
+  .gx[data-story] .gx-view {
+    inline-size: 100%;
+    max-inline-size: 72svh;
+    margin-inline: auto;
+  }
+
+  /* Narrow: the picture pins above the steps. A sticky grid item can't leave its
+     own row, so this layout is a flex column with the figure's parts as items. */
+  @media (max-width: 59.999rem) {
+    .gx[data-story] {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .gx[data-story] .gx-figure {
+      display: contents;
+    }
+
+    .gx[data-story] .gx-view {
+      order: -2;
+      position: sticky;
+      inset-block-start: var(--space-2);
+      z-index: 1;
+    }
+
+    .gx[data-story] .gx-caption {
+      order: -1;
+    }
+  }
+
+  /* The header is sticky from 56rem: pin the picture below it. */
+  @media (min-width: 56rem) and (max-width: 59.999rem) {
+    .gx[data-story] .gx-view {
+      inset-block-start: calc(var(--space-16) + var(--space-2));
     }
   }
 
@@ -667,6 +715,17 @@ const rulesText = format(RULES);
     stroke: var(--ink-secondary);
   }
 
+  /* The open branch's hit area: invisible, and live only with the script, once stage 6 shows it. */
+  .gx-art .gx-hit {
+    pointer-events: none;
+  }
+  .gx[data-js] .gx-art .gx-hit {
+    pointer-events: visible;
+  }
+  .gx[data-js] .gx-art .gx-branch {
+    cursor: pointer;
+  }
+
   .gx-art .gx-label {
     font-family: var(--font-body);
     font-size: 15px;
@@ -794,6 +853,10 @@ const rulesText = format(RULES);
   @media (forced-colors: active) {
     .gx-art :is(path, circle) {
       stroke: CanvasText !important;
+    }
+    /* The open branch's hit area stays invisible (same specificity as the kinds below). */
+    .gx-art .gx-hit {
+      stroke: none !important;
     }
     .gx-art :is(.k-possibility-end, .k-proposal-end, .emergent-ring, g.k-invite circle) {
       fill: Canvas !important;

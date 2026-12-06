@@ -2,8 +2,10 @@
  * Origins controls and the optional 2D/3D experience.
  *
  * Small and progressive: without this script the explorer still works (CSS
- * :has() drives stages and capabilities). This adds the status line, "Play
- * from the start", and the 2D/3D switch. The 3D renderer is a separate chunk,
+ * :has() drives stages and capabilities). This adds the status line, the
+ * scroll story (scrolling through the six steps moves the picture through the
+ * stages; "Play from the start" glides through them), the clickable open
+ * branch in 2D, and the 2D/3D switch. The 3D renderer is a separate chunk,
  * downloaded only when someone chooses 3D.
  *
  * The preference is stored like the theme override: `chitvaai-experience` =
@@ -13,6 +15,8 @@
 
 const KEY = 'chitvaai-experience';
 const STEP_MS = 1900;
+/* In the scroll story each step also glides into place, so allow time to see it grow. */
+const STORY_STEP_MS = 2400;
 
 export interface Renderer {
   start(): void;
@@ -34,7 +38,12 @@ export function initOrigins(): void {
   const announcer = gx.querySelector<HTMLElement>('[data-gx-announce]');
   const playButton = gx.querySelector<HTMLButtonElement>('[data-gx-play]');
   const resetButton = gx.querySelector<HTMLButtonElement>('[data-gx-reset]');
+  const steps = Array.from(gx.querySelectorAll<HTMLElement>('.gx-stage'));
+  const list = gx.querySelector<HTMLElement>('.gx-stage-list')!;
+  const view = gx.querySelector<HTMLElement>('.gx-view')!;
+  const tip = gx.querySelector<HTMLElement>('.gx-tip');
   const summaries: [number, number][] = JSON.parse(gx.dataset.summaries ?? '[]');
+  gx.dataset.js = '';
 
   /* ── Status: truthful counts for the current state ── */
   function updateStatus() {
@@ -52,12 +61,91 @@ export function initOrigins(): void {
     status.hidden = false;
   }
 
-  /* ── Play from the start: steps 1 → 6; any choice by the visitor stops it ── */
+  /* ── Scroll story: the step at the reading line is the stage shown ──
+     On only where the viewport is tall enough to keep the picture in view
+     beside (wide) or above (narrow) the steps. Scrolling is never taken over:
+     the page only follows the visitor, except when they pick a step or press
+     Play, and then it glides (or jumps, under reduced motion: the global
+     scroll-behavior decides). */
+  const tall = matchMedia('(min-height: 32rem)');
+  let story = false;
+  let frame = 0;
+  /* While gliding to a chosen step, keep its stage instead of flickering through the ones passed. */
+  let heading = 0;
+  let headingTimer = 0;
+
+  function readingLine() {
+    const h = window.innerHeight;
+    if (view.getBoundingClientRect().left >= list.getBoundingClientRect().right - 1) return h * 0.45;
+    /* Stacked: just below the pinned picture. */
+    const pinned = (parseFloat(getComputedStyle(view).top) || 0) + view.offsetHeight;
+    return pinned + (h - pinned) * 0.3;
+  }
+
+  function sync() {
+    frame = 0;
+    if (!story) return;
+    const line = readingLine();
+    let active = 0;
+    steps.forEach((step, i) => {
+      if (step.getBoundingClientRect().top <= line) active = i + 1;
+    });
+    if (heading) {
+      if (active !== heading) return;
+      heading = 0;
+    }
+    if (active && !stages[active - 1].checked) choose(active);
+  }
+
+  function glide(stage: number) {
+    const step = steps[stage - 1];
+    if (!story || !step) return;
+    heading = stage;
+    window.clearTimeout(headingTimer);
+    headingTimer = window.setTimeout(() => {
+      heading = 0;
+      sync();
+    }, 1500);
+    window.scrollTo({ top: window.scrollY + step.getBoundingClientRect().top - readingLine() + 2 });
+  }
+
+  const onScroll = () => {
+    frame ||= requestAnimationFrame(sync);
+  };
+  new IntersectionObserver((entries) => {
+    if (entries.some((e) => e.isIntersecting)) {
+      window.addEventListener('scroll', onScroll, { passive: true });
+      /* A jump (a link, or the first scroll) may land before this callback: measure now. */
+      onScroll();
+    } else window.removeEventListener('scroll', onScroll);
+  }).observe(list);
+
+  function setStory() {
+    story = tall.matches;
+    if (story) gx!.dataset.story = '';
+    else delete gx!.dataset.story;
+    sync();
+  }
+  tall.addEventListener('change', setStory);
+
+  /* ── Play from the start: steps 1 → 6; any choice or scroll by the visitor stops it ── */
   let timer = 0;
   function stopPlay() {
     window.clearInterval(timer);
     timer = 0;
     if (playButton) playButton.textContent = 'Play from the start';
+  }
+  /* The visitor taking over (wheel, touch, keys, a click elsewhere) ends Play and any glide. */
+  for (const type of ['wheel', 'touchstart', 'keydown', 'pointerdown']) {
+    window.addEventListener(
+      type,
+      (e) => {
+        if (e.target instanceof Node && playButton?.contains(e.target)) return;
+        if (timer) stopPlay();
+        heading = 0;
+      },
+      { passive: true, capture: true },
+    );
   }
   function choose(stage: number) {
     const input = stages[stage - 1];
@@ -74,22 +162,59 @@ export function initOrigins(): void {
   function play() {
     if (timer) return stopPlay();
     let stage = 1;
-    choose(stage);
+    const go = (n: number) => {
+      choose(n);
+      glide(n);
+    };
+    go(stage);
     regrow();
     if (playButton) playButton.textContent = 'Stop';
-    timer = window.setInterval(() => {
-      choose(++stage);
-      if (stage >= stages.length) stopPlay();
-    }, STEP_MS);
+    timer = window.setInterval(
+      () => {
+        go(++stage);
+        if (stage >= stages.length) stopPlay();
+      },
+      story ? STORY_STEP_MS : STEP_MS,
+    );
   }
 
+  /* ── The open branch in 2D: as in 3D, it leads to "Build with us" ── */
+  const branch = gx.querySelector<SVGGElement>('.gx-branch');
+  let branchTip = false;
+  function hideBranchTip() {
+    if (branchTip && tip) tip.hidden = true;
+    branchTip = false;
+  }
+  branch?.addEventListener('click', () => {
+    hideBranchTip();
+    document.getElementById('build')?.scrollIntoView();
+  });
+  branch?.addEventListener('pointerenter', () => {
+    const mark = branch.querySelector('.k-invite circle')?.getBoundingClientRect();
+    if (!tip || !mark) return;
+    const box = view.getBoundingClientRect();
+    tip.textContent = 'Your branch: build with us';
+    tip.style.left = `${mark.left + mark.width / 2 - box.left}px`;
+    tip.style.top = `${mark.top - box.top}px`;
+    tip.hidden = false;
+    branchTip = true;
+  });
+  branch?.addEventListener('pointerleave', hideBranchTip);
+
   gx.addEventListener('change', (e) => {
-    if (e.isTrusted) stopPlay();
+    const input = e.target as HTMLInputElement;
+    if (e.isTrusted) {
+      stopPlay();
+      /* Picking a step (click or arrow keys) brings its text to the reading line. */
+      if (input.name === 'gx-stage') glide(Number(input.value));
+    }
+    hideBranchTip();
     updateStatus();
   });
   playButton?.addEventListener('click', play);
   if (playButton) playButton.hidden = false;
   updateStatus();
+  setStory();
 
   /* ── 2D / 3D ── */
   let renderer: Promise<Renderer> | null = null;

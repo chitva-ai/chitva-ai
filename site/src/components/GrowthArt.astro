@@ -61,9 +61,14 @@ const invite = dots('invite')[0];
         <circle class="emergent-core" cx={d.at.x} cy={d.at.y} r={d.r * 0.42} />
       </g>
     ))}
-    <g class={cls(invite)}>
-      <circle cx={invite.at.x} cy={invite.at.y} r={invite.r} />
-      <path d={`M${invite.at.x - 4.5} ${invite.at.y}h9M${invite.at.x} ${invite.at.y - 4.5}v9`} />
+    <!-- The open branch. With the script, clicking it goes to "Build with us",
+         as in 3D; the larger, invisible hit area exists only once it is shown. -->
+    <g class="gx-branch">
+      <circle class="gx-hit st6" cx={invite.at.x} cy={invite.at.y} r={invite.r * 2} />
+      <g class={cls(invite)}>
+        <circle cx={invite.at.x} cy={invite.at.y} r={invite.r} />
+        <path d={`M${invite.at.x - 4.5} ${invite.at.y}h9M${invite.at.x} ${invite.at.y - 4.5}v9`} />
+      </g>
     </g>
   </g>
   <g class="layer-labels">
