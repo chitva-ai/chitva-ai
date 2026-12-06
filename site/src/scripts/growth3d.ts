@@ -572,13 +572,25 @@ export function mount(gx: HTMLElement): Renderer {
     if (!drag || drag.id !== e.pointerId) return;
     const click = !drag.moved && e.type === 'pointerup';
     drag = null;
-    if (click && hovered?.el.kind === 'invite') document.getElementById('build')?.scrollIntoView({ behavior: reduce.matches ? 'auto' : 'smooth' });
+    if (click) {
+      /* Hit-test where the pointer was released: a touch tap has no pointermove,
+         so `hovered` may be unset. A tap also shows the tooltip touch can't hover for. */
+      const box = canvas.getBoundingClientRect();
+      const hit = hitTest(e.clientX - box.left, e.clientY - box.top);
+      if (hit?.el.kind === 'invite') {
+        document.getElementById('build')?.scrollIntoView({ behavior: reduce.matches ? 'auto' : 'smooth' });
+      } else if (hit !== hovered) {
+        const p = hit ? project(hit.dot!.at) : null;
+        showTip(hit, p?.x, p ? p.y - hit!.dot!.r * p.s : 0);
+      }
+    }
     request();
   };
   canvas.addEventListener('pointerup', endDrag);
   canvas.addEventListener('pointercancel', endDrag);
-  canvas.addEventListener('pointerleave', () => {
-    if (!drag) {
+  canvas.addEventListener('pointerleave', (e) => {
+    /* Touch pointers "leave" as soon as they lift; keep a tapped tooltip until the next tap. */
+    if (!drag && e.pointerType !== 'touch') {
       showTip(null);
       request();
     }
