@@ -8,6 +8,10 @@
  *   ⌘1–6 or 1–6        run a quick action             /       back to search
  *   >                  first in search: actions only  Esc     close
  *
+ * While the search box has text, a bare digit is typed into the query, so the
+ * action badges switch to ⌘1–6 (also while ⌘/Ctrl is held, as in the app) and
+ * the footer says so explicitly.
+ *
  * Progressive enhancement: the dialog and the header trigger stay hidden
  * unless the inline script runs, so the site still works without JS. No
  * bundle is emitted (the CI zero-JS guard still holds).
@@ -75,7 +79,7 @@ const search = (i: Item) => `${i.label} ${i.keywords}`.toLowerCase();
           aria-keyshortcuts={`${a.n} Meta+${a.n} Control+${a.n}`}
         >
           <span class="cv-menu-item__label">{a.label}</span>
-          <kbd class="cv-kbd" aria-hidden="true">{a.n}</kbd>
+          <kbd class="cv-kbd" aria-hidden="true" data-n-badge={a.n}>{a.n}</kbd>
         </a>
       ) : (
         <button
@@ -88,20 +92,23 @@ const search = (i: Item) => `${i.label} ${i.keywords}`.toLowerCase();
           aria-keyshortcuts={`${a.n} Meta+${a.n} Control+${a.n}`}
         >
           <span class="cv-menu-item__label">{a.label}</span>
-          <kbd class="cv-kbd" aria-hidden="true">{a.n}</kbd>
+          <kbd class="cv-kbd" aria-hidden="true" data-n-badge={a.n}>{a.n}</kbd>
         </button>
       )
     )}
 
-    <p class="palette__empty" role="status" hidden>No matches.</p>
+    <p class="palette__empty" role="status" hidden>
+      No matches.
+      <span class="palette__empty-hint">Press <kbd class="cv-kbd" data-mod="1–6">⌘1–6</kbd> to run a quick action anyway.</span>
+    </p>
   </div>
 
   <div class="palette__hints" aria-hidden="true">
     <span><kbd class="cv-kbd">↑</kbd><kbd class="cv-kbd">↓</kbd> navigate</span>
     <span><kbd class="cv-kbd">↵</kbd> open</span>
-    <span><kbd class="cv-kbd" data-mod="1–6">⌘1–6</kbd> action</span>
     <span><kbd class="cv-kbd">&gt;</kbd> actions only</span>
     <span><kbd class="cv-kbd">/</kbd> search</span>
+    <span class="palette__hint-chord"><kbd class="cv-kbd" data-mod="1–6">⌘1–6</kbd> run a quick action, even while typing a search</span>
   </div>
 </dialog>
 
@@ -119,6 +126,8 @@ const search = (i: Item) => `${i.label} ${i.keywords}`.toLowerCase();
     var nav = navigator.userAgentData;
     var mac = /mac|iphone|ipad|ipod/i.test((nav && nav.platform) || navigator.userAgent);
     var mod = mac ? '⌘' : 'Ctrl+';
+    var badges = [].slice.call(dialog.querySelectorAll('[data-n-badge]'));
+    var modHeld = false;
 
     [].forEach.call(document.querySelectorAll('[data-mod]'), function (el) {
       el.textContent = mod + el.getAttribute('data-mod');
@@ -149,6 +158,23 @@ const search = (i: Item) => `${i.label} ${i.keywords}`.toLowerCase();
       });
       empty.hidden = shown().length > 0;
       modeLabel.hidden = !q.actionsOnly;
+      renderBadges();
+    }
+
+    // Show what actually works: with text in the search box a bare digit is
+    // typed into the query, so the badges read ⌘N (as they do while ⌘ is held).
+    function renderBadges() {
+      var chordOnly = modHeld || (document.activeElement === input && query().text !== '');
+      badges.forEach(function (b) {
+        var n = b.getAttribute('data-n-badge');
+        b.textContent = chordOnly ? mod + n : n;
+      });
+    }
+
+    function releaseMod() {
+      if (!modHeld) return;
+      modHeld = false;
+      renderBadges();
     }
 
     function open() {
@@ -181,6 +207,12 @@ const search = (i: Item) => `${i.label} ${i.keywords}`.toLowerCase();
     });
 
     input.addEventListener('input', filter);
+    dialog.addEventListener('focusin', renderBadges); // search box ↔ results changes what a digit does
+    dialog.addEventListener('keyup', function (e) {
+      if (!e.metaKey && !e.ctrlKey) releaseMod();
+    });
+    dialog.addEventListener('close', releaseMod);
+    window.addEventListener('blur', releaseMod); // ⌘-Tab away never delivers the keyup
 
     dialog.addEventListener('click', function (e) {
       if (e.target === dialog) dialog.close(); // backdrop
@@ -188,6 +220,11 @@ const search = (i: Item) => `${i.label} ${i.keywords}`.toLowerCase();
 
     dialog.addEventListener('keydown', function (e) {
       if (e.isComposing) return;
+      if (e.key === 'Meta' || e.key === 'Control') {
+        modHeld = true;
+        renderBadges();
+        return;
+      }
       var list = shown();
       var inSearch = e.target === input;
       var index = inSearch ? -1 : list.indexOf(e.target);
@@ -349,8 +386,21 @@ const search = (i: Item) => `${i.label} ${i.keywords}`.toLowerCase();
     gap: var(--space-1);
   }
 
+  /* Its own row: the one shortcut that still works with text in the search box. */
+  .palette__hints .palette__hint-chord {
+    flex-basis: 100%;
+  }
+
+  .palette__empty-hint {
+    display: block;
+    margin-block-start: var(--space-1);
+    color: var(--ink-muted);
+    font-size: var(--text-hint);
+  }
+
   @media (max-width: 40rem) {
-    .palette__hints {
+    .palette__hints,
+    .palette__empty-hint {
       display: none;
     }
   }
