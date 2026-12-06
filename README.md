@@ -36,6 +36,17 @@ git clone https://github.com/chitva-ai/chitva-ai.git
 cd chitva-ai
 npm ci
 npm run dev        # http://localhost:3000  (PORT=... to change)
+```
+
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:669ac4e8fbec2599e4d73bb9bf7970e83d4a22ba052009dfa149e8c4496ed96e -->
+
+While `npm run dev` is running in the foreground, open a second terminal and run the health check:
+
+<!-- /coderabbit-ai-generated:v1 -->
+
+```bash
 curl http://localhost:3000/api/health
 ```
 
