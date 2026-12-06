@@ -4,7 +4,7 @@ The website (`site/`, https://chitvaai.com · https://chitva-ai.web.app) deploys
 
 | Event | What happens |
 |---|---|
-| Push to `main` touching `site/`, `packages/ui/`, `firebase.json`, `.firebaserc` or the workflow | Install, `astro check`, build (zero-JS guard), deploy to the **live** channel, smoke-test `/`, `/robots.txt` and the 404 page |
+| Push to `main` touching `site/`, `packages/ui/`, `firebase.json`, `.firebaserc` or the workflow | Install, `astro check`, tests, build, performance budget, deploy to the **live** channel, smoke-test `/`, `/robots.txt` and the 404 page |
 | Pull request from this repository (same paths) | Same build, then a **preview channel** `pr-<number>` that expires after 7 days; the URL is posted as a PR comment and updated on each push |
 | Pull request from a fork | Build and check only (forks get no deploy credentials) |
 | Manual | Actions → *Deploy website* → Run workflow |
@@ -23,7 +23,7 @@ The workflow has two jobs, so third-party code never runs where the OIDC token c
 
 | Job | `id-token` | Runs |
 |---|---|---|
-| `build` | no | `npm ci`, `astro check`, build, zero-JS guard; uploads `site/dist` as an artifact (kept 1 day) |
+| `build` | no | `npm ci`, `astro check`, tests, build, performance budget (`npm run budget`); uploads `site/dist` as an artifact (kept 1 day) |
 | `preview` / `live` | yes | Downloads `site/dist`, checks out only `firebase.json` and `.firebaserc`, installs the **pinned** Firebase CLI (`FIREBASE_TOOLS_VERSION`) with `--ignore-scripts`, then authenticates and deploys |
 
 **Accepted residual risk:** the Firebase CLI and its dependencies still run next to the token. It is pinned to an exact version and installed without lifecycle scripts. Upgrade it deliberately, in its own pull request.
