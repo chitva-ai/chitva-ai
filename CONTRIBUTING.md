@@ -87,6 +87,12 @@ Colours, spacing and type come from the tokens in `packages/ui/tokens.css`. Do n
 
 These live in `packages/core/core.test.ts`. A change that weakens one needs an explicit discussion first.
 
+## Review: what to expect
+
+1. **Automated first review in minutes.** [CodeRabbit](https://coderabbit.ai) reviews every non-draft PR, and each push after it, using the project rules in [`.coderabbit.yaml`](.coderabbit.yaml). It also checks the title (Conventional Commits), the description and AI disclosure. Its findings are advisory. Fix each one, or reply with your reason and resolve it. Useful commands in a PR comment: `@coderabbitai review` (review new commits), `@coderabbitai full review` (start over), `@coderabbitai pause` / `resume`, and `@coderabbitai` followed by a question.
+2. **Human review within 48 hours.** A maintainer reviews, and only a maintainer merges. To ask for a quicker look, post the PR link in Slack `#pr-review` using the pinned format.
+3. **Keep PRs small.** One issue per PR makes both reviews faster. Open a draft while you're still exploring: drafts aren't auto-reviewed.
+
 ## What contributors get, and what is not offered
 
 Be clear-eyed about this before investing time.

@@ -1,0 +1,174 @@
+# CodeRabbit review settings for chitva-ai.
+# Schema: https://coderabbit.ai/integrations/schema.v2.json
+# Goal: fast, high-signal first review on every PR. A human maintainer still reviews and merges.
+# CodeRabbit findings are advisory: fix them, or reply with a reason and resolve.
+language: en-GB
+tone_instructions: >-
+  Be concise and specific. Lead with correctness, security and the repository
+  invariants. Skip style nitpicks that tooling or the design tokens already cover.
+  Name the file and the fix.
+early_access: false
+
+reviews:
+  profile: chill
+  request_changes_workflow: false
+  high_level_summary: true
+  # Keep the author's PR description intact; it is permanent history (AGENTS.md).
+  high_level_summary_in_walkthrough: true
+  review_status: true
+  commit_status: true
+  fail_commit_status: false
+  collapse_walkthrough: true
+  changed_files_summary: true
+  sequence_diagrams: false
+  estimate_code_review_effort: true
+  assess_linked_issues: true
+  related_issues: true
+  related_prs: true
+  suggested_labels: false
+  suggested_reviewers: false
+  in_progress_fortune: false
+  poem: false
+  enable_prompt_for_ai_agents: true
+  abort_on_close: true
+
+  auto_review:
+    enabled: true
+    drafts: false
+    auto_incremental_review: true
+    ignore_title_keywords: ["WIP", "[skip review]"]
+
+  path_filters:
+    - "!**/package-lock.json"
+    - "!evals/reports/**/*.json"
+    - "!dist/**"
+    - "!build/**"
+    - "!site/dist/**"
+
+  path_instructions:
+    - path: "packages/core/**"
+      instructions: >-
+        Guard the tested invariants: AI never overwrites `human`, `ai_verified` or
+        pinned nodes (`isHumanProtected`); accepting or dragging an AI draft promotes it
+        to `ai_verified` and pins it; dismissed AI titles are never re-proposed; Chitcode
+        moves run only on explicit user action, as one Yjs transaction, and are undoable.
+        Flag any change that weakens one of these or edits `schema.ts` without a test
+        and an explanation in the PR description.
+    - path: "packages/ai/**"
+      instructions: >-
+        Server-only code. Every model call needs a deadline and a fallback (ADR-0001)
+        and must respect the cost controls and limits (ADR-0003). Logs carry metadata
+        only, never dialogue text, keys or personal data. Flag changes to the synthesis
+        prompt or response schema that are not covered by `npm run eval` evidence.
+    - path: "src/**"
+      instructions: >-
+        React UI. Never import `packages/ai` here. No hardcoded colours: use tokens from
+        `packages/ui/tokens.css`. Check keyboard access, focus management and ARIA for
+        any new interaction.
+    - path: "packages/ui/**"
+      instructions: >-
+        Design system. `tokens.css` is the only place values live, and its colour tables
+        must match `docs/design/DESIGN.md`. Text on terracotta uses `--on-accent`. Check
+        that contrast tests in `ui.test.ts` still cover new tokens.
+    - path: "site/**"
+      instructions: >-
+        Static Astro site for chitvaai.com. Pages must work without JavaScript; any
+        script must be small and lazy. Use design tokens, never raw colour values. Watch
+        the performance budget (`npm run budget`) and link targets.
+    - path: "{vite.config.ts,package.json,metadata.json,server.ts}"
+      instructions: >-
+        Google AI Studio is the production release path. Flag any edit to sections of
+        `vite.config.ts` marked "do not modify", to the `start` script or to
+        `metadata.json`, and any new or upgraded dependency: these need maintainer
+        approval stated in the PR.
+    - path: "{.github/workflows/**,infra/**}"
+      instructions: >-
+        Least-privilege `permissions`, actions pinned to a release or SHA, no secrets or
+        OIDC tokens exposed to pull requests from forks (deploys stay gated on
+        `head.repo.full_name == github.repository`). Changes here need maintainer approval.
+    - path: "**/*.test.ts"
+      instructions: >-
+        Tests should assert behaviour through public functions, cover the failure case,
+        and stay deterministic (no network, no real API keys, no timing flakiness).
+    - path: "**/*.md"
+      instructions: >-
+        Plain, concise British English. Check that links resolve, that claims of what
+        works point to evidence (test, eval report, log or URL), and that no secrets,
+        internal infrastructure identifiers or personal email addresses appear.
+    - path: ".github/DISCUSSION_TEMPLATE/**"
+      instructions: >-
+        Each file name must match an existing Discussions category slug (introductions,
+        q-a, ideas, initiatives, show-and-tell, governance). Keep forms short.
+
+  pre_merge_checks:
+    title:
+      mode: warning
+      requirements: >-
+        Conventional Commits: `type(scope): summary`, where type is one of feat, fix,
+        docs, test, build, ci, refactor, perf, chore. Summary in the imperative or
+        present tense, under 72 characters.
+    description:
+      mode: warning
+    issue_assessment:
+      mode: warning
+    custom_checks:
+      - name: AI involvement disclosed
+        mode: warning
+        instructions: >-
+          Pass if the PR description has an "AI involvement" section that names the
+          tool or agent used and how, or says "None". Fail if the section is missing or
+          still contains only the template comment.
+      - name: Protected areas approved
+        mode: warning
+        instructions: >-
+          Pass if the PR changes none of: `packages/core/schema.ts`, the synthesis
+          prompt or response schema in `packages/ai/`, sections of `vite.config.ts`
+          marked "do not modify", the `start` script in `package.json`, `metadata.json`,
+          `.github/workflows/`, `infra/`, licence files or `SECURITY.md`. If it changes
+          any of them, pass only if the PR description explains why and names the
+          maintainer who approved it.
+
+  tools:
+    gitleaks:
+      enabled: true
+    actionlint:
+      enabled: true
+    zizmor:
+      enabled: true
+    shellcheck:
+      enabled: true
+    yamllint:
+      enabled: true
+    osvScanner:
+      enabled: true
+    # Not configured in this repo; their defaults would mostly add noise.
+    biome:
+      enabled: false
+    eslint:
+      enabled: false
+    oxc:
+      enabled: false
+    languagetool:
+      enabled: false
+    markdownlint:
+      enabled: false
+    stylelint:
+      enabled: false
+    htmlhint:
+      enabled: false
+
+chat:
+  auto_reply: true
+  art: false
+
+knowledge_base:
+  code_guidelines:
+    enabled: true
+    filePatterns:
+      - "AGENTS.md"
+      - "CLAUDE.md"
+      - "CONTRIBUTING.md"
+      - "docs/design/DESIGN.md"
+      - "docs/community/COLLABORATION.md"
+  learnings:
+    scope: local
