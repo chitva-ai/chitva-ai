@@ -46,9 +46,20 @@ It runs, and reports each step separately:
 
 1. Find or open an issue (`npm run chit -- task` lists open opportunities). Scoped work packages carry the [`opportunity`](https://github.com/chitva-ai/chitva-ai/issues?q=is%3Aopen+label%3Aopportunity) label, and smaller starting points the [`good first issue`](https://github.com/chitva-ai/chitva-ai/issues?q=is%3Aopen+label%3A%22good+first+issue%22) label; the [roadmap](docs/ROADMAP.md) shows how they fit together. For anything larger than a typo, comment on the issue first so work is not duplicated.
 2. Fork, then branch from `main` (for example `feat/keyboard-traversal`, `fix/...`, `docs/...`).
-3. Make the smallest change that meets the issue's acceptance criteria. Add or update tests where practical.
+3. Make the smallest change that meets the issue's acceptance criteria. Add or update tests where practical. Aim for one concern per PR that a reviewer can read in about 15 minutes: usually under about 400 changed lines, not counting lockfiles.
 4. Run the quality gate: `npm run check`.
 5. Open a PR using the template. Link the issue, paste the Evidence block, attach screenshots for UI changes, and disclose any AI involvement.
+
+**Bigger changes: stack small PRs.** When work needs several steps, or builds on a PR that hasn't merged yet, split it into layers. Each layer must make sense on its own and pass `npm run check`, for example a refactor, then the feature, then the docs. If you have push access to this repository, stack the layers with [GitHub stacked PRs](https://docs.github.com/en/pull-requests/how-tos/stacked-pull-requests):
+
+```bash
+gh extension install github/gh-stack    # once
+gh stack init feat/step-1 feat/step-2   # bottom to top; existing branches are adopted
+gh stack submit                         # push all layers and open or link their PRs
+gh stack rebase && gh stack submit      # after changing a lower layer
+```
+
+Each PR shows only its own layer, so it is reviewed in minutes. A maintainer merges the stack bottom-up with `gh stack merge`. Stacks can't span forks: from a fork, open the next PR when the one below it merges, or say "Depends on #N" in its description.
 
 ## Commit messages: Conventional Commits
 
@@ -91,7 +102,7 @@ These live in `packages/core/core.test.ts`. A change that weakens one needs an e
 
 1. **Automated first review in minutes.** [CodeRabbit](https://coderabbit.ai) reviews every non-draft PR, and each push after it, using the project rules in [`.coderabbit.yaml`](.coderabbit.yaml). It also checks the title (Conventional Commits), the description and AI disclosure. Its findings are advisory. Fix each one, or reply with your reason and resolve it. Useful commands in a PR comment: `@coderabbitai review` (review new commits), `@coderabbitai full review` (start over), `@coderabbitai pause` / `resume`, and `@coderabbitai` followed by a question.
 2. **Human review within 48 hours.** A maintainer reviews, and only a maintainer merges. To ask for a quicker look, post the PR link in Slack `#pr-review` using the pinned format.
-3. **Keep PRs small.** One issue per PR makes both reviews faster. Open a draft while you're still exploring: drafts aren't auto-reviewed. Titles containing `[WIP]` or `[skip review]` are also skipped, as are PRs that only change excluded paths such as lockfiles, eval-report JSON or build output (see `reviews.auto_review` and `reviews.path_filters` in [`.coderabbit.yaml`](.coderabbit.yaml)). If a title marker skipped your PR, comment `@coderabbitai review` to get one anyway. A PR that only changes excluded paths gets a human review instead: the command still applies the path filters.
+3. **Keep PRs small.** One issue per PR makes both reviews faster. Split bigger work into a stack (see [Branch and PR flow](#branch-and-pr-flow)). Open a draft while you're still exploring: drafts aren't auto-reviewed. Titles containing `[WIP]` or `[skip review]` are also skipped, as are PRs that only change excluded paths such as lockfiles, eval-report JSON or build output (see `reviews.auto_review` and `reviews.path_filters` in [`.coderabbit.yaml`](.coderabbit.yaml)). If a title marker skipped your PR, comment `@coderabbitai review` to get one anyway. A PR that only changes excluded paths gets a human review instead: the command still applies the path filters.
 
 ## What contributors get, and what is not offered
 
