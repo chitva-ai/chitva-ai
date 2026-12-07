@@ -96,9 +96,9 @@ The first areas are already split into bounded GitHub issues with acceptance cri
 1. Read [`../STRATEGY.md`](../STRATEGY.md) (about 10 minutes) and try [app.chitvaai.com](https://app.chitvaai.com).
 2. Run it locally (Node 22 or later):
    ```sh
-   npm ci
+   npm run setup        # installs dependencies and checks your environment
    npm run dev          # http://localhost:3000; /api/health for liveness
-   npm run lint && npm test && npm run build   # the CI gate
+   npm run check        # the CI gate, with an Evidence block for your PR
    ```
    Without a Gemini API key the canvas works but synthesis returns 503. To try synthesis, use your own key from Google AI Studio in a `GEMINI_API_KEY` environment variable. Never commit a key. To compare quality, run `EVAL_BASE_URL=http://localhost:3000 npm run eval`.
 3. Read the contribution guide ([`CONTRIBUTING.md`](../../CONTRIBUTING.md)), then find an issue or comment on one of the areas above. Say what you would like to take on and how you would approach it.

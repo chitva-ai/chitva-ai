@@ -4,7 +4,7 @@ Production (`app.chitvaai.com`) runs in a Google AI Studio-managed project, and 
 
 ## Release checklist
 
-1. **Change in git first.** Every change lands on `main` through a pull request with a green CI gate (`npm run lint && npm test && npm run build`). Git is the source of truth.
+1. **Change in git first.** Every change lands on `main` through a pull request with a green CI gate (`npm run check`). Git is the source of truth.
 2. **Apply the change in AI Studio.** Copy the changed files from `main` into the AI Studio project and confirm each file matches the version in git (for example by comparing SHA-256 hashes).
    - Create new modules before saving the files that import them. A missing import stops the AI Studio development server, and AI Studio may then start an automatic repair that restores an older snapshot. Re-check the file tree after any automatic repair.
    - AI Studio deploys run `npm start`. Do not change the start or build scripts there without testing a publish.

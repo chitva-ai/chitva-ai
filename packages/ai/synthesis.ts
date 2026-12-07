@@ -191,7 +191,8 @@ function createGeminiClient(): GoogleGenAI {
   if (!apiKey || apiKey === 'MY_GEMINI_API_KEY') {
     throw new SynthesisError(
       'config',
-      'GEMINI_API_KEY is not configured on the server. Add a valid Gemini API key in Settings > Secrets.'
+      'GEMINI_API_KEY is not configured on the server, so AI synthesis is off (the canvas still works). ' +
+        'Locally: set it in .env and restart. In Google AI Studio: Settings > Secrets.'
     );
   }
   return new GoogleGenAI({

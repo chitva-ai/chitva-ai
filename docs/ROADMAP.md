@@ -30,7 +30,8 @@ What Chitváài Map does today, what is being worked on, and where we intend to 
 
 ### Engineering foundation
 
-- **Quality gate in CI** on every pull request: type-check, 42 unit tests (core invariants, AI pipeline, design system), production build, plus the website's check and build ([`ci.yml`](../.github/workflows/ci.yml)).
+- **Quality gate in CI** on every pull request: type-check, unit tests (core invariants, AI pipeline, design system, contributor CLI), production build, a design-token guard and a smoke test of the compiled production server, plus the website's check and build ([`ci.yml`](../.github/workflows/ci.yml)). Contributors run the same gate locally with `npm run check`.
+- **AI-native contributor workflow.** [`AGENTS.md`](../AGENTS.md) gives any AI agent the project's commands, invariants and boundaries; `npm run setup`, `npm run doctor` and `npm run chit -- task <n>` take a newcomer from clone to a scoped task ([ADR-0004](./decisions/0004-agents-md-and-chit-cli.md)).
 - **Synthesis eval.** An 8-case black-box eval (`npm run eval`) measures invariant violations, tension and question recall, summary coverage and latency against any running server. Recorded runs are in [`evals/reports/`](../evals/reports/).
 - **Design system v1.1.** Tokens, components and a Tailwind bridge in [`packages/ui`](../packages/ui/README.md), specified in [`docs/design/DESIGN.md`](./design/DESIGN.md), with tests that keep the spec and the tokens in step and check contrast.
 - **Website.** A static site that works without JavaScript, at [chitva-ai.web.app](https://chitva-ai.web.app), with an Origins explorer and an optional 3D experience ([creative direction](design/WEBSITE-EXPERIENCE.md)). Source in [`site/`](../site/README.md). Merges to `main` deploy it automatically, and pull requests get a preview URL ([runbook](./runbooks/website-deploy.md)).
@@ -56,7 +57,7 @@ Each item is a GitHub issue with context, acceptance criteria and pointers into 
 
 Other known gaps, not yet written up as issues:
 
-- `npm run build` produces a compiled server bundle (`build/server.mjs`), but the current release path has not been verified to use it, so production may still compile TypeScript at start-up.
+- `npm run build` produces a compiled server bundle (`build/server.mjs`), and CI now proves that it starts and serves. The current release path has not been verified to use it, so production may still compile TypeScript at start-up ([#29](https://github.com/chitva-ai/chitva-ai/issues/29)).
 - The canvas has not had an accessibility or first-run usability review beyond the items in #19.
 
 ## Exploring
