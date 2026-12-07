@@ -24,6 +24,7 @@ Chitváài exists to **amplify human intelligence to elevate life experiences.**
 | Share an insight, research or a resource | Discussions › **Knowledge** | Lasting knowledge moves into `docs/` (SOP 7) |
 | Show finished work or progress | Discussions › **Show and tell** | Credit everyone involved |
 | Discuss vision, principles or how we work | Discussions › **Governance** | The founder decides consequential questions |
+| Get a quick, open vote on a choice | Discussions › **Polls** | For low-stakes, reversible choices (SOP 5) |
 | Record why a technical choice was made | A decision record in [`docs/decisions/`](../decisions/) | Problem, alternatives, trade-offs, consequences |
 | Get news | Discussions › **Announcements** (maintainers post) | Mirrored in Slack `#all-chitváài` |
 | Ask something quick, pair up, start a huddle | Slack `#general` | Move the outcome to GitHub |
@@ -59,6 +60,7 @@ Where a piece of work lives tells you its stage, so no extra status labels are n
 3. **Ideas and initiatives.** Start in *Ideas*. When there is a clear problem and someone willing to own it, open an opportunity issue. If it spans several issues or people, start an *Initiatives* thread using that form.
 4. **Collaborating.** Before starting, search Discussions and issues so work isn't duplicated. Comment on an issue to claim it. To find someone, post in *Q&A* with the skills you need. Pair in Slack, and record the outcome on GitHub.
 5. **Decisions and actions.** Write each decision where the discussion happened, as a comment that starts with **Decision:**, giving what was decided, why, and who decided. Technical decisions also get a decision record. Write each action as an issue or a board card with one owner, never as a chat message alone.
+   For a quick choice between options, run a **Poll** with a closing date. Everyone can vote. The owner posts the result as a **Decision:** comment and links it where the work happens. Polls inform decisions; they don't replace ownership. Consequential calls (direction, releases, licensing, spending) stay with the founder, and a poll can inform them.
 6. **Progress, blockers and outcomes.** Each active initiative gets a weekly comment in its thread with four headings: **Done / Next / Blocked / Decisions needed**. Raise a blocker as soon as you hit it, not at the weekly update. Status words mean what they say: verified, implemented but unverified, partial, planned, blocked.
 7. **Knowledge.** Share early in *Knowledge*. When something is still useful a week later, move it into the place people will look: `docs/`, a runbook, a decision record, or the Troubleshooting table in [CONTRIBUTING](../../CONTRIBUTING.md). Answer repeated questions with a link.
 8. **Recognition.** Credit people by name in *Show and tell*, in pull requests and in release notes. Every accepted contribution gets a Contribution Record ([Build with us](BUILD-WITH-US.md#how-contribution-and-attribution-work)). We don't use points or scores.
