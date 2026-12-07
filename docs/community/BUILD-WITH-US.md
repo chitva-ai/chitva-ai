@@ -102,6 +102,6 @@ The first areas are already split into bounded GitHub issues with acceptance cri
    ```
    Without a Gemini API key the canvas works but synthesis returns 503. To try synthesis, use your own key from Google AI Studio in a `GEMINI_API_KEY` environment variable. Never commit a key. To compare quality, run `EVAL_BASE_URL=http://localhost:3000 npm run eval`.
 3. Read the contribution guide ([`CONTRIBUTING.md`](../../CONTRIBUTING.md)), then find an issue or comment on one of the areas above. Say what you would like to take on and how you would approach it.
-4. Ask questions on the relevant GitHub issue. A community chat is coming soon; when it opens, decisions and answers that matter will still be recorded on GitHub, so nothing important lives only in chat.
+4. Introduce yourself and ask questions in [GitHub Discussions](https://github.com/chitva-ai/chitva-ai/discussions). [How we collaborate](COLLABORATION.md) explains where ideas, decisions and knowledge go. We also have a Slack workspace for quick chat (ask for an invite in your introduction), but decisions and answers that matter are always recorded on GitHub.
 
 You can also write to hello@chitvaai.com.

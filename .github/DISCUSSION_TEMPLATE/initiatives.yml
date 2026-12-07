@@ -1,0 +1,42 @@
+body:
+  - type: markdown
+    attributes:
+      value: |
+        One thread per initiative. Its tasks live as issues on the [roadmap board](https://github.com/orgs/chitva-ai/projects/1). Post a weekly comment with **Done / Next / Blocked / Decisions needed**.
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Outcome
+      description: What will be true when this is done?
+    validations:
+      required: true
+  - type: textarea
+    id: intent
+    attributes:
+      label: Why it matters
+      description: The objective (O1–O3) or principle in docs/STRATEGY.md it serves.
+    validations:
+      required: true
+  - type: input
+    id: owner
+    attributes:
+      label: Accountable owner
+      description: One person's GitHub @handle.
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope and non-goals
+    validations:
+      required: true
+  - type: textarea
+    id: tracking
+    attributes:
+      label: Tracking
+      description: Linked issues, the ideas this came from, or "issues to follow".
+  - type: textarea
+    id: help
+    attributes:
+      label: Help wanted
+      description: Skills or reviews you're looking for.

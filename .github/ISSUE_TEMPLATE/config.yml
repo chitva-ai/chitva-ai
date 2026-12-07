@@ -3,6 +3,9 @@ contact_links:
   - name: Security vulnerability
     url: https://github.com/chitva-ai/chitva-ai/security/advisories/new
     about: Report vulnerabilities privately. Do not open a public issue.
+  - name: Questions, ideas and introductions
+    url: https://github.com/chitva-ai/chitva-ai/discussions
+    about: Ask, explore or say hello in GitHub Discussions. Issues are for scoped work.
   - name: Contributing guide
     url: https://github.com/chitva-ai/chitva-ai/blob/main/CONTRIBUTING.md
     about: Read this before picking up work.

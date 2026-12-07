@@ -1,0 +1,26 @@
+body:
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What do you need?
+      options:
+        - An answer to a question
+        - A collaborator with specific skills
+        - Help getting unblocked
+    validations:
+      required: true
+  - type: textarea
+    id: ask
+    attributes:
+      label: Your question or request
+      description: For a collaborator, say what the work is and which skills help.
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Context and what you've tried
+      description: Links, error output (no secrets) or the issue number.
+  - type: markdown
+    attributes:
+      value: When a reply solves it, mark it as the answer so the next person finds it.

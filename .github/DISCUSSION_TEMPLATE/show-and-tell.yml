@@ -1,0 +1,25 @@
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What you made or what changed
+    validations:
+      required: true
+  - type: textarea
+    id: links
+    attributes:
+      label: Links
+      description: Pull request, demo, screenshot or live URL.
+    validations:
+      required: true
+  - type: textarea
+    id: credit
+    attributes:
+      label: Who contributed
+      description: Credit everyone by @handle, and name any AI tools that helped.
+    validations:
+      required: true
+  - type: textarea
+    id: learned
+    attributes:
+      label: What you learned
