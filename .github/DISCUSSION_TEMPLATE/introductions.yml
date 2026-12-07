@@ -1,0 +1,32 @@
+title: "Hi, I'm "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Welcome to Chitváài. A maintainer will reply within 48 hours and suggest a good first task. New here? [How we collaborate](https://github.com/chitva-ai/chitva-ai/blob/main/docs/community/COLLABORATION.md) takes five minutes to read.
+  - type: textarea
+    id: about
+    attributes:
+      label: About you
+      description: What you do and what you care about. Add your timezone if you'd like to pair.
+    validations:
+      required: true
+  - type: dropdown
+    id: areas
+    attributes:
+      label: Where you'd like to help
+      multiple: true
+      options:
+        - Product and full-stack engineering
+        - AI, evals and agent workflows
+        - Design, UX and accessibility
+        - Research or domain expertise
+        - Writing and documentation
+        - Review and testing
+        - Not sure yet
+    validations:
+      required: true
+  - type: textarea
+    id: hope
+    attributes:
+      label: What you'd like to learn, build or explore here

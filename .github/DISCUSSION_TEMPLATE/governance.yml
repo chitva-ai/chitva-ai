@@ -1,0 +1,27 @@
+body:
+  - type: markdown
+    attributes:
+      value: |
+        For vision, principles and how we work. The founder decides consequential questions. The decision is posted as a comment starting with **Decision:**, and the relevant doc is updated in a pull request.
+  - type: textarea
+    id: situation
+    attributes:
+      label: Current situation or problem
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+    validations:
+      required: true
+  - type: textarea
+    id: tradeoffs
+    attributes:
+      label: Trade-offs and alternatives
+    validations:
+      required: true
+  - type: textarea
+    id: affected
+    attributes:
+      label: Who it affects

@@ -116,7 +116,7 @@ Found a trap that cost you time? Add a row here in your PR.
 
 ## Questions
 
-Open an issue using one of the templates, or comment on the opportunity you are interested in. Report security issues privately per [SECURITY.md](SECURITY.md).
+Ask in [Discussions › Q&A](https://github.com/chitva-ai/chitva-ai/discussions/categories/q-a), or comment on the opportunity you are interested in. [How we collaborate](docs/community/COLLABORATION.md) explains where ideas, decisions and knowledge go, and how Slack fits in. Report security issues privately per [SECURITY.md](SECURITY.md).
 
 ## Licensing of contributions
 

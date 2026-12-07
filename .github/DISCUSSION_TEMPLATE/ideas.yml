@@ -1,0 +1,27 @@
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Exploring is welcome, and nothing here is a commitment. When an idea has a clear problem and an owner, open a **Contribution opportunity** issue and link this discussion.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or opportunity
+      description: What happens today, and for whom?
+    validations:
+      required: true
+  - type: textarea
+    id: intent
+    attributes:
+      label: Why it matters
+      description: Which objective (O1–O3) or principle in docs/STRATEGY.md this serves, and how it amplifies people.
+    validations:
+      required: true
+  - type: textarea
+    id: approach
+    attributes:
+      label: Possible approach or smallest experiment
+  - type: textarea
+    id: signal
+    attributes:
+      label: How we'd know it worked

@@ -75,8 +75,9 @@ Contributions are welcome, including AI-assisted ones.
 
 1. Read [Build with us](docs/community/BUILD-WITH-US.md): why the project exists, where help matters most, and what contributors get (learning, recognition, reputation, reusable assets) and do not get (no equity, revenue share, payment or employment).
 2. Read [`CONTRIBUTING.md`](CONTRIBUTING.md): setup, the quality gate, Conventional Commits, DCO sign-off (`git commit -s`) and the AI-assisted contribution policy.
-3. Working with an AI agent? Point it at [`AGENTS.md`](AGENTS.md) (Claude Code and Gemini CLI load it automatically through `CLAUDE.md` and `GEMINI.md`). You stay accountable for what it produces.
-4. Pick a [good first issue](https://github.com/chitva-ai/chitva-ai/issues?q=is%3Aopen+label%3A%22good+first+issue%22) or another [open work package](https://github.com/chitva-ai/chitva-ai/issues?q=is%3Aopen+label%3Aopportunity) (`npm run chit -- task` lists them), and comment before you start.
+3. Say hello in [Discussions](https://github.com/chitva-ai/chitva-ai/discussions/categories/introductions). [How we collaborate](docs/community/COLLABORATION.md) explains where questions, ideas and decisions go: GitHub is the record, and Slack is for quick chat.
+4. Working with an AI agent? Point it at [`AGENTS.md`](AGENTS.md) (Claude Code and Gemini CLI load it automatically through `CLAUDE.md` and `GEMINI.md`). You stay accountable for what it produces.
+5. Pick a [good first issue](https://github.com/chitva-ai/chitva-ai/issues?q=is%3Aopen+label%3A%22good+first+issue%22) or another [open work package](https://github.com/chitva-ai/chitva-ai/issues?q=is%3Aopen+label%3Aopportunity) (`npm run chit -- task` lists them), and comment before you start.
 
 Please follow the [Code of Conduct](CODE_OF_CONDUCT.md). Report vulnerabilities privately as described in [`SECURITY.md`](SECURITY.md), not in public issues.
 
