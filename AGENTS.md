@@ -53,7 +53,8 @@ A change that weakens an invariant needs an explicit discussion on the issue fir
 
 **Always**
 - Work from an issue with acceptance criteria (`npm run chit -- task <n>`). Restate the criteria as your plan.
-- Keep the diff to what the criteria need. Add or update tests for logic changes.
+- Keep the diff to what the criteria need: one concern per PR. Add or update tests for logic changes.
+- For multi-step work, or work that builds on an unmerged PR, propose a stack of small PRs, each passing `npm run check` (`gh stack`, see [CONTRIBUTING](CONTRIBUTING.md#branch-and-pr-flow)). Don't open one large PR or a PR with a "merge after #N" note.
 - Run `npm run check` before saying the work is done, and report its real output, failures included.
 - Follow Conventional Commits (`type(scope): summary`) and keep tool trailers such as `Co-Authored-By:`.
 
