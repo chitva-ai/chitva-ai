@@ -48,7 +48,8 @@ export function parseDotenv(text) {
     const m = line.match(/^(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)$/);
     if (!m) continue;
     let value = m[2].trim();
-    const quoted = value.match(/^(['"])(.*)\1$/);
+    // A quoted value may be followed by a comment; `#` inside quotes is kept.
+    const quoted = value.match(/^(['"])(.*?)\1\s*(?:#.*)?$/);
     value = quoted ? quoted[2] : value.replace(/\s+#.*$/, '');
     out[m[1]] = value;
   }
@@ -77,7 +78,9 @@ export function classifyChanges(files) {
 }
 
 const HEX = /#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})\b/;
-const ANY_COLOUR = /#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(|oklch\(/;
+// Functional CSS colour notations (CSS Color 4). Named colours are not
+// matched: words like "red" or "white" appear in prose and identifiers.
+const ANY_COLOUR = /#[0-9a-fA-F]{3,8}\b|(?<![\w-])(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\(/;
 
 /**
  * Raw colour values outside the design tokens. App code (`src/`, ui
@@ -99,7 +102,8 @@ export function findColourViolations(relPath, text) {
   const hits = [];
   String(text).split(/\r?\n/).forEach((line, i) => {
     const t = line.trim();
-    if (t.startsWith('//') || t.startsWith('*') || t.startsWith('/*')) return;
+    // Comment lines only: a CSS universal selector (`* { … }`) is still checked.
+    if (t.startsWith('//') || t.startsWith('/*') || (t.startsWith('*') && !t.includes('{'))) return;
     if (rule.test(line)) hits.push({ file: relPath, line: i + 1, text: t.slice(0, 120) });
   });
   return hits;
@@ -161,17 +165,23 @@ export function branchFor(number, title, labels = []) {
 }
 
 /**
- * Direct dependencies whose installed version differs from the lockfile.
- * `lock` is package-lock.json, `installedVersion(name)` reads node_modules.
+ * Every package (direct and transitive) whose installed version differs from
+ * package-lock.json. `hidden` is npm's record of what it installed,
+ * node_modules/.package-lock.json. Optional packages for other platforms are
+ * never installed, so their absence is not drift.
  */
-export function depDrift(pkg, lock, installedVersion) {
-  const names = Object.keys({ ...pkg.dependencies, ...pkg.devDependencies });
+export function lockDrift(lock, hidden) {
+  if (!hidden?.packages) return [{ name: 'node_modules/.package-lock.json', want: 'present', have: 'missing' }];
   const drift = [];
-  for (const name of names) {
-    const want = lock?.packages?.[`node_modules/${name}`]?.version;
-    const have = installedVersion(name);
-    if (!have) drift.push({ name, want, have: 'missing' });
-    else if (want && want !== have) drift.push({ name, want, have });
+  for (const [key, entry] of Object.entries(lock?.packages ?? {})) {
+    if (!key.startsWith('node_modules/')) continue;
+    const name = key.slice('node_modules/'.length);
+    const got = hidden.packages[key];
+    if (!got) {
+      if (!entry.optional) drift.push({ name, want: entry.version, have: 'missing' });
+    } else if (entry.version && got.version !== entry.version) {
+      drift.push({ name, want: entry.version, have: got.version });
+    }
   }
   return drift;
 }
@@ -241,9 +251,7 @@ function depsStatus(dir) {
   const lock = readJson(path.join(dir, 'package-lock.json'));
   if (!pkg) return { state: 'none' };
   if (!fs.existsSync(path.join(dir, 'node_modules'))) return { state: 'missing', drift: [] };
-  const drift = depDrift(pkg, lock, (name) =>
-    readJson(path.join(dir, 'node_modules', name, 'package.json'))?.version
-  );
+  const drift = lockDrift(lock, readJson(path.join(dir, 'node_modules', '.package-lock.json')));
   return { state: drift.length ? 'drift' : 'ok', drift };
 }
 
@@ -335,7 +343,7 @@ async function doctor() {
   if (site.state === 'ok') line('ok', 'site deps', 'installed');
   else line('info', 'site deps', 'not installed; only needed for site/ work: npm run setup -- --site');
 
-  if (IS_WIN) line('info', 'windows', '`npm start` uses a POSIX shell; use Git Bash or WSL for it (dev, check work as-is)');
+  if (IS_WIN) line('info', 'windows', '`npm start` needs a POSIX shell: use npm run dev, or WSL (dev and check work as-is)');
 
   console.log();
   if (failures) {
@@ -416,28 +424,37 @@ async function smoke({ quiet = false } = {}) {
   let exited = false;
   child.on('exit', () => (exited = true));
 
+  // Every request (headers and body) has its own deadline, and any network
+  // failure becomes a failed probe, so the gate always finishes and reports.
+  const get = (urlPath, init = {}) =>
+    fetch(`${base}${urlPath}`, { ...init, signal: AbortSignal.timeout(5_000) });
   const probes = [];
   try {
     const deadline = Date.now() + 15_000;
     let health;
     while (!health && !exited && Date.now() < deadline) {
-      health = await fetch(`${base}/api/health`).catch(() => undefined);
+      health = await get('/api/health').catch(() => undefined);
       if (!health) await new Promise((r) => setTimeout(r, 150));
     }
     if (!health) return { ok: false, detail: 'server did not answer /api/health within 15s', log };
     const body = await health.json().catch(() => ({}));
     probes.push(['GET /api/health', health.status === 200 && body.ok === true, health.status]);
 
-    const page = await fetch(`${base}/`);
+    const page = await get('/');
     const html = await page.text();
     probes.push(['GET /', page.status === 200 && html.includes('id="root"'), page.status]);
 
-    const invalid = await fetch(`${base}/api/synthesize`, {
+    const invalid = await get('/api/synthesize', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: '{"text":"x"}',
     });
+    await invalid.arrayBuffer();
     probes.push(['POST /api/synthesize (invalid → 400)', invalid.status === 400, invalid.status]);
+  } catch (err) {
+    const why = err instanceof Error ? `${err.name}: ${err.message}` : String(err);
+    const done = probes.map(([name, , status]) => `${name} ${status}`).join(' · ');
+    return { ok: false, detail: `${done ? `${done} · ` : ''}FAILED next probe (${why})`, log };
   } finally {
     child.kill();
   }
@@ -462,9 +479,10 @@ function changedFiles(base) {
   if (!base) return { files: [], mergeBase: null };
   const mergeBase = git('merge-base', base, 'HEAD').out.trim();
   if (!mergeBase) return { files: [], mergeBase: null };
-  const diff = git('diff', '--name-only', mergeBase).out.split('\n');
-  const untracked = git('ls-files', '--others', '--exclude-standard').out.split('\n');
-  return { files: [...new Set([...diff, ...untracked].map((f) => f.trim()).filter(Boolean))], mergeBase };
+  // -z: NUL-delimited and unquoted, so unusual file names survive intact.
+  const diff = git('diff', '--name-only', '-z', mergeBase).out.split('\0');
+  const untracked = git('ls-files', '-z', '--others', '--exclude-standard').out.split('\0');
+  return { files: [...new Set([...diff, ...untracked].filter(Boolean))], mergeBase };
 }
 
 function colourGuard() {

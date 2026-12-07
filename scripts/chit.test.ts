@@ -4,10 +4,10 @@ import {
   branchFor,
   classifyChanges,
   colourRuleFor,
-  depDrift,
   failureLines,
   findColourViolations,
   keyStatus,
+  lockDrift,
   majorOf,
   meetsEngine,
   parseDotenv,
@@ -28,6 +28,11 @@ test('engine check compares majors against ">=N"', () => {
 test('dotenv parser handles quotes, export and comments', () => {
   const env = parseDotenv('# c\nexport A="x y"\nB=\'q\'\nC=plain # note\n\nbad line\n');
   assert.deepEqual(env, { A: 'x y', B: 'q', C: 'plain' });
+  assert.deepEqual(parseDotenv('K="" # optional\nP="MY_GEMINI_API_KEY" # placeholder\nH="a#b"'), {
+    K: '',
+    P: 'MY_GEMINI_API_KEY',
+    H: 'a#b',
+  });
 });
 
 test('key status mirrors dotenv precedence and never exposes the value', () => {
@@ -69,6 +74,12 @@ test('colour guard: hex banned in app code, any raw colour banned on the site', 
   );
   assert.equal(findColourViolations('site/src/styles/a.css', 'color: rgba(0,0,0,.1);').length, 1);
   assert.equal(findColourViolations('site/src/styles/a.css', 'color: oklch(70% 0.1 40);').length, 1);
+  for (const fn of ['oklab(0.5 0.1 0.1)', 'lab(50% 40 59)', 'lch(52% 72 50)', 'hwb(0 0% 0%)', 'color(srgb 1 0 0)']) {
+    assert.equal(findColourViolations('site/src/styles/a.css', `.n { color: ${fn}; }`).length, 1, fn);
+  }
+  assert.equal(findColourViolations('site/src/styles/a.css', 'color: var(--accent-color);').length, 0);
+  assert.equal(findColourViolations('site/src/styles/a.css', '* { color: #fff; }').length, 1, 'universal selector');
+  assert.equal(findColourViolations('site/src/styles/a.css', ' * #fff in a block comment').length, 0);
   const [hit] = findColourViolations('packages/ui/components.css', 'a{}\n.b { color: #fff; }');
   assert.deepEqual([hit.file, hit.line], ['packages/ui/components.css', 2]);
 });
@@ -100,20 +111,27 @@ test('branch names follow the Conventional Commits types', () => {
   assert.equal(branchFor(18, 'Rename GEMINI_API_KEY', ['tech-debt']), 'refactor/18-rename-gemini-api-key');
 });
 
-test('dependency drift compares node_modules with the lockfile', () => {
-  const pkg = { dependencies: { a: '^1.0.0' }, devDependencies: { b: '^2.0.0', c: '^3.0.0' } };
+test('dependency drift covers transitive packages and ignores other-platform optionals', () => {
   const lock = {
     packages: {
+      '': { name: 'root' },
       'node_modules/a': { version: '1.2.0' },
+      'node_modules/a/node_modules/t': { version: '0.3.0' },
+      'node_modules/@esbuild/linux-x64': { version: '0.28.0', optional: true },
       'node_modules/b': { version: '2.1.0' },
-      'node_modules/c': { version: '3.0.0' },
     },
   };
-  const installed: Record<string, string> = { a: '1.2.0', b: '2.0.9' };
-  assert.deepEqual(depDrift(pkg, lock, (n: string) => installed[n]), [
-    { name: 'b', want: '2.1.0', have: '2.0.9' },
-    { name: 'c', want: '3.0.0', have: 'missing' },
+  const hidden = {
+    packages: {
+      'node_modules/a': { version: '1.2.0' },
+      'node_modules/a/node_modules/t': { version: '0.2.9' },
+    },
+  };
+  assert.deepEqual(lockDrift(lock, hidden), [
+    { name: 'a/node_modules/t', want: '0.3.0', have: '0.2.9' },
+    { name: 'b', want: '2.1.0', have: 'missing' },
   ]);
+  assert.equal(lockDrift(lock, null).length, 1, 'no record of the install means reinstall');
 });
 
 test('test counts parse both node:test reporters (Node 22 TAP when piped, spec otherwise)', () => {

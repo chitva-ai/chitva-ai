@@ -111,7 +111,7 @@ Found a trap that cost you time? Add a row here in your PR.
 | `npm run check` fails on `tokens` | A raw colour value outside `packages/ui/tokens.css` | Use a token (`var(--ink-muted)`, `bg-surface`…). If none fits, propose one in `tokens.css` and `docs/design/DESIGN.md` |
 | `npm ci` warns about `install-scripts` (for example `protobufjs`) | Recent npm versions skip dependency install scripts until you approve them | Harmless here: setup and the gate pass without them |
 | Vite warns about `__dirname` and `configLoader: 'native'` at start-up | Vite deprecation notice for `vite.config.ts` | Harmless. Don't edit the AI Studio sections of that file to silence it |
-| `npm start` fails on Windows `cmd` | The `start` script uses POSIX shell syntax (it is also the AI Studio release entry point) | Use `npm run dev`, or Git Bash/WSL for `npm start` |
+| `npm start` fails on Windows `cmd` | The `start` script uses POSIX shell syntax (it is also the AI Studio release entry point) | Use `npm run dev`. For `npm start`, use WSL, or point npm at Bash: `npm config set script-shell "C:\\Program Files\\Git\\bin\\bash.exe"` |
 | Site commands fail at the repo root | `site/` has its own `package.json` | `npm run setup -- --site`, then run site commands inside `site/` |
 
 ## Questions
