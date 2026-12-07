@@ -8,19 +8,30 @@
  * App Check and API-key restrictions (restrict this key to the site's
  * referrers in Google Cloud Console → APIs & Services → Credentials).
  *
- * The site ships zero JavaScript by default. Nothing imports this module yet,
- * so it adds no bytes until a feature needs it. Import lazily from an island:
+ * The Firebase SDK is not installed: nothing on the site uses it yet, and its
+ * Firestore dependency pulled in a vulnerable @grpc/grpc-js (#33). When a
+ * feature needs it, run `npm install firebase` in `site/`, then initialise it
+ * lazily from the client script that needs it, never at page load:
  *
- *   const { getFirebaseApp } = await import('../lib/firebase');
- *   const app = await getFirebaseApp();
+ *   const { initializeApp } = await import('firebase/app');
+ *   const app = initializeApp(firebaseConfig);
  *
  * Analytics (measurementId) is intentionally NOT initialised: enabling it
  * needs a consent decision and a privacy notice first.
  */
 
-import type { FirebaseApp, FirebaseOptions } from 'firebase/app';
+/** The subset of Firebase's `FirebaseOptions` this site uses. */
+export interface FirebaseWebConfig {
+  apiKey: string;
+  authDomain: string;
+  projectId: string;
+  storageBucket: string;
+  messagingSenderId: string;
+  appId: string;
+  measurementId: string;
+}
 
-export const firebaseConfig: FirebaseOptions = {
+export const firebaseConfig: FirebaseWebConfig = {
   apiKey: 'AIzaSyCsnE3Q7vso9bQlaCqEG--79M1cTAOdypE',
   authDomain: 'chitva-ai.firebaseapp.com',
   projectId: 'chitva-ai',
@@ -29,13 +40,3 @@ export const firebaseConfig: FirebaseOptions = {
   appId: '1:1002670371070:web:f91ec58ccd97eb32c8b5af',
   measurementId: 'G-ZZ8LBTJG6P',
 };
-
-let appPromise: Promise<FirebaseApp> | undefined;
-
-/** Lazily initialise (once) and return the Firebase app. Browser-only. */
-export function getFirebaseApp(): Promise<FirebaseApp> {
-  appPromise ??= import('firebase/app').then(({ getApps, initializeApp }) =>
-    getApps()[0] ?? initializeApp(firebaseConfig)
-  );
-  return appPromise;
-}

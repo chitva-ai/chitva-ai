@@ -41,7 +41,7 @@ Deploys are automatic ([runbook](../docs/runbooks/website-deploy.md)): a merge t
 ## Firebase
 
 - Project `chitva-ai` (alias `default` in `/.firebaserc`), Hosting site `chitva-ai` → https://chitva-ai.web.app
-- Web app "Chitváài Web (chitvaai.com)"; SDK config in `src/lib/firebase.ts` (public identifiers, lazy-initialised, not imported yet).
+- Web app "Chitváài Web (chitvaai.com)"; config in `src/lib/firebase.ts` (public identifiers). The Firebase SDK itself is not installed until a feature needs it (#33); the file says how to add it.
 - Manual deploy (maintainers, rarely needed; CI normally deploys), from the repo root after building:
 
   ```sh
