@@ -132,6 +132,16 @@ test('dependency drift covers transitive packages and ignores other-platform opt
     { name: 'b', want: '2.1.0', have: 'missing' },
   ]);
   assert.equal(lockDrift(lock, null).length, 1, 'no record of the install means reinstall');
+  const onDisk = new Set(['node_modules/a/node_modules/t']);
+  assert.deepEqual(
+    lockDrift(lock, hidden, (key) => onDisk.has(key)),
+    [
+      { name: 'a', want: '1.2.0', have: 'missing' },
+      { name: 'a/node_modules/t', want: '0.3.0', have: '0.2.9' },
+      { name: 'b', want: '2.1.0', have: 'missing' },
+    ],
+    'a package npm recorded but whose folder was deleted is drift',
+  );
 });
 
 test('test counts parse both node:test reporters (Node 22 TAP when piped, spec otherwise)', () => {

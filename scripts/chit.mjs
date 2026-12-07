@@ -168,9 +168,11 @@ export function branchFor(number, title, labels = []) {
  * Every package (direct and transitive) whose installed version differs from
  * package-lock.json. `hidden` is npm's record of what it installed,
  * node_modules/.package-lock.json. Optional packages for other platforms are
- * never installed, so their absence is not drift.
+ * never installed, so their absence is not drift. `exists(key)` checks that a
+ * recorded package is still on disk: npm's record survives a deleted folder.
+ * @param {(key: string) => boolean} [exists]
  */
-export function lockDrift(lock, hidden) {
+export function lockDrift(lock, hidden, exists = () => true) {
   if (!hidden?.packages) return [{ name: 'node_modules/.package-lock.json', want: 'present', have: 'missing' }];
   const drift = [];
   for (const [key, entry] of Object.entries(lock?.packages ?? {})) {
@@ -181,6 +183,8 @@ export function lockDrift(lock, hidden) {
       if (!entry.optional) drift.push({ name, want: entry.version, have: 'missing' });
     } else if (entry.version && got.version !== entry.version) {
       drift.push({ name, want: entry.version, have: got.version });
+    } else if (!exists(key)) {
+      drift.push({ name, want: entry.version ?? 'present', have: 'missing' });
     }
   }
   return drift;
@@ -251,7 +255,8 @@ function depsStatus(dir) {
   const lock = readJson(path.join(dir, 'package-lock.json'));
   if (!pkg) return { state: 'none' };
   if (!fs.existsSync(path.join(dir, 'node_modules'))) return { state: 'missing', drift: [] };
-  const drift = lockDrift(lock, readJson(path.join(dir, 'node_modules', '.package-lock.json')));
+  const hidden = readJson(path.join(dir, 'node_modules', '.package-lock.json'));
+  const drift = lockDrift(lock, hidden, (key) => fs.existsSync(path.join(dir, key)));
   return { state: drift.length ? 'drift' : 'ok', drift };
 }
 
