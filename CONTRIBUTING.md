@@ -91,7 +91,7 @@ These live in `packages/core/core.test.ts`. A change that weakens one needs an e
 
 1. **Automated first review in minutes.** [CodeRabbit](https://coderabbit.ai) reviews every non-draft PR, and each push after it, using the project rules in [`.coderabbit.yaml`](.coderabbit.yaml). It also checks the title (Conventional Commits), the description and AI disclosure. Its findings are advisory. Fix each one, or reply with your reason and resolve it. Useful commands in a PR comment: `@coderabbitai review` (review new commits), `@coderabbitai full review` (start over), `@coderabbitai pause` / `resume`, and `@coderabbitai` followed by a question.
 2. **Human review within 48 hours.** A maintainer reviews, and only a maintainer merges. To ask for a quicker look, post the PR link in Slack `#pr-review` using the pinned format.
-3. **Keep PRs small.** One issue per PR makes both reviews faster. Open a draft while you're still exploring: drafts aren't auto-reviewed.
+3. **Keep PRs small.** One issue per PR makes both reviews faster. Open a draft while you're still exploring: drafts aren't auto-reviewed. Titles containing `[WIP]` or `[skip review]` are also skipped, as are PRs that only change excluded paths such as lockfiles, eval-report JSON or build output (see `reviews.auto_review` and `reviews.path_filters` in [`.coderabbit.yaml`](.coderabbit.yaml)). Ask with `@coderabbitai review` if you want a review anyway.
 
 ## What contributors get, and what is not offered
 
