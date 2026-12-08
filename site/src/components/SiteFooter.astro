@@ -1,9 +1,9 @@
 ---
 import Emblem from './Emblem.astro';
 import Wordmark from './Wordmark.astro';
+import { APP_URL, LINKEDIN_URL, MANIFESTO, OCCE_RFC, REPO_URL } from '../lib/site';
 
 const year = new Date().getFullYear();
-const REPO_URL = 'https://github.com/chitva-ai/chitva-ai';
 ---
 <footer class="site-footer">
   <div class="container footer-inner">
@@ -17,10 +17,12 @@ const REPO_URL = 'https://github.com/chitva-ai/chitva-ai';
 
     <nav class="footer-nav" aria-label="Footer">
       <ul>
-        <li><a href="https://app.chitvaai.com">Chitváài Map</a></li>
-        <li><a href={REPO_URL}>GitHub</a></li>
+        <li><a href={APP_URL}>Chitváài Map</a></li>
+        <li><a href={MANIFESTO.href}>Manifesto</a></li>
+        <li><a href={OCCE_RFC.href}>OCCE (RFC-0001)</a></li>
         <li><a href={`${REPO_URL}/blob/main/docs/ROADMAP.md`}>Roadmap</a></li>
-        <li><a href="https://www.linkedin.com/company/chitvaai">LinkedIn</a></li>
+        <li><a href={REPO_URL}>GitHub</a></li>
+        <li><a href={LINKEDIN_URL}>LinkedIn</a></li>
       </ul>
     </nav>
 

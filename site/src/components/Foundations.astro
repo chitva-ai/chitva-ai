@@ -1,0 +1,111 @@
+---
+/**
+ * The three foundations and how they relate: one mission (why), the Manifesto
+ * (how people and AI build together) and OCCE (how everyone can contribute and
+ * share the value). Used on the home page and on each foundation page, with the
+ * current page marked.
+ */
+import { MANIFESTO, OCCE_RFC } from '../lib/site';
+
+interface Props {
+  current?: 'mission' | 'manifesto' | 'occe';
+}
+const { current } = Astro.props;
+
+const items = [
+  {
+    id: 'mission',
+    kicker: 'Why · Our mission',
+    title: 'Amplify human intelligence to elevate life experiences',
+    body: 'Chitváài builds products, tools and open ecosystems that help people think, learn, create and collaborate.',
+    href: '/',
+    cta: 'Explore Chitváài',
+  },
+  {
+    id: 'manifesto',
+    kicker: `How we build · Version ${MANIFESTO.version}`,
+    title: MANIFESTO.title,
+    body: 'Eight values and ten principles for building products with people and AI: human-centred, intent-driven, AI-native, radically collaborative and continuously adaptive.',
+    href: MANIFESTO.href,
+    cta: 'Read the manifesto',
+  },
+  {
+    id: 'occe',
+    kicker: `How we collaborate · RFC-0001 · Version ${OCCE_RFC.version}`,
+    title: 'Open Collaboration Community Exchange (OCCE)',
+    body: 'A proposal for an open ecosystem where people, organisations and AI agents invest capabilities in shared opportunities, with transparent attribution and value exchange. Building Chitváài is its first experiment.',
+    href: OCCE_RFC.href,
+    cta: 'Read RFC-0001',
+  },
+] as const;
+---
+<ol class="foundations" role="list">
+  {items.map((f) => (
+    <li class:list={['foundation cv-surface cv-surface--node', { 'is-current': f.id === current }]}>
+      <p class="foundation__kicker">{f.kicker}</p>
+      <h3 class="foundation__title">{f.title}</h3>
+      <p class="foundation__body">{f.body}</p>
+      {f.id === current ? (
+        <p class="foundation__here" aria-current="page">You are here</p>
+      ) : (
+        <a class="foundation__link" href={f.href}>{f.cta}<span aria-hidden="true"> →</span></a>
+      )}
+    </li>
+  ))}
+</ol>
+
+<style>
+  .foundations {
+    display: grid;
+    gap: var(--space-4);
+    list-style: none;
+  }
+
+  @media (min-width: 56rem) {
+    .foundations {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-6);
+    }
+  }
+
+  .foundation {
+    display: grid;
+    grid-template-rows: auto auto 1fr auto;
+    gap: var(--space-3);
+    padding: var(--space-6);
+  }
+
+  /* The page you are on: a solid top rule (dashed outlines mean "aspirational" elsewhere on the site). */
+  .foundation.is-current {
+    box-shadow: var(--shadow-node), inset 0 3px 0 var(--ink-primary);
+  }
+
+  .foundation__kicker {
+    color: var(--ink-secondary);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+  }
+
+  .foundation__title {
+    font-size: 1.1875rem;
+    line-height: 1.3;
+    letter-spacing: var(--tracking-title);
+  }
+
+  .foundation__body {
+    color: var(--ink-secondary);
+    font-size: 1rem;
+  }
+
+  .foundation__link {
+    justify-self: start;
+    font-weight: 600;
+  }
+
+  .foundation__here {
+    color: var(--ink-secondary);
+    font-size: 0.9375rem;
+    font-weight: 600;
+  }
+</style>

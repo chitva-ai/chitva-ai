@@ -1,0 +1,145 @@
+---
+import DocPage from '../components/DocPage.astro';
+import Foundations from '../components/Foundations.astro';
+import { compiledContent, getHeadings } from '../../../docs/MANIFESTO.md';
+import { MANIFESTO, REPO_URL, discussions, repoFile } from '../lib/site';
+
+const html = await compiledContent();
+
+/* How each principle shows up in Chitváài today, with a link to check it.
+   Only practices that exist in the repository or the live app belong here. */
+const practice = [
+  {
+    principle: 'Start with intent',
+    body: 'Work starts from an issue that says what to do, why, and how we will know it is done. People and AI agents work from the same brief.',
+    evidence: { label: 'Open opportunities', href: `${REPO_URL}/issues?q=is%3Aopen+label%3Aopportunity` },
+  },
+  {
+    principle: 'Keep humans in control',
+    body: 'In Chitváài Map the AI never overwrites what a person wrote, accepted or pinned: a rule enforced in code and covered by tests. In the repository, a person reviews every change and signs off every commit.',
+    evidence: { label: 'Tested invariants', href: `${repoFile('AGENTS.md')}#invariants-tested-keep-them-green` },
+  },
+  {
+    principle: 'Treat AI as a collaborative capability',
+    body: 'AGENTS.md gives any coding agent the same context, commands and boundaries that people use, and one command turns an issue into an agent-ready brief.',
+    evidence: { label: 'AGENTS.md', href: repoFile('AGENTS.md') },
+  },
+  {
+    principle: 'Build to discover',
+    body: 'Chitváài Map went live as an early prototype first. Changes to its AI are measured on fixed conversations by an evaluation suite, before and after.',
+    evidence: { label: 'Evaluation reports', href: `${REPO_URL}/tree/main/evals/reports` },
+  },
+  {
+    principle: 'Make knowledge compound',
+    body: 'Decision records, runbooks and the changelog keep what we decided, tried and learned, including what failed, so nobody has to rediscover it.',
+    evidence: { label: 'Decision records', href: `${REPO_URL}/tree/main/docs/decisions` },
+  },
+  {
+    principle: 'Collaborate without unnecessary boundaries',
+    body: 'Code (Apache 2.0), documentation (CC BY 4.0), decisions and discussions are public. Anyone can take part through GitHub.',
+    evidence: { label: 'GitHub Discussions', href: `${REPO_URL}/discussions` },
+  },
+  {
+    principle: 'Make contributions visible and meaningful',
+    body: 'Commits are signed off, people are credited by name, and each accepted contribution gets a Contribution Record that its contributor confirms. AI-assisted work is credited to the accountable person, with the tool noted.',
+    evidence: { label: 'How attribution works', href: `${repoFile('docs/community/BUILD-WITH-US.md')}#how-contribution-and-attribution-work` },
+  },
+  {
+    principle: 'Design for adaptability',
+    body: 'Small, reversible steps in stacks of small pull requests; maps that export to open formats; and foundational documents, this one included, that are versioned so they can change.',
+    evidence: { label: 'Branch and PR flow', href: `${repoFile('CONTRIBUTING.md')}#branch-and-pr-flow` },
+  },
+  {
+    principle: 'Optimise for sustainable value creation',
+    body: 'Every change passes the same quality gate, the website keeps to a performance budget, and we deliberately do not measure registrations, stars or commit counts.',
+    evidence: { label: 'Objectives', href: `${repoFile('docs/STRATEGY.md')}#7-objectives-and-key-results-december-2026` },
+  },
+  {
+    principle: 'Keep learning and improving',
+    body: 'Anyone can challenge how we work in a Governance discussion. Accepted changes, including changes to this manifesto, are made in public pull requests.',
+    evidence: { label: 'Governance discussions', href: discussions('governance') },
+  },
+];
+---
+<DocPage
+  doc={MANIFESTO}
+  kicker="Manifesto"
+  title="The Agentic Agile Product Development Manifesto · Chitváài"
+  description="Eight values and ten principles for human-centred, intent-driven, AI-native product development, where people and AI build together and humans stay in control. Version 0.1, open for discussion."
+  html={html}
+  headings={getHeadings()}
+  actions={[
+    {
+      label: 'Challenge it',
+      href: discussions('governance'),
+      body: 'Question a value or a principle in a Governance discussion. Disagreement with reasons is welcome.',
+    },
+    {
+      label: 'Experiment with it',
+      href: '/#build',
+      body: 'Try the principles on a real, scoped piece of work in Chitváài, alongside people and AI agents.',
+    },
+    {
+      label: 'Share what works',
+      href: discussions('knowledge'),
+      body: 'Tell us what worked for you, and what did not, in a Knowledge discussion.',
+    },
+  ]}
+>
+  <section class="section" aria-labelledby="practice-heading">
+    <div class="container">
+      <header class="section-head">
+        <p class="eyebrow">In practice</p>
+        <h2 id="practice-heading" class="section-title">How Chitváài practises it today</h2>
+        <p class="lede">
+          The manifesto asks that our practices demonstrate the principles. Here is where each one shows up while
+          we build Chitváài, with a link to check it.
+        </p>
+      </header>
+
+      <ol class="grid practice-list" role="list">
+        {practice.map((p, i) => (
+          <li class="card cv-surface cv-surface--node">
+            <p class="practice-index" aria-hidden="true">{String(i + 1).padStart(2, '0')}</p>
+            <h3>{p.principle}</h3>
+            <p>{p.body}</p>
+            <a class="practice-evidence" href={p.evidence.href}>{p.evidence.label}</a>
+          </li>
+        ))}
+      </ol>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="foundations-heading">
+    <div class="container">
+      <header class="section-head">
+        <p class="eyebrow">Foundations</p>
+        <h2 id="foundations-heading" class="section-title">One mission, two open documents</h2>
+        <p class="lede">
+          The manifesto describes how we build. RFC-0001 proposes how people, organisations and AI agents can
+          build together beyond a single team. Both serve the same mission.
+        </p>
+      </header>
+      <Foundations current="manifesto" />
+    </div>
+  </section>
+</DocPage>
+
+<style>
+  .practice-list {
+    list-style: none;
+  }
+
+  .practice-index {
+    font-family: var(--font-display);
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--ink-secondary);
+  }
+
+  .practice-evidence {
+    justify-self: start;
+    font-weight: 600;
+    font-size: 0.9375rem;
+  }
+</style>

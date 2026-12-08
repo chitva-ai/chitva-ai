@@ -2,11 +2,11 @@
 
 An RFC proposes a principle, policy or operating model for the wider Chitváài ecosystem, so that anyone can read it, challenge it and help shape it before it becomes practice. An RFC is an invitation to discuss, not a description of something that already works: each one says which parts are proposed and which are in use.
 
-| RFC | Title | Version | Status |
-|---|---|---|---|
-| [0001](0001-open-collaboration-community-exchange.md) | Open Collaboration Community Exchange (OCCE): building an open ecosystem for human-AI collaborative value creation | 0.1 | Proposed · open for community discussion |
+| RFC | Title | Version | Status | On the website |
+|---|---|---|---|---|
+| [0001](0001-open-collaboration-community-exchange.md) | Open Collaboration Community Exchange (OCCE): building an open ecosystem for human-AI collaborative value creation | 0.1 | Proposed · open for community discussion | [chitvaai.com/occe](https://chitvaai.com/occe) |
 
-RFC-0001 sits alongside the [Agentic Agile Product Development Manifesto](../MANIFESTO.md) (version 0.1, open for discussion and evolution). The manifesto describes how people and AI build products together; RFC-0001 proposes how people, organisations and AI agents can contribute to shared opportunities and exchange the value they create. Both serve the same mission: **amplify human intelligence to elevate life experiences.**
+RFC-0001 sits alongside the [Agentic Agile Product Development Manifesto](../MANIFESTO.md) (version 0.1, open for discussion and evolution; on the website at [chitvaai.com/manifesto](https://chitvaai.com/manifesto)). The manifesto describes how people and AI build products together; RFC-0001 proposes how people, organisations and AI agents can contribute to shared opportunities and exchange the value they create. Both serve the same mission: **amplify human intelligence to elevate life experiences.**
 
 ## How to take part
 
@@ -22,3 +22,4 @@ In practice:
 
 - Accepted changes are merged by pull request, which is the permanent record of what changed and why. A change of substance raises the version number.
 - Consequential decisions are the founder's, as for all governance questions; they are posted in the discussion as a comment starting with **Decision:**.
+- The website renders these files at build time, so the text here and on chitvaai.com is the same document. When a version changes, update `version` for it in `site/src/lib/site.ts` too (a site test checks they agree).

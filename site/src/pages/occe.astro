@@ -1,0 +1,135 @@
+---
+import DocPage from '../components/DocPage.astro';
+import Foundations from '../components/Foundations.astro';
+import Status from '../components/Status.astro';
+import { compiledContent, getHeadings } from '../../../docs/rfcs/0001-open-collaboration-community-exchange.md';
+import { OCCE_RFC, discussions } from '../lib/site';
+
+const html = await compiledContent();
+const headings = getHeadings();
+// Section ids come from the document's own headings (the same anchors GitHub uses).
+const anchor = (prefix: string) => `#${headings.find((h) => h.slug.startsWith(prefix))?.slug ?? ''}`;
+---
+<DocPage
+  doc={OCCE_RFC}
+  kicker="RFC-0001 · OCCE"
+  title="RFC-0001: Open Collaboration Community Exchange (OCCE) · Chitváài"
+  description="OCCE proposes an open ecosystem where people, organisations and AI agents invest their capabilities in shared opportunities, with transparent attribution and a hybrid model of value exchange. Version 0.1, proposed for public discussion."
+  html={html}
+  headings={headings}
+  actions={[
+    {
+      label: 'Discuss RFC-0001',
+      href: discussions('governance'),
+      body: 'Challenge the vision or its assumptions, or propose an alternative, in a Governance discussion. Quote the section you are responding to.',
+    },
+    {
+      label: 'Answer an open question',
+      href: anchor('13-'),
+      body: 'Eight questions are deliberately left open, from contribution valuation to AI-agent attribution. Bring evidence from your own experience.',
+    },
+    {
+      label: 'Join the first experiment',
+      href: '/#build',
+      body: 'Contribute to Chitváài, the initial opportunity, and help validate how the exchange works in practice.',
+    },
+  ]}
+>
+  <aside slot="lead" class="occe-glance" aria-labelledby="glance-heading">
+    <h2 id="glance-heading">Where OCCE stands today</h2>
+    <p class="occe-glance__intro">
+      This is a proposal for discussion, not a description of a working platform: the RFC itself says it is not an
+      assertion that its mechanisms are already operational (<a href={anchor('14-')}>section 14</a>).
+    </p>
+    <ul role="list">
+      <li>
+        <Status kind="progress" />
+        <p>
+          <strong>The first experiment: building Chitváài in the open</strong> (<a href={anchor('11-')}>section 11</a>).
+          Scoped opportunities with acceptance criteria, contributions evidenced on GitHub and credited to an accountable
+          person, and a Contribution Record for each accepted contribution.
+        </p>
+      </li>
+      <li>
+        <Status kind="exploring" />
+        <p>
+          <strong>The wider exchange.</strong> Opportunities beyond Chitváài, provenance from sources other than GitHub,
+          and participation or financial mechanisms, explored selectively and only with documented agreements
+          (<a href={anchor('6-')}>section 6</a>).
+        </p>
+      </li>
+      <li>
+        <span class="status occe-glance__out">Not in v0.1</span>
+        <p>
+          A marketplace, a universal valuation algorithm, tradable tokens, blockchain settlement or automated equity
+          (<a href={anchor('12-')}>section 12</a>).
+        </p>
+      </li>
+    </ul>
+  </aside>
+
+  <section class="section" aria-labelledby="foundations-heading">
+    <div class="container">
+      <header class="section-head">
+        <p class="eyebrow">Foundations</p>
+        <h2 id="foundations-heading" class="section-title">One mission, two open documents</h2>
+        <p class="lede">
+          OCCE is an ecosystem initiative aligned with Chitváài’s mission. The manifesto, which Chitváài and OCCE
+          initiated together, describes how people and AI build products in that ecosystem.
+        </p>
+      </header>
+      <Foundations current="occe" />
+    </div>
+  </section>
+</DocPage>
+
+<style>
+  .occe-glance {
+    display: grid;
+    gap: var(--space-4);
+    max-width: 44rem;
+    margin-block: var(--space-6) var(--space-8);
+    padding: var(--space-6);
+    border-radius: var(--radius-panel);
+    background: var(--bg-surface);
+    box-shadow: var(--shadow-node);
+  }
+
+  .occe-glance h2 {
+    font-size: 1.125rem;
+    letter-spacing: var(--tracking-title);
+  }
+
+  .occe-glance__intro,
+  .occe-glance p {
+    color: var(--ink-secondary);
+  }
+
+  .occe-glance strong {
+    color: var(--ink-primary);
+    font-weight: 600;
+  }
+
+  .occe-glance ul {
+    display: grid;
+    gap: var(--space-4);
+    list-style: none;
+  }
+
+  .occe-glance li {
+    display: grid;
+    justify-items: start;
+    gap: var(--space-2);
+  }
+
+  /* Out of scope: a plain label without a status dot. */
+  .occe-glance__out::before {
+    display: none;
+  }
+
+  @media (forced-colors: active) {
+    .occe-glance {
+      border: 1px solid CanvasText;
+    }
+  }
+</style>

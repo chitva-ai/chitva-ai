@@ -9,6 +9,9 @@ export default defineConfig({
   build: {
     // The whole stylesheet is small; inlining removes a render-blocking request.
     inlineStylesheets: 'always',
+    // /manifesto -> manifesto.html, which Firebase Hosting serves at /manifesto
+    // (firebase.json: cleanUrls, no trailing slash) without a redirect.
+    format: 'file',
   },
   devToolbar: { enabled: false },
   vite: {
