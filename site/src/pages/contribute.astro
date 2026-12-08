@@ -1,0 +1,384 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import ContributorOffer from '../components/ContributorOffer.astro';
+import Foundations from '../components/Foundations.astro';
+import Status from '../components/Status.astro';
+import { APP_URL, MANIFESTO, OCCE_RFC, REPO_URL, discussions, repoFile } from '../lib/site';
+
+const OPPORTUNITIES = `${REPO_URL}/issues?q=is%3Aopen+label%3Aopportunity`;
+
+/* The contributor journey. Each step names the RFC-0001 lifecycle stages it
+   covers and links to the place where that step really happens. Keep every
+   claim true of the repository today (docs/community/*, CONTRIBUTING.md). */
+const steps = [
+  {
+    id: 'understand',
+    name: 'Understand',
+    stages: [] as string[],
+    purpose: 'Know why Chitváài exists and how we work before deciding what to build.',
+    actions: [
+      { href: MANIFESTO.href, label: 'Read the Agentic Agile Manifesto', note: 'How people and AI build products together. About three minutes.' },
+      { href: OCCE_RFC.href, label: 'Read RFC-0001: OCCE', note: 'How contributions, attribution and value exchange are proposed to work. About ten minutes.' },
+      { href: APP_URL, label: 'Try Chitváài Map', note: 'Use it on a real conversation and notice what helps and what gets in your way.' },
+    ],
+  },
+  {
+    id: 'explore',
+    name: 'Explore',
+    stages: ['Discover'],
+    purpose: 'Find the opportunities where your capabilities fit.',
+    actions: [
+      { href: OPPORTUNITIES, label: 'Browse open opportunities', note: 'Scoped work packages with acceptance criteria, including good first issues.' },
+      { href: repoFile('docs/ROADMAP.md'), label: 'See what is live and what is next', note: 'The roadmap separates Live, In progress, Next and Exploring.' },
+      { href: discussions('ideas'), label: 'Explore ideas', note: 'Half-formed ideas are welcome. Nothing there is a commitment yet.' },
+      { href: `${repoFile('CONTRIBUTING.md')}#setup`, label: 'Run it locally', note: 'With Node 22 or later: npm run setup, then npm run dev.' },
+    ],
+  },
+  {
+    id: 'contribute',
+    name: 'Contribute',
+    stages: ['Propose', 'Match', 'Agree'],
+    purpose: 'Say hello, then agree what you will take on and how everyone will know it is done.',
+    actions: [
+      { href: discussions('introductions'), label: 'Introduce yourself', note: 'Who you are, what you would like to work on, and your public LinkedIn profile (or another public profile, and why). A maintainer replies within 48 hours and suggests a first task.' },
+      { href: `${REPO_URL}/issues/new?template=opportunity.yml`, label: 'Claim or propose work', note: 'Comment on an issue to claim it, or propose new work with the Contribution opportunity form. Each issue has one named owner and acceptance criteria before work starts.' },
+      { href: discussions('governance'), label: 'Shape the foundations', note: 'Challenge the Manifesto or RFC-0001, or answer one of the RFC’s open questions, in a Governance discussion.' },
+    ],
+  },
+  {
+    id: 'build',
+    name: 'Build',
+    stages: ['Contribute', 'Verify'],
+    purpose: 'Do the work in the open, with people and AI agents, and show the evidence.',
+    actions: [
+      { href: repoFile('CONTRIBUTING.md'), label: 'Follow the contribution guide', note: 'Small pull requests, Conventional Commits and a DCO sign-off on every commit (git commit -s).' },
+      { href: repoFile('AGENTS.md'), label: 'Work with an AI agent', note: 'Point it at AGENTS.md; npm run chit -- task <n> turns an issue into a brief. You review every line and stay accountable for it.' },
+      { href: `${repoFile('CONTRIBUTING.md')}#quality-gate`, label: 'Pass the quality gate', note: 'npm run check runs the same gate as CI and prints an Evidence block for your pull request. A person reviews every change before it merges.' },
+    ],
+  },
+  {
+    id: 'share',
+    name: 'Share',
+    stages: ['Attribute', 'Recognise', 'Compound'],
+    purpose: 'Make the outcome visible, credited and useful to whoever comes next.',
+    actions: [
+      { href: `${repoFile('docs/community/BUILD-WITH-US.md')}#how-contribution-and-attribution-work`, label: 'Confirm your Contribution Record', note: 'Who contributed what, the evidence and the outcome. You review it before it is final.' },
+      { href: discussions('show-and-tell'), label: 'Show what you made', note: 'Credit everyone involved. Contributors are named in pull requests and release notes.' },
+      { href: discussions('knowledge'), label: 'Leave knowledge behind', note: 'Share what you learned. What stays useful moves into the docs, a decision record or a runbook.' },
+    ],
+  },
+];
+
+const openAreas = [
+  'AI-native engineering: evaluation harnesses and agent workflows',
+  'Integrations through MCP and open APIs',
+  'Product experience, interaction design and accessibility',
+  'Architecture, testing and developer experience',
+  'Documentation and technical writing',
+];
+---
+<BaseLayout
+  title="Contribute to Chitváài · Understand, explore, contribute, build and share"
+  description="How to take part in Chitváài, the first opportunity of the Open Collaboration Community Exchange (OCCE): understand the principles, explore open opportunities, agree what you will take on, build with people and AI agents, and share the outcome."
+  path="/contribute"
+>
+  <section class="page-hero" aria-labelledby="contribute-title">
+    <div class="container page-hero__inner">
+      <p class="eyebrow">Build with us</p>
+      <h1 id="contribute-title">Contribute to Chitváài</h1>
+      <p class="page-hero__lede">
+        Chitváài is built in the open by people and AI agents, and it is the first opportunity of the
+        <a href={OCCE_RFC.href}>Open Collaboration Community Exchange</a>. Here is the whole path, from understanding
+        why it exists to sharing what you made. Start with what you know, what interests you and what you can
+        meaningfully contribute.
+      </p>
+      <div class="page-hero__actions">
+        <a class="cv-button cv-button--primary site-cta" href={discussions('introductions')}>Introduce yourself</a>
+        <a class="cv-button cv-button--secondary site-cta" href={OPPORTUNITIES}>Browse open opportunities</a>
+      </div>
+      <p class="page-hero__note">
+        <Status kind="progress" />
+        <span>The first OCCE experiment: scoped work, evidence on GitHub and a Contribution Record for every accepted contribution.</span>
+      </p>
+    </div>
+  </section>
+
+  <section id="journey" class="section" aria-labelledby="journey-heading">
+    <div class="container">
+      <header class="section-head">
+        <p class="eyebrow">The journey</p>
+        <h2 id="journey-heading" class="section-title">
+          Understand <span aria-hidden="true">→</span> Explore <span aria-hidden="true">→</span> Contribute
+          <span aria-hidden="true">→</span> Build <span aria-hidden="true">→</span> Share
+        </h2>
+        <p class="lede">
+          Five steps, each linked to where it actually happens. Together they cover the contribution lifecycle that
+          RFC-0001 proposes, from Discover to Compound.
+        </p>
+      </header>
+
+      <ol class="journey" role="list">
+        {steps.map((s, i) => (
+          <li id={s.id} class="step">
+            <div class="step__head">
+              <span class="step__num" aria-hidden="true">{i + 1}</span>
+              <h3 class="step__name">{s.name}</h3>
+              <p class="step__stages">
+                {s.stages.length ? (
+                  <><span class="visually-hidden">RFC-0001 lifecycle stages: </span>{s.stages.join(' · ')}</>
+                ) : (
+                  'Start here'
+                )}
+              </p>
+            </div>
+            <div class="step__body">
+              <p class="step__purpose">{s.purpose}</p>
+              <ul class="step__actions" role="list">
+                {s.actions.map((a) => (
+                  <li>
+                    <a href={a.href}>{a.label}</a>
+                    <p>{a.note}</p>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </div>
+  </section>
+
+  <section id="expect" class="section" aria-labelledby="expect-heading">
+    <div class="container">
+      <header class="section-head">
+        <p class="eyebrow">Before you start</p>
+        <h2 id="expect-heading" class="section-title">Where help is welcome, and what to expect</h2>
+      </header>
+
+      <div class="expect-grid">
+        <div class="expect-col">
+          <h3>Where help is welcome</h3>
+          <ul class="areas">
+            {openAreas.map((a) => <li>{a}</li>)}
+          </ul>
+          <p class="expect-note">
+            Who we are looking for and the first work-package areas are described in
+            <a href={repoFile('docs/community/BUILD-WITH-US.md')}>Build with us</a>; where questions, ideas and
+            decisions go is in <a href={repoFile('docs/community/COLLABORATION.md')}>How we collaborate</a>. GitHub is
+            the record; Slack is for quick chat (ask for an invite in your introduction). For anything private, write
+            to <a href="mailto:community@chitvaai.com">community@chitvaai.com</a>.
+          </p>
+        </div>
+
+        <div class="expect-col">
+          <ContributorOffer />
+          <p class="expect-note">
+            These terms follow the safeguards in <a href={`${OCCE_RFC.href}#6-the-hybrid-economic-model`}>RFC-0001,
+            section 6</a>: start with non-monetary exchange and evidence-based reputation; a contribution record never
+            creates a financial entitlement on its own; participation and revenue sharing need documented agreements.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="foundations-heading">
+    <div class="container">
+      <header class="section-head">
+        <p class="eyebrow">Why it works this way</p>
+        <h2 id="foundations-heading" class="section-title">One mission, two open documents</h2>
+        <p class="lede">
+          The path above puts the Manifesto and RFC-0001 into practice. Both are version 0.1 and open to challenge,
+          by you included.
+        </p>
+      </header>
+      <Foundations />
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  /* ── Page hero ── */
+  .page-hero {
+    padding-block: var(--space-12) var(--space-16);
+  }
+
+  @media (min-width: 48rem) {
+    .page-hero {
+      padding-block: var(--space-16);
+    }
+  }
+
+  .page-hero__inner {
+    display: grid;
+    justify-items: start;
+    gap: var(--space-6);
+  }
+
+  .page-hero h1 {
+    font-size: clamp(2.125rem, 1.4rem + 3vw, 3.25rem);
+    line-height: 1.1;
+    letter-spacing: var(--tracking-display);
+  }
+
+  .page-hero__lede {
+    max-width: 40rem;
+    color: var(--ink-secondary);
+    font-size: 1.1875rem;
+  }
+
+  .page-hero__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+  }
+
+  .page-hero__note {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    color: var(--ink-secondary);
+    font-size: 0.9375rem;
+  }
+
+  /* ── Journey: a vertical path; numbered nodes joined by an edge ── */
+  .journey {
+    display: grid;
+    list-style: none;
+  }
+
+  .step {
+    position: relative;
+    display: grid;
+    gap: var(--space-4);
+    padding-block: var(--space-8);
+    padding-inline-start: calc(2.5rem + var(--space-4));
+  }
+
+  .step + .step {
+    border-top: 1px solid var(--border-hairline);
+  }
+
+  /* The edge between step nodes. */
+  .step:not(:last-child)::before {
+    content: '';
+    position: absolute;
+    inset-block: calc(var(--space-8) + 2.5rem) 0;
+    inset-inline-start: calc(1.25rem - 0.75px);
+    border-inline-start: 1.5px solid var(--ink-muted);
+  }
+
+  .step__head {
+    display: grid;
+    align-content: start;
+    gap: var(--space-1);
+  }
+
+  .step__num {
+    position: absolute;
+    inset-block-start: var(--space-8);
+    inset-inline-start: 0;
+    display: grid;
+    place-items: center;
+    inline-size: 2.5rem;
+    block-size: 2.5rem;
+    border: 1.5px solid var(--ink-primary);
+    border-radius: 50%;
+    background: var(--bg-surface);
+    font-family: var(--font-display);
+    font-weight: 600;
+  }
+
+  .step__name {
+    font-size: 1.5rem;
+    line-height: 2.5rem;
+    letter-spacing: var(--tracking-heading);
+  }
+
+  .step__stages {
+    color: var(--ink-secondary);
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+
+  .step__purpose {
+    font-size: 1.125rem;
+  }
+
+  .step__body {
+    display: grid;
+    gap: var(--space-4);
+  }
+
+  .step__actions {
+    display: grid;
+    gap: var(--space-4);
+    list-style: none;
+  }
+
+  @media (min-width: 40rem) {
+    .step__actions {
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+      gap: var(--space-4) var(--space-6);
+    }
+  }
+
+  .step__actions a {
+    font-weight: 600;
+  }
+
+  .step__actions p {
+    color: var(--ink-secondary);
+    font-size: 0.9375rem;
+    line-height: 1.5;
+  }
+
+  @media (min-width: 56rem) {
+    .step {
+      grid-template-columns: 13rem minmax(0, 1fr);
+      gap: var(--space-8);
+    }
+  }
+
+  /* ── What to expect ── */
+  .expect-grid {
+    display: grid;
+    gap: var(--space-12);
+  }
+
+  @media (min-width: 56rem) {
+    .expect-grid {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: var(--space-16);
+    }
+  }
+
+  .expect-col {
+    display: grid;
+    align-content: start;
+    gap: var(--space-6);
+  }
+
+  .expect-col h3 {
+    font-size: 1.25rem;
+  }
+
+  .areas {
+    display: grid;
+    gap: var(--space-2);
+    padding-inline-start: var(--space-6);
+    color: var(--ink-secondary);
+  }
+
+  .expect-note {
+    color: var(--ink-secondary);
+    font-size: 0.9375rem;
+  }
+
+  @media (forced-colors: active) {
+    .step__num {
+      border-color: CanvasText;
+    }
+  }
+</style>

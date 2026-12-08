@@ -106,4 +106,6 @@ This project is the first opportunity in the OCCE experiment, so it applies RFC-
 3. Read the contribution guide ([`CONTRIBUTING.md`](../../CONTRIBUTING.md)), then find an issue or comment on one of the areas above. Say what you would like to take on and how you would approach it.
 4. Introduce yourself and ask questions in [GitHub Discussions](https://github.com/chitva-ai/chitva-ai/discussions). [How we collaborate](COLLABORATION.md) explains where ideas, decisions and knowledge go. We also have a Slack workspace for quick chat (ask for an invite in your introduction), but decisions and answers that matter are always recorded on GitHub.
 
+The same path, step by step, is on the website: [chitvaai.com/contribute](https://chitvaai.com/contribute).
+
 For anything private, write to community@chitvaai.com.

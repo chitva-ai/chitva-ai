@@ -72,7 +72,7 @@ It ends with an Evidence block to paste into your PR. `npm run chit -- task` lis
 
 ## Contributing
 
-Contributions are welcome, including AI-assisted ones.
+Contributions are welcome, including AI-assisted ones. The website walks through the whole path, from understanding the principles to sharing what you made: [chitvaai.com/contribute](https://chitvaai.com/contribute).
 
 1. Read [Build with us](docs/community/BUILD-WITH-US.md): why the project exists, where help matters most, and what contributors get (learning, recognition, reputation, reusable assets) and do not get (no equity, revenue share, payment or employment).
 2. Read [`CONTRIBUTING.md`](CONTRIBUTING.md): setup, the quality gate, Conventional Commits, DCO sign-off (`git commit -s`) and the AI-assisted contribution policy.
