@@ -36,7 +36,7 @@ Known gaps and open work are GitHub issues (bundle size, eval coverage, env var 
 - `packages/ui/`: design system. `tokens.css` is the only place colour values live; `components.css` (`cv-*`), `components.tsx` (Button, IconButton, MenuItem…), `tailwind.css` (`bg-surface`, `text-ink`…). Spec: [`docs/design/DESIGN.md`](docs/design/DESIGN.md) (v1.1).
 - `src/`: React UI. State in `src/hooks/useChitvaStore.ts` (localStorage-persisted Yjs) and `src/hooks/useChitanion.ts`; HTTP client in `src/lib/api.ts`; keyboard model (⌘K palette, ⌘/ shortcut help) in `src/lib/commandPalette.ts`, `keyboard.ts` and `shortcuts.ts`.
 - `site/`: chitvaai.com (static Astro, tokens only, its own `package.json`; never install site deps at the root). Works without JavaScript; small inline scripts add the theme menu and command palette; the Origins explorer and its opt-in 3D view live in `site/src/lib/growth.ts` ([creative direction](docs/design/WEBSITE-EXPERIENCE.md)). Its gate, run by `npm run check` when `site/` changes: `cd site && npm run check && npm test && npm run build && npm run budget`.
-- `evals/`: black-box synthesis eval and recorded reports. `scripts/`: the `chit` CLI. `docs/`: strategy, roadmap, decisions (ADRs), runbooks, design spec.
+- `evals/`: black-box synthesis eval and recorded reports. `scripts/`: the `chit` CLI. `docs/`: strategy, roadmap, the manifesto and RFCs, decisions (ADRs), runbooks, design spec.
 
 ## Invariants (tested; keep them green)
 
@@ -77,6 +77,7 @@ Write down what the next person (or agent session) would otherwise have to redis
 
 | You learned… | Put it in |
 |---|---|
+| A proposed change to shared principles or the collaboration model | A Governance discussion first, then a pull request to [`docs/MANIFESTO.md`](docs/MANIFESTO.md) or an RFC in [`docs/rfcs/`](docs/rfcs/README.md). These are versioned, community-reviewed documents: don't edit them as a side effect of other work |
 | Why a significant technical choice was made | A decision record in [`docs/decisions/`](docs/decisions/) (next free number; problem, alternatives, trade-offs, consequences) |
 | A user-visible change | [`CHANGELOG.md`](CHANGELOG.md) under *Unreleased* |
 | Something moved between Live / In progress / Next / Exploring | [`docs/ROADMAP.md`](docs/ROADMAP.md) |

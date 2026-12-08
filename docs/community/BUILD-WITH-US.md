@@ -4,7 +4,7 @@ Chitváài (Chitva AI) is an open-source, AI-native thinking environment. Its fi
 
 We are looking for a small founding group of 3–5 people to help shape it. This page explains what exists, what is open, what we look for, and what you can and cannot expect from contributing.
 
-*Last reviewed: 3 December 2026. Strategy and principles: [`../STRATEGY.md`](../STRATEGY.md). What is live and what comes next: [`../ROADMAP.md`](../ROADMAP.md).*
+*Last reviewed: 3 December 2026. Strategy and principles: [`../STRATEGY.md`](../STRATEGY.md). What is live and what comes next: [`../ROADMAP.md`](../ROADMAP.md). How we build with people and AI: the [Agentic Agile Product Development Manifesto](../MANIFESTO.md). The open collaboration model this project tests: [RFC-0001, the Open Collaboration Community Exchange (OCCE)](../rfcs/0001-open-collaboration-community-exchange.md).*
 
 ---
 
@@ -70,6 +70,8 @@ The first areas are already split into bounded GitHub issues with acceptance cri
 5. **Technical knowledge and documentation.** Architecture overview, how synthesis works end to end, and onboarding notes written by someone new to the code. That last one is the most valuable kind.
 
 ## How contribution and attribution work
+
+This project is the first opportunity in the OCCE experiment, so it applies RFC-0001's proposals at a small scale: contributions are recorded with evidence (section 8), AI-assisted work stays with an accountable human (section 9), and returns start with the non-monetary forms the RFC proposes first, such as evidence-based reputation and reusable assets. A contribution record never creates a financial entitlement on its own (section 6).
 
 - **GitHub is the evidence.** Issues, pull requests, reviews and commit history show who did what. We don't use points, tokens or contribution scores.
 - **Sign off your commits (DCO).** Use `git commit -s`. This certifies you have the right to submit the work under the project licence ([Developer Certificate of Origin](https://developercertificate.org/)). There is no CLA.

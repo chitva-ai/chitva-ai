@@ -11,6 +11,7 @@
 - **Try it:** [app.chitvaai.com](https://app.chitvaai.com)
 - **Website:** [chitvaai.com](https://chitvaai.com) (also at [chitva-ai.web.app](https://chitva-ai.web.app))
 - **Roadmap:** [`docs/ROADMAP.md`](docs/ROADMAP.md) · **Changelog:** [`CHANGELOG.md`](CHANGELOG.md) · **Strategy:** [`docs/STRATEGY.md`](docs/STRATEGY.md)
+- **Foundations:** [The Agentic Agile Product Development Manifesto](docs/MANIFESTO.md) · [RFC-0001: Open Collaboration Community Exchange (OCCE)](docs/rfcs/0001-open-collaboration-community-exchange.md). Both are version 0.1 and open for discussion.
 
 > **Status: early and experimental.** One product (Map) is live for one person in one browser. Expect rough edges and breaking changes. Everything beyond Map is labelled *In progress* or *Exploring* in the [roadmap](docs/ROADMAP.md).
 
@@ -64,7 +65,7 @@ It ends with an Evidence block to paste into your PR. `npm run chit -- task` lis
 | `evals/` | Black-box quality eval for the synthesis endpoint, with recorded reports. |
 | `scripts/` | `chit`, the zero-dependency contributor CLI behind `npm run setup`, `doctor`, `check` and `chit -- task`. |
 | `site/` | The chitvaai.com website (static Astro; its own `package.json`, see [`site/README.md`](site/README.md)). |
-| `docs/` | Strategy, roadmap, decision records (`docs/decisions/`), runbooks, design spec and the contributor guide. |
+| `docs/` | Strategy, roadmap, the manifesto (`docs/MANIFESTO.md`), RFCs (`docs/rfcs/`), decision records (`docs/decisions/`), runbooks, design spec and the contributor guide. |
 | `infra/`, `.github/workflows/` | CI, plus tooling for a future owned production environment ([ADR-0002](docs/decisions/0002-own-the-gcp-project.md), not in use yet). |
 
 `packages/*` are plain directories, not separately published packages.
