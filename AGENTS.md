@@ -18,7 +18,7 @@ It is a single-app Vite + React 19 + Express project, originally created in Goog
 | `npm run doctor` | Diagnose Node, npm, git, deps vs lockfile, Gemini key (never printed), port, `gh`. Run it first in a new session |
 | `npm run dev` | Express + Vite on http://localhost:3000 (`PORT=` to change). `GET /api/health` for liveness |
 | `npm run chit -- task [n]` | List open opportunities, or print an agent-ready brief for issue `n` |
-| `npm run check` | **The gate CI runs:** lint, test, build, token guard, production smoke test, and the website (check, test, build, performance budget) if `site/` or `packages/ui/` changed. Prints an Evidence block for the PR |
+| `npm run check` | **The gate CI runs:** lint, test, build, token guard, production smoke test, and the website (check, test, build, performance budget) if `site/`, `packages/ui/`, `docs/MANIFESTO.md` or `docs/rfcs/` changed. Prints an Evidence block for the PR |
 | `npm run lint` · `npm test` · `npm run build` | The individual steps: `tsc --noEmit`, `node:test` via tsx (`**/*.test.ts` in `packages/`, `src/`, `scripts/`), `vite build` + esbuild to `build/server.mjs` |
 | `npm run eval` | Synthesis quality eval against a running server (needs a Gemini key; spends tokens) |
 

@@ -22,6 +22,9 @@ on:
     paths:
       - "site/**"
       - "packages/ui/**"
+      # The site renders these documents at build time (ADR-0005).
+      - "docs/MANIFESTO.md"
+      - "docs/rfcs/**"
       - "firebase.json"
       - ".firebaserc"
       - ".github/workflows/deploy-site.yml"
@@ -29,6 +32,9 @@ on:
     paths:
       - "site/**"
       - "packages/ui/**"
+      # The site renders these documents at build time (ADR-0005).
+      - "docs/MANIFESTO.md"
+      - "docs/rfcs/**"
       - "firebase.json"
       - ".firebaserc"
       - ".github/workflows/deploy-site.yml"
@@ -167,7 +173,8 @@ jobs:
       - name: Smoke test live site
         if: github.event_name != 'pull_request'
         run: |
-          for url in "https://${{ vars.FIREBASE_PROJECT_ID }}.web.app/" "https://${{ vars.FIREBASE_PROJECT_ID }}.web.app/robots.txt"; do
+          for path in / /manifesto /occe /contribute /robots.txt; do
+            url="https://${{ vars.FIREBASE_PROJECT_ID }}.web.app$path"
             curl -fsS -o /dev/null -w "%{http_code} $url\n" "$url"
           done
           code=$(curl -s -o /dev/null -w "%{http_code}" "https://${{ vars.FIREBASE_PROJECT_ID }}.web.app/does-not-exist")
