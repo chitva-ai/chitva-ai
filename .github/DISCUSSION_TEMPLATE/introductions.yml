@@ -3,7 +3,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Welcome to Chitváài. A maintainer will reply within 48 hours and suggest a good first task. New here? [How we collaborate](https://github.com/chitva-ai/chitva-ai/blob/main/docs/community/COLLABORATION.md) takes five minutes to read. Any doubts or a quick question? Email hello@chitvaai.com.
+        Welcome to Chitváài. A maintainer will reply within 48 hours and suggest a good first task. New here? [How we collaborate](https://github.com/chitva-ai/chitva-ai/blob/main/docs/community/COLLABORATION.md) takes five minutes to read. Any doubts or a quick question? Ask in [Q&A](https://github.com/chitva-ai/chitva-ai/discussions/categories/q-a), or email community@chitvaai.com for anything private.
   - type: textarea
     id: about
     attributes:
