@@ -8,22 +8,21 @@ import { MANIFESTO, OCCE_RFC } from '../src/lib/site.ts';
 const repo = new URL('../../', import.meta.url);
 const read = (path) => readFileSync(new URL(path, repo), 'utf8');
 const esc = (version) => version.replaceAll('.', '\\.');
-// "Version 0.1" or "**Version:** 0.1", and exactly that version: 0.1 must not
-// match a document that has moved on to 0.1.1 or 0.10.
-const statesVersion = (version) => new RegExp(`Version:?\\**\\s*${esc(version)}(?!\\.?\\d)`);
+// Every version a document states ("**Version:** 0.1" in the RFC header,
+// "*Version 0.1 · …*" in the footers), in full: 0.1.1 is never read as 0.1.
+const statedVersions = (text) => [...text.matchAll(/Version:?\**\s*(\d+(?:\.\d+)*)/g)].map((m) => m[1]);
 
-test('the version check matches exactly, not a prefix', () => {
-  assert.match('**Version:** 0.1  ', statesVersion('0.1'));
-  assert.match('*Version 0.1 · Open*', statesVersion('0.1'));
-  assert.doesNotMatch('**Version:** 0.1.1', statesVersion('0.1'));
-  assert.doesNotMatch('*Version 0.10 · Open*', statesVersion('0.1'));
+test('stated versions are read whole, from the header and the footer', () => {
+  assert.deepEqual(statedVersions('**Version:** 0.1.1  \n…\n*RFC-0001 · Version 0.1 · Proposed*'), ['0.1.1', '0.1']);
+  assert.deepEqual(statedVersions('*Version 0.10 · Open*'), ['0.10']);
 });
 
 for (const doc of [MANIFESTO, OCCE_RFC]) {
-  test(`${doc.label}: source exists and states version ${doc.version}`, () => {
+  test(`${doc.label}: source exists and every version it states is ${doc.version}`, () => {
     assert.ok(existsSync(new URL(doc.source, repo)), `${doc.source} is missing`);
-    const text = read(doc.source);
-    assert.match(text, statesVersion(doc.version));
+    const stated = statedVersions(read(doc.source));
+    assert.ok(stated.length > 0, `${doc.source} states no version`);
+    assert.deepEqual([...new Set(stated)], [doc.version]);
   });
 
   test(`${doc.label}: the page title is the document's own title`, () => {
