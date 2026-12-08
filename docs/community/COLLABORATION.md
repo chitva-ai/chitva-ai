@@ -16,7 +16,7 @@ Chitváài exists to **amplify human intelligence to elevate life experiences.**
 
 | You want to… | Go to | Notes |
 |---|---|---|
-| Say hello | Discussions › **Introductions** | Use the form: who you are, what you'd like to work on |
+| Say hello | Discussions › **Introductions** | Use the form: who you are, what you'd like to work on, and your public LinkedIn profile (or, if you can't use LinkedIn, another public profile and why) |
 | Ask a question, or find help or a collaborator | Discussions › **Q&A** | Mark the reply that answered you |
 | Explore a problem or a possibility | Discussions › **Ideas** | Half-formed ideas are welcome; nothing here is a commitment |
 | Propose work that's ready to build | An issue, using the **Contribution opportunity** form | Link the idea it came from |
@@ -28,6 +28,7 @@ Chitváài exists to **amplify human intelligence to elevate life experiences.**
 | Record why a technical choice was made | A decision record in [`docs/decisions/`](../decisions/) | Problem, alternatives, trade-offs, consequences |
 | Get news | Discussions › **Announcements** (maintainers post) | Mirrored in Slack `#all-chitváài` |
 | Ask something quick, pair up, start a huddle | Slack `#general` | Move the outcome to GitHub |
+| Ask something private, or a doubt you'd rather not post | community@chitvaai.com | Email directly; other questions go to Q&A |
 | Ask for a pull-request review | Slack `#pr-review`, with the PR link | The review itself happens on GitHub |
 | Report a vulnerability | [Private advisory](https://github.com/chitva-ai/chitva-ai/security/advisories/new) | Never in public ([SECURITY.md](../../SECURITY.md)) |
 
@@ -40,7 +41,7 @@ Chitváài exists to **amplify human intelligence to elevate life experiences.**
 | `#pr-review` | Review requests for open pull requests, with the link (engineering) |
 | `#social` | Off-topic and fun |
 
-A new channel (for example `#init-<name>`) is opened only when an initiative has at least 3 people working on it and needs real-time coordination. Close it when the initiative ends. To join the Slack workspace, ask in the Introductions category or write to hello@chitvaai.com.
+A new channel (for example `#init-<name>`) is opened only when an initiative has at least 3 people working on it and needs real-time coordination. Close it when the initiative ends. To join the Slack workspace, ask in the Introductions category or write to community@chitvaai.com.
 
 ## From idea to outcome
 
@@ -55,7 +56,7 @@ Where a piece of work lives tells you its stage, so no extra status labels are n
 
 ## Ten working agreements (SOPs)
 
-1. **Joining.** Read this page and [Build with us](BUILD-WITH-US.md), then post in *Introductions*. A maintainer replies within 48 hours and suggests one Ready task to start with.
+1. **Joining.** Read this page and [Build with us](BUILD-WITH-US.md), then post in *Introductions*, including your public LinkedIn profile. If you can't use LinkedIn, link another public profile, such as a personal site or GitHub, and say why. A maintainer replies within 48 hours and suggests one Ready task to start with.
 2. **Etiquette.** Default to asynchronous communication: write so the reader needs no meeting. Use one thread per topic and reply in threads. Link instead of repeating. Mention people only when you need them. Disagree with reasons. Follow the [Code of Conduct](../../CODE_OF_CONDUCT.md).
 3. **Ideas and initiatives.** Start in *Ideas*. When there is a clear problem and someone willing to own it, open an opportunity issue. If it spans several issues or people, start an *Initiatives* thread using that form.
 4. **Collaborating.** Before starting, search Discussions and issues so work isn't duplicated. Comment on an issue to claim it. To find someone, post in *Q&A* with the skills you need. Pair in Slack, and record the outcome on GitHub.

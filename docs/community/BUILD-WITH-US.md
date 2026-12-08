@@ -104,4 +104,4 @@ The first areas are already split into bounded GitHub issues with acceptance cri
 3. Read the contribution guide ([`CONTRIBUTING.md`](../../CONTRIBUTING.md)), then find an issue or comment on one of the areas above. Say what you would like to take on and how you would approach it.
 4. Introduce yourself and ask questions in [GitHub Discussions](https://github.com/chitva-ai/chitva-ai/discussions). [How we collaborate](COLLABORATION.md) explains where ideas, decisions and knowledge go. We also have a Slack workspace for quick chat (ask for an invite in your introduction), but decisions and answers that matter are always recorded on GitHub.
 
-You can also write to hello@chitvaai.com.
+For anything private, write to community@chitvaai.com.

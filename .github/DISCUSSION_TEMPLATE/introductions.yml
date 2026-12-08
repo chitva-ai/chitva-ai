@@ -3,12 +3,20 @@ body:
   - type: markdown
     attributes:
       value: |
-        Welcome to Chitváài. A maintainer will reply within 48 hours and suggest a good first task. New here? [How we collaborate](https://github.com/chitva-ai/chitva-ai/blob/main/docs/community/COLLABORATION.md) takes five minutes to read.
+        Welcome to Chitváài. A maintainer will reply within 48 hours and suggest a good first task. New here? [How we collaborate](https://github.com/chitva-ai/chitva-ai/blob/main/docs/community/COLLABORATION.md) takes five minutes to read. Any doubts or a quick question? Ask in [Q&A](https://github.com/chitva-ai/chitva-ai/discussions/categories/q-a), or email community@chitvaai.com for anything private.
   - type: textarea
     id: about
     attributes:
       label: About you
       description: What you do and what you care about. Add your timezone if you'd like to pair.
+    validations:
+      required: true
+  - type: input
+    id: linkedin
+    attributes:
+      label: LinkedIn profile
+      description: Your public LinkedIn profile, so we can understand your expertise and connect. This post is public. If you can't use LinkedIn, link another public profile (a personal site or GitHub) and say why.
+      placeholder: https://www.linkedin.com/in/your-name
     validations:
       required: true
   - type: dropdown
