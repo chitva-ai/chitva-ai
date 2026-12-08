@@ -28,7 +28,7 @@ Chitváài exists to **amplify human intelligence to elevate life experiences.**
 | Record why a technical choice was made | A decision record in [`docs/decisions/`](../decisions/) | Problem, alternatives, trade-offs, consequences |
 | Get news | Discussions › **Announcements** (maintainers post) | Mirrored in Slack `#all-chitváài` |
 | Ask something quick, pair up, start a huddle | Slack `#general` | Move the outcome to GitHub |
-| Ask something private, or a doubt you'd rather not post | community@chitvaai.com | Q&A first; answers useful to others go to Q&A |
+| Ask something private, or a doubt you'd rather not post | community@chitvaai.com | Email directly; other questions go to Q&A |
 | Ask for a pull-request review | Slack `#pr-review`, with the PR link | The review itself happens on GitHub |
 | Report a vulnerability | [Private advisory](https://github.com/chitva-ai/chitva-ai/security/advisories/new) | Never in public ([SECURITY.md](../../SECURITY.md)) |
 
