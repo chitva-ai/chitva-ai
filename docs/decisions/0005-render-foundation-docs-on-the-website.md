@@ -34,6 +34,6 @@ The Agentic Agile Product Development Manifesto and RFC-0001 (the Open Collabora
 ## 5. Consequences
 
 - Changing a document is one pull request to `docs/`. When its version changes, `site.ts` changes too (the test says so).
-- The website deploy workflow and `npm run check` decide what to rebuild from changed paths (`site/`, `packages/ui/`). Until they also watch `docs/MANIFESTO.md` and `docs/rfcs/`, a pull request that changes only a document is not rebuilt or redeployed; the next site deploy picks it up. Watching those paths changes CI, so it is proposed separately for approval.
+- The website deploy workflow and `npm run check` decide what to rebuild from changed paths, and those include `docs/MANIFESTO.md` and `docs/rfcs/` as well as `site/` and `packages/ui/`. A pull request that changes only a document is checked, previewed and deployed like any other site change. Pages at clean URLs are served `no-cache` (`firebase.json`), so a revised document reaches readers on their next visit.
 - Headings in the documents become URL anchors (`/occe#6-the-hybrid-economic-model`, the same anchors GitHub uses). Renaming a heading breaks links to it, so treat heading changes like other changes of substance.
 - If the number of documents grows, move to a content collection over `docs/rfcs/` with one dynamic route; the layout and transforms carry over.
