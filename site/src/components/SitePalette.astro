@@ -204,18 +204,21 @@ const search = (i: Item) => `${i.label} ${i.keywords}`.toLowerCase();
       renderBadges();
     }
 
-    function open() {
+    function open(e) {
       if (xpItem) {
         xpItem.querySelector('.cv-menu-item__label').textContent =
           root.dataset.experience === '3d' ? 'Switch to 2D view' : 'Switch to 3D view';
       }
       input.value = '';
       filter();
-      // Touch: focus the dialog, not the search box. showModal() would focus the
-      // input itself, and on iOS the keyboard then covers the list.
-      dialog.autofocus = touch.matches;
+      // A tap on a touch screen focuses the dialog, not the search box: showModal()
+      // would focus the input itself, and on iOS the keyboard then covers the list.
+      // Keyboard opens (shortcuts, or Enter on the trigger: detail 0) keep the search box.
+      var tap = touch.matches && !!e && e.detail > 0;
+      dialog.autofocus = tap;
+      dialog.toggleAttribute('data-tap', tap);
       dialog.showModal();
-      if (!touch.matches) input.focus();
+      if (!tap) input.focus();
     }
 
     function focusSearch(select) {
@@ -273,7 +276,7 @@ const search = (i: Item) => `${i.label} ${i.keywords}`.toLowerCase();
       } else if ((e.key === 'Home' || e.key === 'End') && !inSearch && list.length) {
         e.preventDefault();
         list[e.key === 'Home' ? 0 : list.length - 1].focus();
-      } else if (e.key === 'Enter' && inSearch && list.length) {
+      } else if (e.key === 'Enter' && (inSearch || e.target === dialog) && list.length) {
         e.preventDefault();
         list[0].click();
       } else if (/^[1-9]$/.test(e.key) && !e.altKey && !e.shiftKey && (chord || !inSearch || !query().text)) {
@@ -333,8 +336,9 @@ const search = (i: Item) => `${i.label} ${i.keywords}`.toLowerCase();
     flex-direction: column;
   }
 
-  /* Touch opens with focus on the dialog itself (see open()): a container, not a control. */
-  .palette:focus {
+  /* A tap opens with focus on the dialog itself (see open()): a container, not a control.
+     Keyboard opens focus the search box, and ↑ ↓ from here focus a result, which shows its ring. */
+  .palette[data-tap]:focus {
     outline: none;
   }
 
