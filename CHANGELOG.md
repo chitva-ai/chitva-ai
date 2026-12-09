@@ -38,6 +38,7 @@ Notable changes to Chitváài Map and this repository. The format follows [Keep 
 
 ### Fixed
 
+- **Website command palette showed no results on iPhone.** Opening it focused the search box, so iOS raised the keyboard over the list and zoomed into the 15px field. On touch screens the palette now opens on the list with the keyboard down, and the search box is 16px so iOS no longer zooms. Desktop keeps focus in the search box.
 - **Website pages at clean URLs were cached for an hour.** Firebase Hosting serves pages such as `/404` or `/manifesto` without `.html`, so the `no-cache` rule for `**/*.html` never matched them and browsers kept them for up to an hour after a deploy. A rule for extension-less paths makes them `no-cache` like the home page.
 - **Website social preview image** (`site/public/og-image.jpg`) now shows the real domain, chitvaai.com (it said chitvaai.dev). Same 1200×634 size as the `og:image` meta.
 - **Website header on narrow phones** (about 384–415 px wide): the search, theme and "Try the Map" buttons no longer overflow the screen; below 26rem the search and theme buttons move to the navigation row.

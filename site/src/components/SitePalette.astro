@@ -141,6 +141,7 @@ const search = (i: Item) => `${i.label} ${i.keywords}`.toLowerCase();
     var badges = [].slice.call(dialog.querySelectorAll('[data-n-badge]'));
     var modHeld = false;
     var root = document.documentElement;
+    var touch = matchMedia('(pointer: coarse)');
     var xpToggle = document.querySelector('[data-experience-toggle]'); // header switch first
     var xpItem = dialog.querySelector('[data-palette-experience]');
 
@@ -210,8 +211,11 @@ const search = (i: Item) => `${i.label} ${i.keywords}`.toLowerCase();
       }
       input.value = '';
       filter();
+      // Touch: focus the dialog, not the search box. showModal() would focus the
+      // input itself, and on iOS the keyboard then covers the list.
+      dialog.autofocus = touch.matches;
       dialog.showModal();
-      input.focus();
+      if (!touch.matches) input.focus();
     }
 
     function focusSearch(select) {
@@ -329,6 +333,11 @@ const search = (i: Item) => `${i.label} ${i.keywords}`.toLowerCase();
     flex-direction: column;
   }
 
+  /* Touch opens with focus on the dialog itself (see open()): a container, not a control. */
+  .palette:focus {
+    outline: none;
+  }
+
   .palette::backdrop {
     background: color-mix(in oklab, var(--ink-primary) 22%, transparent);
     backdrop-filter: blur(1px);
@@ -427,6 +436,13 @@ const search = (i: Item) => `${i.label} ${i.keywords}`.toLowerCase();
     margin-block-start: var(--space-1);
     color: var(--ink-muted);
     font-size: var(--text-hint);
+  }
+
+  /* iOS Safari zooms the page into a focused field under 16px. */
+  @media (pointer: coarse) {
+    .palette__search input {
+      font-size: max(1rem, 16px);
+    }
   }
 
   @media (max-width: 40rem) {
