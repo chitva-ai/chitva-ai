@@ -26,7 +26,7 @@ const anchor = (prefix: string) => `#${headings.find((h) => h.slug.startsWith(pr
     {
       label: 'Answer an open question',
       href: anchor('13-'),
-      body: 'Eight questions are deliberately left open, from contribution valuation to AI-agent attribution. Bring evidence from your own experience.',
+      body: 'Eight questions are deliberately left open, from contribution valuation to community evolution. Bring evidence from your own experience.',
     },
     {
       label: 'Join the first experiment',
@@ -39,7 +39,7 @@ const anchor = (prefix: string) => `#${headings.find((h) => h.slug.startsWith(pr
     <h2 id="glance-heading">Where OCCE stands today</h2>
     <p class="occe-glance__intro">
       This is a proposal for discussion, not a description of a working platform: the RFC itself says it is not an
-      assertion that its mechanisms are already operational (<a href={anchor('14-')}>section 14</a>).
+      assertion that all its proposed mechanisms are already operational (<a href={anchor('14-')}>section 14</a>).
     </p>
     <ul role="list">
       <li>
@@ -61,8 +61,8 @@ const anchor = (prefix: string) => `#${headings.find((h) => h.slug.startsWith(pr
       <li>
         <span class="status occe-glance__out">Not in v{OCCE_RFC.version}</span>
         <p>
-          A marketplace, a universal valuation algorithm, tradable tokens, blockchain settlement or automated equity
-          (<a href={anchor('12-')}>section 12</a>).
+          Among other things: a universal asset marketplace, a universal valuation algorithm, tradable tokens,
+          blockchain settlement or automated equity allocation (<a href={anchor('12-')}>section 12</a>).
         </p>
       </li>
     </ul>

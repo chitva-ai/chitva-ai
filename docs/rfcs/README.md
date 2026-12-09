@@ -6,7 +6,7 @@ An RFC proposes a principle, policy or operating model for the wider Chitváài 
 |---|---|---|---|---|
 | [0001](0001-open-collaboration-community-exchange.md) | Open Collaboration Community Exchange (OCCE): building an open ecosystem for human-AI collaborative value creation | 0.1 | Proposed · open for community discussion | [chitvaai.com/occe](https://chitvaai.com/occe) |
 
-RFC-0001 sits alongside the [Agentic Agile Product Development Manifesto](../MANIFESTO.md) (version 0.1, open for discussion and evolution; on the website at [chitvaai.com/manifesto](https://chitvaai.com/manifesto)). The manifesto describes how people and AI build products together; RFC-0001 proposes how people, organisations and AI agents can contribute to shared opportunities and exchange the value they create. Both serve the same mission: **amplify human intelligence to elevate life experiences.**
+RFC-0001 sits alongside the [Agentic Agile Product Development Manifesto](../MANIFESTO.md) (open for discussion and evolution; on the website at [chitvaai.com/manifesto](https://chitvaai.com/manifesto)). The manifesto describes how people and AI build products together; RFC-0001 proposes how people, organisations and AI agents can contribute to shared opportunities and exchange the value they create. Both serve the same mission: **amplify human intelligence to elevate life experiences.**
 
 ## How to take part
 
