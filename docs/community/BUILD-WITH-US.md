@@ -71,7 +71,7 @@ The first areas are already split into bounded GitHub issues with acceptance cri
 
 ## How contribution and attribution work
 
-This project is the first opportunity in the OCCE experiment, so it applies RFC-0001's proposals at a small scale: contributions are recorded with evidence (section 8), AI-assisted work stays with an accountable human (section 9), and returns start with the non-monetary forms the RFC proposes first, such as evidence-based reputation and reusable assets. A contribution record never creates a financial entitlement on its own (section 6).
+This project is the first opportunity in the OCCE experiment, so it applies RFC-0001's proposals at a small scale: contributions are recorded with evidence (section 8), AI-assisted work stays with an accountable human (section 9), and returns start with the non-monetary forms the RFC proposes first, such as evidence-based reputation and reusable assets. Contribution records do not automatically create financial entitlements (section 6).
 
 - **GitHub is the evidence.** Issues, pull requests, reviews and commit history show who did what. We don't use points, tokens or contribution scores.
 - **Sign off your commits (DCO).** Use `git commit -s`. This certifies you have the right to submit the work under the project licence ([Developer Certificate of Origin](https://developercertificate.org/)). There is no CLA.

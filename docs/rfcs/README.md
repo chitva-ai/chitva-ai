@@ -16,7 +16,7 @@ RFC-0001 sits alongside the [Agentic Agile Product Development Manifesto](../MAN
 
 ## How an RFC evolves
 
-RFC-0001 (section 14) sets out the lifecycle the RFCs here follow: publish the proposal, invite feedback and alternatives, document meaningful discussions and objections, identify the minimum principles needed for the first experiment, run collaborative opportunities, evaluate the actual outcomes, revise the RFC based on evidence, and publish later versions with their change history.
+RFC-0001 (section 14) suggests a lifecycle, and the RFCs here follow it: publish the proposal, invite feedback and alternatives, document meaningful discussions and objections, identify the minimum principles needed for the first experiment, run collaborative opportunities, evaluate the actual outcomes, revise the RFC based on evidence, and publish later versions with their change history.
 
 In practice:
 

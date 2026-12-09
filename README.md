@@ -11,7 +11,7 @@
 - **Try it:** [app.chitvaai.com](https://app.chitvaai.com)
 - **Website:** [chitvaai.com](https://chitvaai.com) (also at [chitva-ai.web.app](https://chitva-ai.web.app))
 - **Roadmap:** [`docs/ROADMAP.md`](docs/ROADMAP.md) · **Changelog:** [`CHANGELOG.md`](CHANGELOG.md) · **Strategy:** [`docs/STRATEGY.md`](docs/STRATEGY.md)
-- **Foundations:** [The Agentic Agile Product Development Manifesto](docs/MANIFESTO.md) · [RFC-0001: Open Collaboration Community Exchange (OCCE)](docs/rfcs/0001-open-collaboration-community-exchange.md). Both are version 0.1 and open for discussion.
+- **Foundations:** [The Agentic Agile Product Development Manifesto](docs/MANIFESTO.md) · [RFC-0001: Open Collaboration Community Exchange (OCCE)](docs/rfcs/0001-open-collaboration-community-exchange.md). Both are versioned and open for discussion.
 
 > **Status: early and experimental.** One product (Map) is live for one person in one browser. Expect rough edges and breaking changes. Everything beyond Map is labelled *In progress* or *Exploring* in the [roadmap](docs/ROADMAP.md).
 
