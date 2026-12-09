@@ -22,6 +22,9 @@ on:
     paths:
       - "site/**"
       - "packages/ui/**"
+      # The site renders these documents at build time (ADR-0005).
+      - "docs/MANIFESTO.md"
+      - "docs/rfcs/**"
       - "firebase.json"
       - ".firebaserc"
       - ".github/workflows/deploy-site.yml"
@@ -29,6 +32,9 @@ on:
     paths:
       - "site/**"
       - "packages/ui/**"
+      # The site renders these documents at build time (ADR-0005).
+      - "docs/MANIFESTO.md"
+      - "docs/rfcs/**"
       - "firebase.json"
       - ".firebaserc"
       - ".github/workflows/deploy-site.yml"
@@ -157,6 +163,14 @@ jobs:
             if (existing) await github.rest.issues.updateComment({ owner, repo, comment_id: existing.id, body });
             else await github.rest.issues.createComment({ owner, repo, issue_number, body });
 
+      # After the comment, so the preview URL is posted even if this fails.
+      - name: Check preview cache headers
+        if: steps.preview.outputs.url
+        env:
+          URL: ${{ steps.preview.outputs.url }}
+        # Pages at clean URLs must not be cached (firebase.json, extension-less rule).
+        run: curl -fsSI "$URL/manifesto" | grep -i '^cache-control:.*no-cache'
+
       - name: Deploy live
         if: github.event_name != 'pull_request'
         run: |
@@ -167,8 +181,10 @@ jobs:
       - name: Smoke test live site
         if: github.event_name != 'pull_request'
         run: |
-          for url in "https://${{ vars.FIREBASE_PROJECT_ID }}.web.app/" "https://${{ vars.FIREBASE_PROJECT_ID }}.web.app/robots.txt"; do
+          for path in / /manifesto /occe /contribute /robots.txt; do
+            url="https://${{ vars.FIREBASE_PROJECT_ID }}.web.app$path"
             curl -fsS -o /dev/null -w "%{http_code} $url\n" "$url"
           done
+          curl -fsSI "https://${{ vars.FIREBASE_PROJECT_ID }}.web.app/manifesto" | grep -i '^cache-control:.*no-cache'
           code=$(curl -s -o /dev/null -w "%{http_code}" "https://${{ vars.FIREBASE_PROJECT_ID }}.web.app/does-not-exist")
           test "$code" = 404 && echo "404 page ok"

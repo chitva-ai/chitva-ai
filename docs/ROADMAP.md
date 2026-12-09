@@ -40,7 +40,7 @@ What Chitváài Map does today, what is being worked on, and where we intend to 
 
 - **Opening the project.** Making the repository public with licences (Apache-2.0 for code, CC-BY-4.0 for documentation), DCO sign-off, contribution guide, issue templates and the first scoped work packages.
 - **Website on its own domain.** Connecting [chitvaai.com](https://chitvaai.com) to the hosted site.
-- **A founding group of contributors.** See [Build with us](./community/BUILD-WITH-US.md).
+- **A founding group of contributors.** This is the initial experiment of the Open Collaboration Community Exchange (OCCE), proposed in [RFC-0001](./rfcs/0001-open-collaboration-community-exchange.md) (section 11). See [Build with us](./community/BUILD-WITH-US.md).
 
 ## Next (open for contribution)
 
@@ -62,6 +62,7 @@ Other known gaps, not yet written up as issues:
 
 ## Exploring
 
+- **The wider OCCE exchange.** Opportunities beyond Chitváài, contribution evidence from more sources, and participation or financial mechanisms only with documented agreements, as [RFC-0001](./rfcs/0001-open-collaboration-community-exchange.md) proposes (sections 6 and 8). Its open questions are for discussion in Governance.
 - **Chitcodes beyond the sample map.** Offering structural moves on a person's own maps, with the same consent, preview and undo guarantees.
 - **Shared sessions.** Several people mapping one conversation in real time. The CRDT foundation is in place; the collaborative experience is not built.
 - **Inputs beyond live dialogue,** such as documents and existing notes.

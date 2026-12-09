@@ -4,10 +4,8 @@ import ThoughtMap from '../components/ThoughtMap.astro';
 import Origins from '../components/Origins.astro';
 import Status, { type StatusKind } from '../components/Status.astro';
 import HeroBackdrop from '../components/HeroBackdrop.astro';
-
-const APP_URL = 'https://app.chitvaai.com';
-const REPO_URL = 'https://github.com/chitva-ai/chitva-ai';
-const LINKEDIN_URL = 'https://www.linkedin.com/company/chitvaai';
+import ContributorOffer from '../components/ContributorOffer.astro';
+import { APP_URL, LINKEDIN_URL, MANIFESTO, OCCE_RFC, REPO_URL, discussions } from '../lib/site';
 
 /* Every capability carries a status. Live = verified in the app source
    (src/, packages/) and usable at app.chitvaai.com today. */
@@ -104,13 +102,6 @@ const direction: { name: string; status: StatusKind; stage: string; body: string
   },
 ];
 
-const openAreas = [
-  'AI-native engineering: evaluation harnesses and agent workflows',
-  'Integrations through MCP and open APIs',
-  'Product experience, interaction design and accessibility',
-  'Architecture, testing and developer experience',
-  'Documentation and technical writing',
-];
 ---
 <BaseLayout
   title="Chitváài (Chitva AI) · Amplify human intelligence to elevate life experiences"
@@ -204,6 +195,13 @@ const openAreas = [
         ))}
       </ol>
 
+      <p class="foundations-note">
+        The same thinking is written up in two open documents, both early drafts and open to challenge: the
+        <a href={MANIFESTO.href}>Agentic Agile Product Development Manifesto</a>, on how people and AI build products
+        together, and <a href={OCCE_RFC.href}>RFC-0001, the Open Collaboration Community Exchange (OCCE)</a>, on how
+        everyone can contribute and share the value created.
+      </p>
+
       <aside class="name-note cv-surface" aria-labelledby="name-heading">
         <h3 id="name-heading">Why “Chitváài”?</h3>
         <p>
@@ -253,53 +251,31 @@ const openAreas = [
         <p class="lede">
           Chitváài is developed in public on GitHub: code under the
           <a href={`${REPO_URL}/blob/main/LICENSE`}>Apache License 2.0</a>, documentation
-          under <a href={`${REPO_URL}/blob/main/docs/LICENSE.md`}>CC BY 4.0</a>. It is also an open
-          collaboration experiment: AI agents do much of the groundwork, and people bring the judgement,
-          craft and care that make it worth using.
+          under <a href={`${REPO_URL}/blob/main/docs/LICENSE.md`}>CC BY 4.0</a>. It is also the first experiment
+          of the <a href={OCCE_RFC.href}>Open Collaboration Community Exchange</a> (OCCE): AI agents do much of the
+          groundwork, and people bring the judgement, craft and care that make it worth using.
         </p>
       </header>
 
       <div class="build-grid">
         <div class="build-col">
-          <h3>How to contribute</h3>
+          <h3>Your path in</h3>
           <ol class="steps">
+            <li><strong>Understand</strong> how we work: the <a href={MANIFESTO.href}>Manifesto</a> and <a href={OCCE_RFC.href}>RFC-0001</a>.</li>
             <li>
-              <strong>Use it.</strong> Try <a href={APP_URL}>Chitváài Map</a> on a real conversation and
-              <a href={`${REPO_URL}/issues`}>open an issue</a> about what helped or got in your way.
+              <strong>Explore</strong> the <a href={`${REPO_URL}/issues?q=is%3Aopen+label%3Aopportunity`}>open opportunities</a>, or
+              try <a href={APP_URL}>Chitváài Map</a> on a real conversation and <a href={`${REPO_URL}/issues`}>open an issue</a> about
+              what helped or got in your way.
             </li>
-            <li>
-              <strong>Pick something scoped.</strong> Read the
-              <a href={`${REPO_URL}/blob/main/CONTRIBUTING.md`}>contribution guide</a> and choose a
-              <a href={`${REPO_URL}/issues?q=is%3Aopen+label%3A%22good+first+issue%22`}>good first issue</a> or another
-              <a href={`${REPO_URL}/issues?q=is%3Aopen+label%3Aopportunity`}>open work package</a>.
-            </li>
-            <li>
-              <strong>Propose a change.</strong> Open a pull request. Every change is reviewed by a person
-              before it is merged, whether a person or an AI agent drafted it.
-            </li>
+            <li><strong>Contribute:</strong> <a href={discussions('introductions')}>introduce yourself</a> and agree what you will take on.</li>
+            <li><strong>Build</strong> it with people and AI agents. A person reviews every change before it is merged, whoever drafted it.</li>
+            <li><strong>Share</strong> the outcome: your work is credited to you, and what you learned stays useful.</li>
           </ol>
-
-          <h3>Where help is welcome</h3>
-          <ul class="areas">
-            {openAreas.map((a) => <li>{a}</li>)}
-          </ul>
+          <a class="journey-link" href="/contribute">The full contributor journey<span aria-hidden="true"> →</span></a>
         </div>
 
         <div class="build-col">
-          <div class="offer cv-surface cv-surface--node">
-            <h3>What you get</h3>
-            <ul class="offer-list">
-              <li><strong>Learning.</strong> Real AI-native product engineering, in the open, alongside people who care about craft.</li>
-              <li><strong>Recognition.</strong> Contributions are attributed publicly to the people who made them.</li>
-              <li><strong>Reputation.</strong> A visible, verifiable track record of work you can point to.</li>
-              <li><strong>Reusable assets.</strong> Everything is open source, so you can reuse what you build under its licence.</li>
-            </ul>
-            <p class="offer-terms">
-              To be clear: contributing does not create equity, revenue share, payment or employment. Anything
-              beyond learning, recognition, reputation and reusable assets would need an explicit, written
-              agreement.
-            </p>
-          </div>
+          <ContributorOffer />
 
           <div class="channels">
             <a class="cv-button cv-button--primary site-cta" href={REPO_URL}>
@@ -485,6 +461,18 @@ const openAreas = [
     color: var(--ink-secondary);
   }
 
+  .foundations-note {
+    max-width: 48rem;
+    margin-top: var(--space-12);
+    color: var(--ink-secondary);
+    font-size: 1.0625rem;
+  }
+
+  .foundations-note a {
+    color: var(--ink-primary);
+    font-weight: 500;
+  }
+
   .name-note {
     display: grid;
     gap: var(--space-3);
@@ -605,44 +593,9 @@ const openAreas = [
     font-weight: 600;
   }
 
-  .steps :global(.status) {
-    margin-inline-start: var(--space-1);
-    vertical-align: middle;
-  }
-
-  .areas {
-    display: grid;
-    gap: var(--space-2);
-    padding-inline-start: var(--space-6);
-    color: var(--ink-secondary);
-  }
-
-  .offer {
-    display: grid;
-    gap: var(--space-4);
-    padding: var(--space-6);
-  }
-
-  .offer-list {
-    display: grid;
-    gap: var(--space-3);
-    list-style: none;
-  }
-
-  .offer-list li {
-    color: var(--ink-secondary);
-  }
-
-  .offer-list strong {
-    color: var(--ink-primary);
+  .journey-link {
+    justify-self: start;
     font-weight: 600;
-  }
-
-  .offer-terms {
-    padding-top: var(--space-4);
-    border-top: 1px solid var(--border-hairline);
-    color: var(--ink-secondary);
-    font-size: 0.9375rem;
   }
 
   .channels {

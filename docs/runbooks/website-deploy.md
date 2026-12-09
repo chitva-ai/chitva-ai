@@ -4,8 +4,8 @@ The website (`site/`, https://chitvaai.com · https://chitva-ai.web.app) deploys
 
 | Event | What happens |
 |---|---|
-| Push to `main` touching `site/`, `packages/ui/`, `firebase.json`, `.firebaserc` or the workflow | Install, `astro check`, tests, build, performance budget, deploy to the **live** channel, smoke-test `/`, `/robots.txt` and the 404 page |
-| Pull request from this repository (same paths) | Same build, then a **preview channel** `pr-<number>` that expires after 7 days; the URL is posted as a PR comment and updated on each push |
+| Push to `main` touching `site/`, `packages/ui/`, `docs/MANIFESTO.md`, `docs/rfcs/`, `firebase.json`, `.firebaserc` or the workflow | Install, `astro check`, tests, build, performance budget, deploy to the **live** channel, smoke-test `/`, `/manifesto`, `/occe`, `/contribute`, `/robots.txt` and the 404 page, and check that `/manifesto` is served `no-cache` (a sample of the extension-less header rule) |
+| Pull request from this repository (same paths) | Same build, then a **preview channel** `pr-<number>` that expires after 7 days; the URL is posted as a PR comment and updated on each push, then `/manifesto` on the preview is checked for `no-cache` |
 | Pull request from a fork | Build and check only (forks get no deploy credentials) |
 | Manual | Actions → *Deploy website* → Run workflow |
 

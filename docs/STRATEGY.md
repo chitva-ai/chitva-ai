@@ -96,7 +96,7 @@ Every product and interface decision is also checked against these four:
 
 ## 6. How we build
 
-**AI-first, human-led, open by design.**
+**AI-first, human-led, open by design.** The values and principles behind this way of working are published, for anyone to use and challenge, as the [Agentic Agile Product Development Manifesto](./MANIFESTO.md).
 
 - **AI agents do much of the execution:** research, implementation, testing, documentation. People provide intent, judgment, review, domain knowledge and independent validation. We did not wait for a team to start; agents built the first foundation so contributors can join something real.
 - **Humans are accountable for agent work.** An agent cannot own a contribution. Its output is attributed to the person who directed and reviewed it, and the tool's role is recorded (for example, a commit trailer naming the agent).
@@ -145,7 +145,7 @@ What we deliberately do not measure: registrations, stars, commit counts, impres
 
 ## 8. Open collaboration experiment
 
-Chitváài is also the first real test of a broader idea: that people will invest their skills in a meaningful opportunity when the work, the attribution and the returns are all stated openly.
+Chitváài is also the first real test of a broader idea: that people will invest their skills in a meaningful opportunity when the work, the attribution and the returns are all stated openly. That idea is the **Open Collaboration Community Exchange (OCCE)**, proposed for public discussion in [RFC-0001](./rfcs/0001-open-collaboration-community-exchange.md). Building Chitváài in the open is its initial opportunity and experiment (RFC-0001, section 11); the RFC's wider mechanisms are proposals, not yet in operation.
 
 How it works in this project:
 

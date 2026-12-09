@@ -73,8 +73,10 @@ export function keyStatus(envValue, dotenvValues) {
 /** Which optional check groups a set of changed paths affects. */
 export function classifyChanges(files) {
   const norm = files.map((f) => f.replaceAll('\\', '/'));
-  // The site imports packages/ui/tokens.css and components.css.
-  return { site: norm.some((f) => f.startsWith('site/') || f.startsWith('packages/ui/')) };
+  // The site imports packages/ui/tokens.css and components.css, and renders
+  // docs/MANIFESTO.md and docs/rfcs/ at build time (ADR-0005).
+  const SITE_INPUTS = ['site/', 'packages/ui/', 'docs/rfcs/'];
+  return { site: norm.some((f) => SITE_INPUTS.some((p) => f.startsWith(p)) || f === 'docs/MANIFESTO.md') };
 }
 
 const HEX = /#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})\b/;
@@ -606,7 +608,7 @@ async function check(flags) {
       }
     }
   } else {
-    const why = flags.has('--no-site') ? '--no-site' : 'no site/ or packages/ui/ changes; --all to force';
+    const why = flags.has('--no-site') ? '--no-site' : 'no site/, packages/ui/ or foundation doc changes; --all to force';
     results.push({ name: 'site', ok: true, skipped: true, detail: `skipped (${why})` });
     line('skip', 'site', `skipped (${why})`);
   }

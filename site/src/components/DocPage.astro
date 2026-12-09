@@ -1,0 +1,357 @@
+---
+/**
+ * A canonical document page (Manifesto, RFCs): the Markdown from docs/,
+ * rendered as long-form reading with contents and ways to take part.
+ *
+ * Slots:
+ *   lead     site-authored orientation shown after the document's introduction
+ *   default  sections after the document (full width)
+ */
+import type { MarkdownHeading } from 'astro';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { repoEdit, repoFile, type FoundationDoc } from '../lib/site';
+import { splitIntro, wrapTables } from '../lib/markdown';
+
+export interface Action {
+  label: string;
+  href: string;
+  body: string;
+}
+
+interface Props {
+  doc: FoundationDoc;
+  /** <title> and meta description. */
+  title: string;
+  description: string;
+  /** Short label before the version, e.g. "Manifesto" or "RFC-0001 · OCCE". */
+  kicker: string;
+  /** compiledContent() of the Markdown file: our own reviewed docs, so set:html is safe. */
+  html: string;
+  headings: MarkdownHeading[];
+  actions: Action[];
+}
+
+const { doc, title, description, kicker, html, headings, actions } = Astro.props;
+
+// The lead slot sits after the document's introduction (title, tagline or
+// metadata); the page's only h1 is the document's own.
+const { intro, body } = splitIntro(wrapTables(html));
+const titleId = headings.find((h) => h.depth === 1)?.slug;
+const sections = headings.filter((h) => h.depth === 2);
+---
+<BaseLayout title={title} description={description} path={doc.href}>
+  <div class="container doc-layout">
+    <article class="doc" aria-labelledby={titleId}>
+      <p class="doc-kicker">
+        <span class="eyebrow">{kicker} · Version {doc.version}</span>
+        <span class="status doc-state">{doc.state}</span>
+      </p>
+      <div class="prose"><Fragment set:html={intro} /></div>
+
+      <slot name="lead" />
+
+      <nav class="doc-toc doc-toc--inline" aria-label="Contents">
+        <details>
+          <summary>Contents <span class="doc-toc__count">({sections.length} sections)</span></summary>
+          <ol>{sections.map((h) => <li><a href={`#${h.slug}`}>{h.text}</a></li>)}</ol>
+        </details>
+      </nav>
+
+      <div class="prose prose--body"><Fragment set:html={body} /></div>
+
+      <p class="doc-source">
+        This page is generated from <a href={repoFile(doc.source)}><code>{doc.source}</code></a> on GitHub,
+        licensed <a href={repoFile('docs/LICENSE.md')}>CC BY 4.0</a>. Changes are proposed by pull request and
+        recorded in its history.
+      </p>
+    </article>
+
+    <aside class="doc-aside">
+      <nav class="doc-toc doc-toc--side" aria-label="Contents">
+        <p class="doc-aside__title" aria-hidden="true">Contents</p>
+        <ol>{sections.map((h) => <li><a href={`#${h.slug}`}>{h.text}</a></li>)}</ol>
+      </nav>
+
+      <section class="take-part">
+        <h2 id="take-part-heading" class="doc-aside__title">Take part</h2>
+        <ul role="list">
+          {actions.map((a) => (
+            <li>
+              <a href={a.href}>{a.label}</a>
+              <p>{a.body}</p>
+            </li>
+          ))}
+          <li>
+            <a href={repoEdit(doc.source)}>Suggest an edit</a>
+            <p>Fix a typo or propose wording on GitHub. Larger changes start as a discussion.</p>
+          </li>
+        </ul>
+      </section>
+    </aside>
+  </div>
+
+  <slot />
+</BaseLayout>
+
+<style>
+  .doc-layout {
+    display: grid;
+    gap: var(--space-12);
+    padding-block: var(--space-12) var(--space-16);
+  }
+
+  @media (min-width: 64rem) {
+    .doc-layout {
+      grid-template-columns: minmax(0, 44rem) minmax(14rem, 17rem);
+      justify-content: space-between;
+      gap: var(--space-16);
+      padding-block-start: var(--space-16);
+    }
+  }
+
+  .doc {
+    min-width: 0;
+  }
+
+  .doc-kicker {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+    margin-bottom: var(--space-4);
+  }
+
+  /* A document state, not a capability: no status dot. */
+  .doc-state::before {
+    display: none;
+  }
+
+  /* ── Long-form prose (the rendered Markdown) ── */
+  .prose {
+    max-width: 44rem;
+  }
+
+  .prose :global(h1) {
+    font-size: clamp(2rem, 1.4rem + 2.4vw, 2.875rem);
+    line-height: 1.12;
+    letter-spacing: var(--tracking-display);
+    margin-bottom: var(--space-6);
+  }
+
+  .prose :global(h2) {
+    margin-top: var(--space-12);
+    margin-bottom: var(--space-4);
+    padding-top: var(--space-6);
+    border-top: 1px solid var(--border-hairline);
+    font-size: clamp(1.5rem, 1.25rem + 0.9vw, 1.875rem);
+    line-height: 1.25;
+    letter-spacing: var(--tracking-heading);
+  }
+
+  .prose :global(h3) {
+    margin-top: var(--space-8);
+    margin-bottom: var(--space-2);
+    font-size: 1.25rem;
+    line-height: 1.35;
+    letter-spacing: var(--tracking-title);
+  }
+
+  .prose :global(:is(p, ul, ol, .table-region) + :is(p, ul, ol, .table-region)) {
+    margin-top: var(--space-4);
+  }
+
+  .prose :global(:is(ul, ol)) {
+    display: grid;
+    gap: var(--space-2);
+    padding-inline-start: var(--space-6);
+  }
+
+  .prose :global(li::marker) {
+    color: var(--ink-secondary);
+  }
+
+  .prose :global(strong) {
+    font-weight: 600;
+  }
+
+  /* The contents and lead already separate the introduction from the body. */
+  .prose--body > :global(hr:first-child) {
+    display: none;
+  }
+
+  .prose :global(hr) {
+    margin-block: var(--space-12) var(--space-6);
+    border: 0;
+    border-top: 1px solid var(--border-hairline);
+  }
+
+  .prose :global(hr + p),
+  .prose :global(hr + p + p) {
+    color: var(--ink-secondary);
+  }
+
+  /* Tables are wrapped by wrapTables (src/lib/markdown.ts): they scroll inside
+     a focusable region instead of widening the page on phones. */
+  .prose :global(.table-region) {
+    max-inline-size: 100%;
+    overflow-x: auto;
+    margin-block: var(--space-6);
+    border: 1px solid var(--border-hairline);
+    border-radius: var(--radius-node);
+  }
+
+  .prose :global(table) {
+    inline-size: max(100%, 34rem);
+    border-collapse: collapse;
+    font-size: 0.9375rem;
+    line-height: 1.5;
+  }
+
+  .prose :global(:is(th, td)) {
+    padding: var(--space-3) var(--space-4);
+    text-align: start;
+    vertical-align: top;
+  }
+
+  .prose :global(th) {
+    background: var(--bg-subtle);
+    font-family: var(--font-display);
+    font-weight: 600;
+  }
+
+  .prose :global(tbody tr + tr) {
+    border-top: 1px solid var(--border-hairline);
+  }
+
+  .prose :global(td:first-child) {
+    font-weight: 600;
+  }
+
+  .doc-source {
+    max-width: 44rem;
+    margin-top: var(--space-12);
+    padding-top: var(--space-6);
+    border-top: 1px solid var(--border-hairline);
+    color: var(--ink-secondary);
+    font-size: 0.9375rem;
+  }
+
+  .doc-source code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+  }
+
+  /* ── Contents: a disclosure in the text on narrow screens, a sticky column on wide ── */
+  .doc-toc ol {
+    display: grid;
+    gap: var(--space-1);
+    list-style: none;
+    padding: 0;
+  }
+
+  .doc-toc a {
+    display: block;
+    padding-block: var(--space-1);
+    color: var(--ink-secondary);
+    font-size: 0.9375rem;
+    line-height: 1.4;
+    text-decoration: none;
+  }
+
+  .doc-toc a:hover {
+    color: var(--ink-primary);
+    text-decoration: underline;
+  }
+
+  .doc-toc--inline {
+    max-width: 44rem;
+    margin-block: var(--space-6);
+  }
+
+  .doc-toc--inline details {
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--border-hairline);
+    border-radius: var(--radius-node);
+    background: var(--bg-surface);
+  }
+
+  .doc-toc--inline summary {
+    min-block-size: 2rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .doc-toc--inline ol {
+    margin-top: var(--space-2);
+  }
+
+  .doc-toc__count {
+    color: var(--ink-secondary);
+    font-weight: 400;
+  }
+
+  .doc-toc--side {
+    display: none;
+  }
+
+  .doc-aside {
+    display: grid;
+    align-content: start;
+    gap: var(--space-8);
+  }
+
+  .doc-aside__title {
+    margin-bottom: var(--space-3);
+    font-family: var(--font-body);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-secondary);
+  }
+
+  .take-part ul {
+    display: grid;
+    gap: var(--space-4);
+    list-style: none;
+    padding: 0;
+  }
+
+  .take-part a {
+    font-weight: 600;
+  }
+
+  .take-part p {
+    color: var(--ink-secondary);
+    font-size: 0.9375rem;
+    line-height: 1.5;
+  }
+
+  @media (min-width: 64rem) {
+    .doc-toc--inline {
+      display: none;
+    }
+
+    .doc-toc--side {
+      display: block;
+    }
+
+    /* Below the sticky site header; scrolls on its own if taller than the screen. */
+    .doc-aside {
+      position: sticky;
+      inset-block-start: calc(var(--space-16) + var(--space-6));
+      align-self: start;
+      max-block-size: calc(100dvh - var(--space-16) - var(--space-12));
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      padding-inline-end: var(--space-1);
+    }
+  }
+
+  @media print {
+    .doc-aside,
+    .doc-toc--inline {
+      display: none;
+    }
+  }
+</style>

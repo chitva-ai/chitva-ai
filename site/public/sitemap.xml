@@ -4,4 +4,16 @@
     <loc>https://chitvaai.com/</loc>
     <changefreq>weekly</changefreq>
   </url>
+  <url>
+    <loc>https://chitvaai.com/manifesto</loc>
+    <changefreq>monthly</changefreq>
+  </url>
+  <url>
+    <loc>https://chitvaai.com/occe</loc>
+    <changefreq>monthly</changefreq>
+  </url>
+  <url>
+    <loc>https://chitvaai.com/contribute</loc>
+    <changefreq>monthly</changefreq>
+  </url>
 </urlset>

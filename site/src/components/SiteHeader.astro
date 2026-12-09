@@ -8,13 +8,19 @@ interface Props {
 }
 const { experience = false } = Astro.props;
 
+/* Two sections of the home page, then the pages a contributor needs: the
+   foundations (why and how) and the journey into the work. Approach,
+   Direction and Build with us stay reachable from the home page and the
+   command palette. */
 const links = [
   { href: '/#origins', label: 'Origins' },
   { href: '/#map', label: 'Product' },
-  { href: '/#approach', label: 'Approach' },
-  { href: '/#direction', label: 'Direction' },
-  { href: '/#build', label: 'Build with us' },
+  { href: '/manifesto', label: 'Manifesto' },
+  { href: '/occe', label: 'OCCE' },
+  { href: '/contribute', label: 'Contribute' },
 ];
+// Pages build as name.html (astro.config.mjs) and are served at /name.
+const here = Astro.url.pathname.replace(/\.html$/, '').replace(/\/$/, '') || '/';
 ---
 <header class="site-header">
   <div class="container header-inner">
@@ -160,7 +166,7 @@ const links = [
     <nav class="site-nav" aria-label="Primary">
       <ul>
         {links.map((l) => (
-          <li><a href={l.href}>{l.label}</a></li>
+          <li><a href={l.href} aria-current={l.href === here ? 'page' : undefined}>{l.label}</a></li>
         ))}
       </ul>
     </nav>
@@ -238,6 +244,14 @@ const links = [
   .site-nav a:hover {
     color: var(--ink-primary);
     background: var(--bg-subtle);
+  }
+
+  /* The page you are on: ink colour plus an underline, never colour alone. */
+  .site-nav a[aria-current='page'] {
+    color: var(--ink-primary);
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.45em;
   }
 
   /* Narrow phones (below 26rem): one row of brand, search, theme and CTA

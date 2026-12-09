@@ -4,7 +4,7 @@ Chitváài (Chitva AI) is an open-source, AI-native thinking environment. Its fi
 
 We are looking for a small founding group of 3–5 people to help shape it. This page explains what exists, what is open, what we look for, and what you can and cannot expect from contributing.
 
-*Last reviewed: 3 December 2026. Strategy and principles: [`../STRATEGY.md`](../STRATEGY.md). What is live and what comes next: [`../ROADMAP.md`](../ROADMAP.md).*
+*Last reviewed: 3 December 2026. Strategy and principles: [`../STRATEGY.md`](../STRATEGY.md). What is live and what comes next: [`../ROADMAP.md`](../ROADMAP.md). How we build with people and AI: the [Agentic Agile Product Development Manifesto](../MANIFESTO.md). The open collaboration model this project tests: [RFC-0001, the Open Collaboration Community Exchange (OCCE)](../rfcs/0001-open-collaboration-community-exchange.md).*
 
 ---
 
@@ -71,6 +71,8 @@ The first areas are already split into bounded GitHub issues with acceptance cri
 
 ## How contribution and attribution work
 
+This project is the first opportunity in the OCCE experiment, so it applies RFC-0001's proposals at a small scale: contributions are recorded with evidence (section 8), AI-assisted work stays with an accountable human (section 9), and returns start with the non-monetary forms the RFC proposes first, such as evidence-based reputation and reusable assets. Contribution records do not automatically create financial entitlements (section 6).
+
 - **GitHub is the evidence.** Issues, pull requests, reviews and commit history show who did what. We don't use points, tokens or contribution scores.
 - **Sign off your commits (DCO).** Use `git commit -s`. This certifies you have the right to submit the work under the project licence ([Developer Certificate of Origin](https://developercertificate.org/)). There is no CLA.
 - **Licences.** Code is Apache-2.0. Documentation is CC-BY-4.0. You keep the copyright in your contribution and license it to everyone under those terms.
@@ -103,5 +105,7 @@ The first areas are already split into bounded GitHub issues with acceptance cri
    Without a Gemini API key the canvas works but synthesis returns 503. To try synthesis, use your own key from Google AI Studio in a `GEMINI_API_KEY` environment variable. Never commit a key. To compare quality, run `EVAL_BASE_URL=http://localhost:3000 npm run eval`.
 3. Read the contribution guide ([`CONTRIBUTING.md`](../../CONTRIBUTING.md)), then find an issue or comment on one of the areas above. Say what you would like to take on and how you would approach it.
 4. Introduce yourself and ask questions in [GitHub Discussions](https://github.com/chitva-ai/chitva-ai/discussions). [How we collaborate](COLLABORATION.md) explains where ideas, decisions and knowledge go. We also have a Slack workspace for quick chat (ask for an invite in your introduction), but decisions and answers that matter are always recorded on GitHub.
+
+The same path, step by step, is on the website: [chitvaai.com/contribute](https://chitvaai.com/contribute).
 
 For anything private, write to community@chitvaai.com.

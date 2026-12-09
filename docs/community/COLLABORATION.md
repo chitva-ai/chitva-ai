@@ -23,7 +23,7 @@ Chitváài exists to **amplify human intelligence to elevate life experiences.**
 | Coordinate an active initiative | Discussions › **Initiatives**: one thread per initiative | Tasks go on the [roadmap board](https://github.com/orgs/chitva-ai/projects/1) |
 | Share an insight, research or a resource | Discussions › **Knowledge** | Lasting knowledge moves into `docs/` (SOP 7) |
 | Show finished work or progress | Discussions › **Show and tell** | Credit everyone involved |
-| Discuss vision, principles or how we work | Discussions › **Governance** | The founder decides consequential questions |
+| Discuss vision, principles or how we work, including the [Manifesto](../MANIFESTO.md) and [RFCs](../rfcs/README.md) | Discussions › **Governance** | The founder decides consequential questions |
 | Get a quick, open vote on a choice | Discussions › **Polls** | For low-stakes, reversible choices (SOP 5) |
 | Record why a technical choice was made | A decision record in [`docs/decisions/`](../decisions/) | Problem, alternatives, trade-offs, consequences |
 | Get news | Discussions › **Announcements** (maintainers post) | Mirrored in Slack `#all-chitváài` |
@@ -45,7 +45,7 @@ A new channel (for example `#init-<name>`) is opened only when an initiative has
 
 ## From idea to outcome
 
-Where a piece of work lives tells you its stage, so no extra status labels are needed:
+Where a piece of work lives tells you its stage, so no extra status labels are needed. These six stages are this project's version of the contribution lifecycle proposed in [RFC-0001](../rfcs/0001-open-collaboration-community-exchange.md#7-contribution-lifecycle) (Discover → Propose → Match → Agree → Contribute → Verify → Attribute → Recognise → Compound):
 
 1. **Explore:** an *Ideas* discussion. What problem it addresses, who it helps, which objective or principle it serves.
 2. **Propose:** a *Contribution opportunity* issue with scope, acceptance criteria and a link to the idea.

@@ -59,6 +59,9 @@ test('site checks run when site/ or the shared design system changes', () => {
   assert.equal(classifyChanges(['site/src/pages/index.astro']).site, true);
   assert.equal(classifyChanges(['packages/ui/tokens.css']).site, true);
   assert.equal(classifyChanges(['site\\README.md']).site, true, 'Windows separators');
+  assert.equal(classifyChanges(['docs/MANIFESTO.md']).site, true, 'the site renders the manifesto');
+  assert.equal(classifyChanges(['docs/rfcs/0001-open-collaboration-community-exchange.md']).site, true);
+  assert.equal(classifyChanges(['docs/STRATEGY.md']).site, false);
 });
 
 test('colour guard: hex banned in app code, any raw colour banned on the site', () => {
