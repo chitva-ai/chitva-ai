@@ -10,6 +10,7 @@ import bodyFontUrl from '@fontsource-variable/inter/files/inter-latin-wght-norma
 import SiteHeader from '../components/SiteHeader.astro';
 import SiteFooter from '../components/SiteFooter.astro';
 import SitePalette from '../components/SitePalette.astro';
+import SiteTabBar from '../components/SiteTabBar.astro';
 
 interface Props {
   title: string;
@@ -52,7 +53,7 @@ const jsonLd = {
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
     <!-- Theme and experience overrides only (the OS preference is handled in CSS). Runs before first paint to avoid a flash. -->
     <script is:inline>
@@ -98,6 +99,7 @@ const jsonLd = {
       <slot />
     </main>
     <SiteFooter />
+    <SiteTabBar />
     <SitePalette />
 
     <!-- Three-state theme menu (light / dark / system), per DESIGN.md: data-theme on <html>. -->

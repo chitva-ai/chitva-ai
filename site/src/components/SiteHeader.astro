@@ -1,26 +1,14 @@
 ---
 import Emblem from './Emblem.astro';
 import Wordmark from './Wordmark.astro';
+import { NAV_LINKS, pagePath } from '../lib/nav';
 
 interface Props {
   /** Show the 2D/3D experience switch (only on pages with 3D content). */
   experience?: boolean;
 }
 const { experience = false } = Astro.props;
-
-/* Two sections of the home page, then the pages a contributor needs: the
-   foundations (why and how) and the journey into the work. Approach,
-   Direction and Build with us stay reachable from the home page and the
-   command palette. */
-const links = [
-  { href: '/#origins', label: 'Origins' },
-  { href: '/#map', label: 'Product' },
-  { href: '/manifesto', label: 'Manifesto' },
-  { href: '/occe', label: 'OCCE' },
-  { href: '/contribute', label: 'Contribute' },
-];
-// Pages build as name.html (astro.config.mjs) and are served at /name.
-const here = Astro.url.pathname.replace(/\.html$/, '').replace(/\/$/, '') || '/';
+const here = pagePath(Astro.url);
 ---
 <header class="site-header">
   <div class="container header-inner">
@@ -165,7 +153,7 @@ const here = Astro.url.pathname.replace(/\.html$/, '').replace(/\/$/, '') || '/'
 
     <nav class="site-nav" aria-label="Primary">
       <ul>
-        {links.map((l) => (
+        {NAV_LINKS.map((l) => (
           <li><a href={l.href} aria-current={l.href === here ? 'page' : undefined}>{l.label}</a></li>
         ))}
       </ul>
@@ -179,12 +167,12 @@ const here = Astro.url.pathname.replace(/\.html$/, '').replace(/\/$/, '') || '/'
     border-bottom: 1px solid var(--border-hairline);
   }
 
+  /* Below 56rem: one row of brand and actions. The tab bar (SiteTabBar.astro)
+     carries the links, so only one "Primary" nav is ever displayed. */
   .header-inner {
     display: grid;
     grid-template-columns: 1fr auto;
-    grid-template-areas:
-      'brand actions'
-      'nav nav';
+    grid-template-areas: 'brand actions';
     align-items: center;
     gap: var(--space-2) var(--space-4);
     padding-block: var(--space-3);
@@ -215,6 +203,7 @@ const here = Astro.url.pathname.replace(/\.html$/, '').replace(/\/$/, '') || '/'
   }
 
   .site-nav {
+    display: none;
     grid-area: nav;
   }
 
@@ -254,36 +243,23 @@ const here = Astro.url.pathname.replace(/\.html$/, '').replace(/\/$/, '') || '/'
     text-underline-offset: 0.45em;
   }
 
-  /* Narrow phones (below 26rem): one row of brand, search, theme and CTA
-     needs about 396px, so brand and CTA share the first row and the search
-     and theme buttons move to the end of the nav row. The header never
-     overflows horizontally. */
+  /* Narrow phones: brand, search, theme and CTA need about 396px in one row.
+     Below 26rem the theme button goes (Search has the same three theme actions);
+     below 22rem the wordmark is hidden visually too, leaving the emblem. */
   @media (max-width: 25.999rem) {
-    .header-inner {
-      grid-template-columns: minmax(0, 1fr) auto auto;
-      grid-template-areas:
-        'brand cta cta'
-        'nav search toggle';
-    }
-
-    .search-trigger {
-      grid-area: search;
-      align-self: start;
-      justify-self: end;
-    }
-
-    .header-actions {
-      display: contents;
-    }
-
-    .header-cta.site-cta {
-      grid-area: cta;
-    }
-
     .theme-control {
-      grid-area: toggle;
-      align-self: start;
-      justify-self: end;
+      display: none;
+    }
+  }
+
+  @media (max-width: 21.999rem) {
+    .brand :global(.cv-wordmark) {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
     }
   }
 
@@ -360,6 +336,10 @@ const here = Astro.url.pathname.replace(/\.html$/, '').replace(/\/$/, '') || '/'
       grid-template-columns: auto 1fr auto;
       grid-template-areas: 'brand nav actions';
       gap: var(--space-8);
+    }
+
+    .site-nav {
+      display: block;
     }
 
     .site-nav ul {
