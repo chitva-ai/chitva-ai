@@ -68,7 +68,7 @@ It ends with an Evidence block to paste into your PR. `npm run chit -- task` lis
 | `docs/` | Strategy, roadmap, the manifesto (`docs/MANIFESTO.md`), RFCs (`docs/rfcs/`), decision records (`docs/decisions/`), runbooks, design spec and the contributor guide. |
 | `infra/`, `.github/workflows/` | CI, plus tooling for a future owned production environment ([ADR-0002](docs/decisions/0002-own-the-gcp-project.md), not in use yet). |
 
-`packages/*` are plain directories, not separately published packages.
+`packages/*` are plain directories, not separately published packages. For how the parts fit together, and how one dialogue turn becomes nodes on the canvas, see [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 ## Contributing
 
