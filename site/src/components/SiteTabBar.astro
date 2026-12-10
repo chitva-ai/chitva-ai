@@ -121,8 +121,9 @@ const here = pagePath(Astro.url);
     border-block-start: 2px solid;
   }
 
-  /* Landscape phones: a 44px bar, icon beside label, as iOS does. */
-  @media (max-height: 26rem) {
+  /* Landscape phones: icon beside label in the 44px bar, as iOS does. The widest tab needs
+     94px, so short and narrow screens (split screen, high zoom) keep the icon above. */
+  @media (max-height: 26rem) and (min-width: 32rem) {
     .tab {
       flex-direction: row;
       gap: var(--space-2);
