@@ -31,6 +31,7 @@ Notable changes to Chitváài Map and this repository. The format follows [Keep 
 
 ### Changed
 
+- **Website social preview image** (`site/public/og-image.jpg`): a new illustrated card with the Chitváài lockup over a sunrise landscape, now at the standard 1200×630 size. It stays a JPEG because every link-preview crawler reads it.
 - **Website hero map:** the sample map now explains the product to a newcomer in three numbered steps (people talk, their ideas become the map, the AI suggests drafts that a person accepts or dismisses), using a brainstorm on the site's own question, "How do we amplify human intelligence?". It shows the AI connecting two people's ideas and asking the question they missed, with a caption that repeats the steps in words.
 - **Synthesis quality:** the model's response schema now requires the fields each operation needs, and the prompt gives explicit rules for node kinds and relations. In the recorded eval this raised summary coverage from 0% to 100% and tension recall to 100%, with no invariant violations. ([#4](https://github.com/chitva-ai/chitva-ai/pull/4))
 - **Build:** `npm run build` also compiles the server with esbuild to `build/server.mjs`; `npm start` uses it when present. ([#1](https://github.com/chitva-ai/chitva-ai/pull/1))
