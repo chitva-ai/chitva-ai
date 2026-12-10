@@ -3,7 +3,8 @@
  * Phones and tablets (below 56rem): the primary navigation as a tab bar fixed
  * to the bottom of the screen, within thumb reach on every screen. From 56rem
  * the sticky header carries the same links (src/lib/nav.ts), and only one of
- * the two "Primary" navs is ever displayed. Links only: no JavaScript needed.
+ * the two "Primary" navs is ever displayed. Links only: no JavaScript needed
+ * (on the home page, a script also marks the section being read).
  *
  * The bar's height is --tab-bar-h (global.css), which also keeps the page's
  * end and focused elements clear of it.
@@ -102,18 +103,19 @@ const here = pagePath(Astro.url);
     stroke-linejoin: round;
   }
 
-  /* The page you are on: ink colour, a bolder icon and an indicator over the bar's top
-     border, never colour alone. The indicator is a border, so forced colours keep it. */
-  .tab[aria-current='page'] {
+  /* The page you are on, or the home section you are reading (scripts/nav-section.ts):
+     ink colour, a bolder icon and an indicator over the bar's top border, never colour
+     alone. The indicator is a border, so forced colours keep it. */
+  .tab[aria-current] {
     color: var(--ink-primary);
     font-weight: 600;
   }
 
-  .tab[aria-current='page'] svg {
+  .tab[aria-current] svg {
     stroke-width: 2.25;
   }
 
-  .tab[aria-current='page']::before {
+  .tab[aria-current]::before {
     content: '';
     position: absolute;
     inset-block-start: -1px;
