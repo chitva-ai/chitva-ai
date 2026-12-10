@@ -1,0 +1,133 @@
+---
+/**
+ * Phones and tablets (below 56rem): the primary navigation as a tab bar fixed
+ * to the bottom of the screen, within thumb reach on every screen. From 56rem
+ * the sticky header carries the same links (src/lib/nav.ts), and only one of
+ * the two "Primary" navs is ever displayed. Links only: no JavaScript needed.
+ *
+ * The bar's height is --tab-bar-h (global.css), which also keeps the page's
+ * end and focused elements clear of it.
+ */
+import { NAV_LINKS, pagePath } from '../lib/nav';
+
+const here = pagePath(Astro.url);
+---
+<nav id="tab-bar" class="tab-bar" aria-label="Primary">
+  <ul>
+    {NAV_LINKS.map((l) => (
+      <li>
+        <a class="tab" href={l.href} aria-current={l.href === here ? 'page' : undefined}>
+          <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false" set:html={l.icon} />
+          {l.label}
+        </a>
+      </li>
+    ))}
+  </ul>
+</nav>
+
+<style>
+  .tab-bar {
+    position: fixed;
+    inset-inline: 0;
+    inset-block-end: 0;
+    z-index: var(--z-panel);
+    /* viewport-fit=cover (BaseLayout): clear the home indicator, and the notch in landscape. */
+    padding-block-end: env(safe-area-inset-bottom, 0px);
+    padding-left: env(safe-area-inset-left, 0px);
+    padding-right: env(safe-area-inset-right, 0px);
+    border-block-start: 1px solid var(--border-hairline);
+    background: var(--bg-surface);
+  }
+
+  @media (min-width: 56rem) {
+    .tab-bar {
+      display: none;
+    }
+  }
+
+  @media print {
+    .tab-bar {
+      display: none;
+    }
+  }
+
+  ul {
+    display: flex;
+    max-inline-size: 36rem;
+    margin-inline: auto;
+    padding: 0;
+    list-style: none;
+  }
+
+  li {
+    flex: 1 1 0;
+    min-inline-size: 0;
+  }
+
+  .tab {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-1);
+    inline-size: 100%;
+    block-size: var(--tab-bar-h);
+    border-radius: var(--radius-control);
+    color: var(--ink-secondary);
+    font-size: 0.6875rem;
+    font-weight: 500;
+    line-height: 1;
+    text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* Only where a pointer can hover: a tap would leave the tab looking current. */
+  @media (hover: hover) {
+    .tab:hover {
+      color: var(--ink-primary);
+    }
+  }
+
+  /* Inside the bar's edges, so the ring is never cut off by the screen. */
+  .tab:focus-visible {
+    outline-offset: -3px;
+  }
+
+  svg {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.75;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  /* The page you are on: ink colour, a bolder icon and an indicator over the bar's top
+     border, never colour alone. The indicator is a border, so forced colours keep it. */
+  .tab[aria-current='page'] {
+    color: var(--ink-primary);
+    font-weight: 600;
+  }
+
+  .tab[aria-current='page'] svg {
+    stroke-width: 2.25;
+  }
+
+  .tab[aria-current='page']::before {
+    content: '';
+    position: absolute;
+    inset-block-start: -1px;
+    inset-inline: 25%;
+    border-block-start: 2px solid;
+  }
+
+  /* Landscape phones: icon beside label in the 44px bar, as iOS does. The widest tab needs
+     94px, so short and narrow screens (split screen, high zoom) keep the icon above. */
+  @media (max-height: 26rem) and (min-width: 32rem) {
+    .tab {
+      flex-direction: row;
+      gap: var(--space-2);
+      font-size: 0.75rem;
+    }
+  }
+</style>

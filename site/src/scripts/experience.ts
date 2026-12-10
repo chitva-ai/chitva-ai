@@ -74,8 +74,11 @@ export function initOrigins(): void {
   let heading = 0;
   let headingTimer = 0;
 
+  /* The phone tab bar covers the bottom of the screen (its height is 0 where it is hidden). */
+  const tabBar = document.getElementById('tab-bar');
+
   function readingLine() {
-    const h = window.innerHeight;
+    const h = window.innerHeight - (tabBar?.offsetHeight ?? 0);
     if (view.getBoundingClientRect().left >= list.getBoundingClientRect().right - 1) return h * 0.45;
     /* Stacked: just below the pinned picture. */
     const pinned = (parseFloat(getComputedStyle(view).top) || 0) + view.offsetHeight;
