@@ -381,8 +381,11 @@ const search = (i: Item) => `${i.label} ${i.keywords}`.toLowerCase();
     white-space: nowrap;
   }
 
+  /* Size from content, then shrink and scroll. Not `flex: 1` (a 0% basis): the dialog has
+     only a max height, and Safari 26 on iOS collapsed the list to nothing under it. */
   .palette__list {
-    flex: 1;
+    flex: 1 1 auto;
+    min-block-size: 0;
     overflow-y: auto;
     padding: var(--space-2);
   }
