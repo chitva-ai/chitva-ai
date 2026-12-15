@@ -35,7 +35,7 @@ const { pill = false } = Astro.props;
       <button class="why" type="button" aria-label="Why Chitváài?" title="Why Chitváài?" aria-expanded="false"></button>
       <p class="say-status" role="status"></p>
     </div></div>
-    <div class="story"><p></p></div></Fragment>
+    <div class="story"><p tabindex="0"></p></div></Fragment>
   ) : (
     <noscript><span lang="sa">चित्वायै</span> /chit-VAA-yai/</noscript>
     <span class="say-status" role="status"></span>
@@ -243,11 +243,12 @@ const { pill = false } = Astro.props;
     box-sizing: border-box;
     inline-size: var(--story);
     min-block-size: 0;
-    max-block-size: calc(100dvh - 11rem); /* clear of the tab bar; on a very short screen the card scrolls */
+    max-block-size: calc(100dvh - 11rem); /* clear of the tab bar; on a very short screen the card scrolls, hence its tabindex */
     overflow: hidden auto;
     overscroll-behavior: contain;
     padding-inline: var(--space-4);
     font-size: 0.9375rem;
+    outline-offset: -4px;
   }
 
   .story p::after {
