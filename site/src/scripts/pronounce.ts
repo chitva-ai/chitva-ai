@@ -35,6 +35,8 @@ export function initPronounce() {
     const why = root.querySelector('.why');
     const explain = (on: boolean) => why?.setAttribute('aria-expanded', `${on}`);
     const close = () => {
+      // The "?" and the card are about to be hidden: don't lose the keyboard's place.
+      if (root.contains(document.activeElement)) button.focus({ preventScroll: true });
       root.removeAttribute('data-open');
       explain(false);
     };
@@ -77,11 +79,7 @@ export function initPronounce() {
       });
     }
 
-    document.addEventListener('keydown', (e) => {
-      if (e.key !== 'Escape') return;
-      if (root.contains(document.activeElement)) button.focus(); // The "?" and the card are about to be hidden.
-      close();
-    });
+    document.addEventListener('keydown', (e) => e.key === 'Escape' && close());
     document.addEventListener('pointerdown', (e) => !root.contains(e.target as Node) && close());
 
     let startX = 0;

@@ -190,7 +190,7 @@ test('the "?" unfolds the card with the note\'s own text, and folds it again wit
   assert.equal(page.open(), true);
 });
 
-test('whatever closes the pill closes the card, and Escape gives focus back to the speaker', async () => {
+test('whatever closes the pill closes the card, and focus inside it goes back to the speaker', async () => {
   const page = setUp();
   for (const close of [() => page.escape(), () => page.pressOn({}), () => page.scrollTo(scrollY + 600)]) {
     await page.press();
@@ -199,13 +199,12 @@ test('whatever closes the pill closes the card, and Escape gives focus back to t
     close();
     assert.equal(page.explained(), false);
     assert.equal(page.open(), false);
-  }
-  for (const focused of [page.why, page.story]) {
+    assert.equal(document.activeElement, page.button, 'from the "?"');
     await page.press();
     page.ask();
-    document.activeElement = focused;
-    page.escape();
-    assert.equal(document.activeElement, page.button);
+    document.activeElement = page.story;
+    close();
+    assert.equal(document.activeElement, page.button, 'from the card');
   }
   const elsewhere = (document.activeElement = {});
   page.escape();
