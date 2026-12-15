@@ -1,0 +1,119 @@
+---
+/**
+ * How to say the name: wordmark, Sanskrit script, phonetic guide and a button
+ * that plays a short recording. The text is the guide; the audio is an extra,
+ * so without JavaScript the button stays hidden and nothing else changes.
+ *
+ * The recording is a static file, not speechSynthesis: system voices differ by
+ * device and can fail silently. How it was made: site/README.md, "Pronunciation".
+ */
+import Wordmark from './Wordmark.astro';
+import recording from '../assets/chitvaai-pronunciation.mp3';
+---
+<div class="pronounce" role="group" aria-label="How to say Chitváài" data-pronounce>
+  <Wordmark />
+  <span class="pronounce-sa" lang="sa">चित्वायै</span>
+  <span class="pronounce-guide">/chit-VAA-yai/</span>
+  <button class="cv-button cv-button--secondary pronounce-play" type="button" aria-label="Listen to how Chitváài is pronounced" hidden>
+    <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path fill="currentColor" d="M2 6v4h2.5L8 13V3L4.5 6Z" /><path class="wave" d="M10.5 6a3 3 0 0 1 0 4" /><path class="wave" d="M12.5 4a6 6 0 0 1 0 8" /></svg>
+    <span class="pronounce-label">Listen</span>
+  </button>
+  <audio preload="none" src={recording}></audio>
+  <span class="pronounce-status" role="status"></span>
+</div>
+
+<script>
+  import { initPronounce } from '../scripts/pronounce';
+  initPronounce();
+</script>
+
+<style>
+  .pronounce {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+  }
+
+  /* The site's fonts are Latin only: Devanagari uses the device's own. */
+  .pronounce-sa {
+    font-size: 1.375rem;
+    line-height: 1.5;
+  }
+
+  .pronounce-guide,
+  .pronounce-status {
+    color: var(--ink-secondary);
+    font-size: 0.9375rem;
+  }
+
+  .pronounce-guide {
+    white-space: nowrap;
+  }
+
+  .pronounce-status:empty {
+    display: none;
+  }
+
+  .pronounce-play {
+    min-block-size: 2.75rem;
+    padding-inline: var(--space-4);
+    border-radius: var(--radius-pill);
+    font-size: 0.9375rem;
+  }
+
+  .pronounce-play svg {
+    inline-size: 1.125rem;
+    block-size: 1.125rem;
+  }
+
+  /* One row on phones: the button is its speaker icon, named by aria-label. */
+  @media (max-width: 39.999rem) {
+    .pronounce {
+      column-gap: var(--space-2);
+    }
+
+    .pronounce-play {
+      inline-size: 2.75rem;
+      padding: 0;
+    }
+
+    .pronounce-label {
+      display: none;
+    }
+  }
+
+  .wave {
+    opacity: 0.45;
+  }
+
+  .pronounce[data-state='loading'] .pronounce-play {
+    cursor: progress;
+  }
+
+  /* Ink, not terracotta: the accent colour is reserved for AI activity. */
+  .pronounce[data-state='playing'] .pronounce-play {
+    border-color: var(--ink-primary);
+    background: var(--bg-subtle);
+  }
+
+  .pronounce[data-state='playing'] .wave {
+    opacity: 1;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .pronounce[data-state='playing'] .wave {
+      animation: pronounce-wave 0.5s var(--ease-out) infinite alternate;
+    }
+
+    .pronounce[data-state='playing'] .wave + .wave {
+      animation-delay: 0.15s;
+    }
+  }
+
+  @keyframes pronounce-wave {
+    from {
+      opacity: 0.3;
+    }
+  }
+</style>

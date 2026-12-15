@@ -5,6 +5,7 @@ import Origins from '../components/Origins.astro';
 import Status, { type StatusKind } from '../components/Status.astro';
 import HeroBackdrop from '../components/HeroBackdrop.astro';
 import ContributorOffer from '../components/ContributorOffer.astro';
+import Pronounce from '../components/Pronounce.astro';
 import { APP_URL, LINKEDIN_URL, MANIFESTO, OCCE_RFC, REPO_URL, discussions } from '../lib/site';
 
 /* Every capability carries a status. Live = verified in the app source
@@ -114,6 +115,7 @@ const direction: { name: string; status: StatusKind; stage: string; body: string
     <HeroBackdrop />
     <div class="container hero-inner">
       <div class="hero-copy">
+        <Pronounce />
         <p class="eyebrow">Conscious intelligence</p>
         <h1 id="hero-title" class="hero-title">Amplify human intelligence to elevate life experiences.</h1>
         <p class="hero-lede">
