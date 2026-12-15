@@ -18,7 +18,7 @@ const here = pagePath(Astro.url);
     </a>
 
     <div class="header-actions">
-      <!-- Revealed by the palette script (SitePalette.astro); without JS there is nothing to open. -->
+      {/* Revealed by the palette script (SitePalette.astro); without JS there is nothing to open. */}
       <button
         id="palette-trigger"
         class="search-trigger"
@@ -33,7 +33,7 @@ const here = pagePath(Astro.url);
         <span class="search-trigger__label">Search</span>
         <kbd class="cv-kbd search-trigger__kbd" data-mod="K">⌘K</kbd>
       </button>
-      <!-- Revealed by the Origins script; without JS the site is the 2D experience. -->
+      {/* Revealed by the Origins script; without JS the site is the 2D experience. */}
       {experience && (
         <button
           class="xp-toggle"
@@ -48,7 +48,7 @@ const here = pagePath(Astro.url);
           <span class="visually-hidden">3D experience</span>
         </button>
       )}
-      <!-- Revealed by the inline theme script; without JS the site simply follows the OS. -->
+      {/* Revealed by the inline theme script; without JS the site simply follows the OS. */}
       <div class="theme-control">
         <button
           id="theme-toggle"

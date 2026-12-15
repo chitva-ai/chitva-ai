@@ -6,25 +6,38 @@ import { readFileSync, statSync } from 'node:fs';
 import { initPronounce } from '../src/scripts/pronounce.ts';
 
 /** `play` stands in for audio.play(). `press()` clicks; `fire(event)` is the audio element reporting;
-    `escape()`, `pressOn(target)` and `scrollTo(y)` are what the rest of the page sees; `move()` drags on the button. */
+    `ask()` clicks the "?"; `escape()`, `pressOn(target)` and `scrollTo(y)` are what the rest of the page sees; `move()` drags on the button. */
 function setUp(play = async () => {}) {
   const on = {};
   const onPage = {};
   const listen = (name, fn) => (on[name] = fn);
   const listenPage = (name, fn) => (onPage[name] = fn);
-  const button = { hidden: true, addEventListener: listen };
+  const button = { hidden: true, addEventListener: listen, focus: () => (document.activeElement = button) };
+  let onAsk;
+  const why = {
+    expanded: 'false',
+    getAttribute: () => why.expanded,
+    setAttribute: (_, value) => (why.expanded = value),
+    addEventListener: (_, fn) => (onAsk = fn),
+  };
+  const story = { nodes: [], append: (...nodes) => story.nodes.push(...nodes) };
+  const note = { cloneNode: () => ({ childNodes: ['Our name unites three worlds'] }) };
   const audio = { error: null, paused: true, currentTime: 0.5, loads: 0, load: () => audio.loads++, play, addEventListener: listen };
   const status = { textContent: '' };
   const attrs = new Set();
   const root = {
     hidden: true,
     dataset: {},
-    querySelector: (s) => ({ button, audio, '[role="status"]': status })[s],
+    querySelector: (s) => ({ button, audio, '[role="status"]': status, '.why': why, '.story p': story })[s],
     setAttribute: (name) => attrs.add(name),
     removeAttribute: (name) => attrs.delete(name),
     contains: (target) => target === button,
   };
-  globalThis.document = { querySelectorAll: () => [root], addEventListener: listenPage };
+  globalThis.document = {
+    querySelectorAll: () => [root],
+    querySelector: (s) => ({ '.name-note p': note })[s],
+    addEventListener: listenPage,
+  };
   globalThis.addEventListener = listenPage;
   globalThis.scrollY = 0;
   initPronounce();
@@ -33,6 +46,13 @@ function setUp(play = async () => {}) {
     button,
     audio,
     status,
+    why,
+    story,
+    ask: () => {
+      document.activeElement = why;
+      onAsk();
+    },
+    explained: () => why.expanded === 'true',
     state: () => root.dataset.state,
     open: () => attrs.has('data-open'),
     press: () => on.click(),
@@ -156,6 +176,39 @@ test('no one has to swipe: a press on the handle opens it, and a mouse brings th
   page.scrollTo(900);
   page.move('mouse', 1430);
   assert.equal(page.tucked(), false);
+});
+
+test('the "?" unfolds the card with the note\'s own text, and folds it again without closing the pill', async () => {
+  const page = setUp();
+  assert.deepEqual(page.story.nodes, ['Our name unites three worlds']);
+  await page.press();
+  assert.equal(page.explained(), false, 'hearing the name does not open the card');
+  page.ask();
+  assert.equal(page.explained(), true);
+  page.ask();
+  assert.equal(page.explained(), false);
+  assert.equal(page.open(), true);
+});
+
+test('whatever closes the pill closes the card, and Escape gives focus back to the speaker', async () => {
+  const page = setUp();
+  for (const close of [() => page.escape(), () => page.pressOn({}), () => page.scrollTo(scrollY + 600)]) {
+    await page.press();
+    page.ask();
+    assert.equal(page.explained(), true);
+    close();
+    assert.equal(page.explained(), false);
+    assert.equal(page.open(), false);
+  }
+  await page.press();
+  page.ask();
+  page.escape();
+  assert.equal(document.activeElement, page.button);
+});
+
+test('the home page has the note the card copies', () => {
+  const home = readFileSync(new URL('../src/pages/index.astro', import.meta.url), 'utf8');
+  assert.match(home, /class="name-note[^"]*"[\s\S]*?<p>\s*Our name/);
 });
 
 test('the markup: Sanskrit is marked as such, the audio waits, the button has a name', () => {

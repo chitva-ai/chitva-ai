@@ -11,6 +11,9 @@
  * the text is there even if the audio never is. Pressing again replays; Escape
  * or a press anywhere else closes it.
  *
+ * The pill's "?" (`aria-expanded`) unfolds it into a card with the meaning of the
+ * name, copied from the "Why Chitváài?" note. Whatever closes the pill closes it.
+ *
  * `data-tucked` shrinks the pill to a handle on the screen's edge while the page
  * is scrolled. A swipe left or a mouse brings the tab back until the next scroll.
  * A press on the handle opens and plays directly: no one has to swipe.
@@ -29,7 +32,12 @@ export function initPronounce() {
       root.dataset.state = state;
       status.textContent = state === 'error' ? 'No audio. Say “chit-VAA-yai”.' : ''; // Short: it must fit the pill at 320px.
     };
-    const close = () => root.removeAttribute('data-open');
+    const why = root.querySelector('.why');
+    const explain = (on: boolean) => why?.setAttribute('aria-expanded', `${on}`);
+    const close = () => {
+      root.removeAttribute('data-open');
+      explain(false);
+    };
 
     let shownAt = 0; // Scroll position when the tab was last brought back.
     const untuck = () => {
@@ -61,7 +69,19 @@ export function initPronounce() {
       }
     });
 
-    document.addEventListener('keydown', (e) => e.key === 'Escape' && close());
+    if (why) {
+      root.querySelector('.story p')!.append(...document.querySelector('.name-note p')!.cloneNode(true).childNodes);
+      why.addEventListener('click', () => {
+        untuck(); // Counts "scrolling on" from here.
+        explain(why.getAttribute('aria-expanded') === 'false');
+      });
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape') return;
+      if (document.activeElement === why) button.focus(); // The "?" is about to be hidden.
+      close();
+    });
     document.addEventListener('pointerdown', (e) => !root.contains(e.target as Node) && close());
 
     let startX = 0;

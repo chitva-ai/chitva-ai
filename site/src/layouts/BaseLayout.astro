@@ -55,7 +55,7 @@ const jsonLd = {
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
-    <!-- Theme and experience overrides only (the OS preference is handled in CSS). Runs before first paint to avoid a flash. -->
+    {/* Theme and experience overrides only (the OS preference is handled in CSS). Runs before first paint to avoid a flash. */}
     <script is:inline>
       try {
         var t = localStorage.getItem('chitvaai-theme');
@@ -102,7 +102,7 @@ const jsonLd = {
     <SiteTabBar />
     <SitePalette />
 
-    <!-- Three-state theme menu (light / dark / system), per DESIGN.md: data-theme on <html>. -->
+    {/* Three-state theme menu (light / dark / system), per DESIGN.md: data-theme on <html>. */}
     <script is:inline>
       (function () {
         var KEY = 'chitvaai-theme';

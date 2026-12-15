@@ -3,11 +3,15 @@
  * A speaker button that says the name. Two forms:
  *  - default: the button alone, for beside the heading "Why Chitváài?";
  *  - `pill`: hangs from the header at the right edge of the screen. Pressing it
- *    also slides it open to the left, showing the Sanskrit and how to say it.
+ *    also slides it open to the left, showing the Sanskrit, how to say it and a
+ *    "?". That unfolds the same pill downwards into a card with the meaning. The
+ *    script copies the text from "Why Chitváài?" on the home page (`.name-note p`),
+ *    so it is written once.
  *    Once the page scrolls it tucks into a slim handle on the edge; a swipe left,
  *    a mouse or keyboard focus brings the tab back.
  *
  * The pill's text is only clipped while closed, so screen readers always get it.
+ * The "?" and the card are hidden then, so focus never lands on something unseen.
  * Without JavaScript the buttons stay hidden and the default form shows the text.
  *
  * The recording is a static file, not speechSynthesis: system voices differ by
@@ -26,10 +30,12 @@ const { pill = false } = Astro.props;
   </button>
   <audio preload="none" src={recording}></audio>
   {pill ? (
-    <div class="reveal"><div class="reveal-text">
+    <Fragment><div class="reveal"><div class="reveal-text">
       <p><span class="sa" lang="sa">चित्वायै</span> <span class="guide">/chit-VAA-yai/</span></p>
+      <button class="why" type="button" aria-label="Why Chitváài?" title="Why Chitváài?" aria-expanded="false"></button>
       <p class="say-status" role="status"></p>
     </div></div>
+    <div class="story"><p></p></div></Fragment>
   ) : (
     <noscript><span lang="sa">चित्वायै</span> /chit-VAA-yai/</noscript>
     <span class="say-status" role="status"></span>
@@ -64,11 +70,11 @@ const { pill = false } = Astro.props;
   }
 
   .pronounce button:hover,
-  .pronounce[data-state='playing'] button {
+  .pronounce[data-state='playing'] > button {
     background: var(--bg-subtle);
   }
 
-  .pronounce[data-state='loading'] button {
+  .pronounce[data-state='loading'] > button {
     cursor: progress;
   }
 
@@ -99,6 +105,8 @@ const { pill = false } = Astro.props;
     inset-block-start: 4.25rem;
     inset-inline-end: 0;
     z-index: var(--z-panel); /* above the pinned Origins picture */
+    display: grid;
+    grid-template-columns: auto 1fr;
     gap: 0;
     padding-inline-end: env(safe-area-inset-right, 0px);
     border-start-start-radius: 1.375rem;
@@ -115,7 +123,7 @@ const { pill = false } = Astro.props;
   }
 
   @media (max-width: 55.999rem) {
-    .pronounce--pill button {
+    .pronounce--pill > button {
       inline-size: 2.25rem;
     }
   }
@@ -123,12 +131,12 @@ const { pill = false } = Astro.props;
   /* Tucked: only the handle shows, a tall "<" (a plain bar looked like a scrollbar).
      Its touch area reaches well past the handle,
      because Android keeps swipes from the very edge for "back". */
-  .pronounce--pill button {
+  .pronounce--pill > button {
     position: relative;
     touch-action: pan-y;
   }
 
-  .pronounce--pill button::after {
+  .pronounce--pill > button::after {
     content: '';
     position: absolute;
     inset-inline-end: 0;
@@ -145,7 +153,7 @@ const { pill = false } = Astro.props;
     background: none;
     box-shadow: none;
 
-    & button {
+    & > button {
       inline-size: 2.75rem;
       background: none;
     }
@@ -155,7 +163,7 @@ const { pill = false } = Astro.props;
       translate: 0.75rem;
     }
 
-    & button::after {
+    & > button::after {
       opacity: 1;
     }
   }
@@ -172,13 +180,90 @@ const { pill = false } = Astro.props;
   }
 
   .reveal-text {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
     min-inline-size: 0;
     overflow: hidden;
   }
 
   .reveal-text p {
     white-space: nowrap; /* here, not on the parent: global `p { text-wrap }` turns wrapping back on */
-    padding-inline: var(--space-1) var(--space-4);
+    padding-inline-start: var(--space-1);
+  }
+
+  .reveal-text .say-status {
+    grid-column: 1 / -1;
+  }
+
+  /* The "?": a small ring in a 44px target. It becomes the card's "×". */
+  .pronounce .why {
+    position: relative;
+    background: none;
+    color: var(--ink-secondary);
+    font: 600 0.8125rem / 1 var(--font-body);
+    outline-offset: -4px; /* inside, or the sliding clip cuts it off */
+    visibility: hidden;
+  }
+
+  .why::before {
+    content: '';
+    position: absolute;
+    inset: 0.6875rem;
+    border: 1.5px solid;
+    border-radius: 50%;
+  }
+
+  .why::after {
+    content: '?';
+  }
+
+  .why[aria-expanded='true']::after {
+    content: '×';
+    font-size: 1rem;
+  }
+
+  .pronounce .why:hover {
+    color: var(--ink-primary);
+  }
+
+  /* The card: the pill's own surface, unfolding down and to the left. The text has
+     its final width from the start, so it doesn't re-wrap on the way. */
+  .story {
+    --story: min(20rem, 100vw - 2rem);
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-rows: 0fr;
+    inline-size: 0;
+    overflow: hidden;
+    visibility: hidden;
+  }
+
+  .story p {
+    box-sizing: border-box;
+    inline-size: var(--story);
+    min-block-size: 0;
+    max-block-size: calc(100dvh - 11rem); /* clear of the tab bar; on a very short screen the card scrolls */
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    padding-inline: var(--space-4);
+    font-size: 0.9375rem;
+  }
+
+  .story p::after {
+    content: '';
+    display: block;
+    block-size: var(--space-4);
+  }
+
+  .pronounce[data-open] .why,
+  .reveal:has([aria-expanded='true']) + .story {
+    visibility: visible;
+  }
+
+  .reveal:has([aria-expanded='true']) + .story {
+    grid-template-rows: 1fr;
+    inline-size: var(--story);
   }
 
   .reveal-text .say-status:not(:empty) {
@@ -201,8 +286,14 @@ const { pill = false } = Astro.props;
       transition: grid-template-columns var(--duration-spatial) var(--ease-spatial);
     }
 
+    .story {
+      transition:
+        grid-template-rows var(--duration-spatial) var(--ease-spatial),
+        inline-size var(--duration-spatial) var(--ease-spatial);
+    }
+
     .pronounce--pill svg,
-    .pronounce--pill button::after {
+    .pronounce--pill > button::after {
       transition: opacity var(--duration-spatial), translate var(--duration-spatial) var(--ease-spatial);
     }
 
