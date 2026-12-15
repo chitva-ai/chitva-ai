@@ -94,7 +94,7 @@ const jsonLd = {
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
-    <SiteHeader experience={experience} />
+    <SiteHeader experience={experience}><slot name="header" /></SiteHeader>
     <main id="main" tabindex="-1">
       <slot />
     </main>

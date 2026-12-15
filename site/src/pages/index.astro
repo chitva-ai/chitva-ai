@@ -5,6 +5,7 @@ import Origins from '../components/Origins.astro';
 import Status, { type StatusKind } from '../components/Status.astro';
 import HeroBackdrop from '../components/HeroBackdrop.astro';
 import ContributorOffer from '../components/ContributorOffer.astro';
+import Pronounce from '../components/Pronounce.astro';
 import { APP_URL, LINKEDIN_URL, MANIFESTO, OCCE_RFC, REPO_URL, discussions } from '../lib/site';
 
 /* Every capability carries a status. Live = verified in the app source
@@ -109,6 +110,8 @@ const direction: { name: string; status: StatusKind; stage: string; body: string
   path="/"
   experience
 >
+  <Pronounce slot="header" pill />
+
   <!-- ───────────── Home / hero ───────────── -->
   <section class="hero" aria-labelledby="hero-title">
     <HeroBackdrop />
@@ -203,7 +206,10 @@ const direction: { name: string; status: StatusKind; stage: string; body: string
       </p>
 
       <aside class="name-note cv-surface" aria-labelledby="name-heading">
-        <h3 id="name-heading">Why “Chitváài”?</h3>
+        <div class="name-head">
+          <h3 id="name-heading">Why “Chitváài”?</h3>
+          <Pronounce />
+        </div>
         <p>
           Our name unites three worlds: <strong>Chitva</strong> (<span lang="sa">चित्वा</span>), Sanskrit for
           gathering and expanding awareness, with <em>-ai</em> meaning “for”; <strong>ài</strong>
@@ -486,6 +492,13 @@ const direction: { name: string; status: StatusKind; stage: string; body: string
     padding: var(--space-6);
     border-radius: var(--radius-panel);
     box-shadow: var(--shadow-node);
+  }
+
+  .name-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 var(--space-1);
   }
 
   .name-note h3 {
