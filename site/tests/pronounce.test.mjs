@@ -6,10 +6,12 @@ import { readFileSync, statSync } from 'node:fs';
 import { initPronounce } from '../src/scripts/pronounce.ts';
 
 /** `play` stands in for audio.play(). `press()` clicks; `fire(event)` is the audio element reporting;
-    `escape()` and `pressOn(target)` are what the rest of the page sees. */
+    `escape()`, `pressOn(target)` and `scrollTo(y)` are what the rest of the page sees; `move()` drags on the button. */
 function setUp(play = async () => {}) {
   const on = {};
+  const onPage = {};
   const listen = (name, fn) => (on[name] = fn);
+  const listenPage = (name, fn) => (onPage[name] = fn);
   const button = { hidden: true, addEventListener: listen };
   const audio = { error: null, paused: true, currentTime: 0.5, loads: 0, load: () => audio.loads++, play, addEventListener: listen };
   const status = { textContent: '' };
@@ -22,7 +24,9 @@ function setUp(play = async () => {}) {
     removeAttribute: (name) => attrs.delete(name),
     contains: (target) => target === button,
   };
-  globalThis.document = { querySelectorAll: () => [root], addEventListener: listen };
+  globalThis.document = { querySelectorAll: () => [root], addEventListener: listenPage };
+  globalThis.addEventListener = listenPage;
+  globalThis.scrollY = 0;
   initPronounce();
   return {
     root,
@@ -33,8 +37,17 @@ function setUp(play = async () => {}) {
     open: () => attrs.has('data-open'),
     press: () => on.click(),
     fire: (name) => on[name](),
-    escape: () => on.keydown({ key: 'Escape' }),
-    pressOn: (target) => on.pointerdown({ target }),
+    tucked: () => attrs.has('data-tucked'),
+    escape: () => onPage.keydown({ key: 'Escape' }),
+    pressOn: (target) => onPage.pointerdown({ target }),
+    scrollTo: (y) => {
+      globalThis.scrollY = y;
+      onPage.scroll();
+    },
+    move: (pointerType, ...xs) => {
+      on.pointerdown({ clientX: xs[0] });
+      for (const clientX of xs) on.pointermove({ pointerType, clientX });
+    },
   };
 }
 
@@ -105,6 +118,44 @@ test('the pill opens on the press even if the audio fails, and closes on Escape 
   await page.press();
   page.pressOn({});
   assert.equal(page.open(), false);
+});
+
+test('tucks into the handle on scroll, closing the pill, and shows the tab again at the top', async () => {
+  const page = setUp();
+  assert.equal(page.tucked(), false, 'at the top the tab is there to press');
+  await page.press();
+  page.scrollTo(600);
+  assert.equal(page.tucked(), true);
+  assert.equal(page.open(), false);
+  page.scrollTo(10);
+  assert.equal(page.tucked(), false);
+});
+
+test('a swipe left brings the tab back until the page scrolls on; small moves do neither', () => {
+  const page = setUp();
+  page.scrollTo(600);
+  page.move('touch', 360, 355);
+  assert.equal(page.tucked(), true, 'too short to be a swipe');
+  page.move('touch', 360, 375);
+  assert.equal(page.tucked(), true, 'the wrong way');
+  page.move('touch', 360, 340);
+  assert.equal(page.tucked(), false);
+  assert.equal(page.open(), false, 'a swipe shows the tab, it does not play');
+  page.scrollTo(610);
+  assert.equal(page.tucked(), false);
+  page.scrollTo(700);
+  assert.equal(page.tucked(), true);
+});
+
+test('no one has to swipe: a press on the handle opens it, and a mouse brings the tab back', async () => {
+  const page = setUp();
+  page.scrollTo(600);
+  await page.press();
+  assert.equal(page.open(), true);
+  assert.equal(page.tucked(), false);
+  page.scrollTo(900);
+  page.move('mouse', 1430);
+  assert.equal(page.tucked(), false);
 });
 
 test('the markup: Sanskrit is marked as such, the audio waits, the button has a name', () => {

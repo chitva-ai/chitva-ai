@@ -4,6 +4,8 @@
  *  - default: the button alone, for beside the heading "Why Chitváài?";
  *  - `pill`: hangs from the header at the right edge of the screen. Pressing it
  *    also slides it open to the left, showing the Sanskrit and how to say it.
+ *    Once the page scrolls it tucks into a slim handle on the edge; a swipe left,
+ *    a mouse or keyboard focus brings the tab back.
  *
  * The pill's text is only clipped while closed, so screen readers always get it.
  * Without JavaScript the buttons stay hidden and the default form shows the text.
@@ -88,14 +90,15 @@ const { pill = false } = Astro.props;
     opacity: 1;
   }
 
-  /* ── The hanging pill ── positioned by the header (SiteHeader.astro). On wide
-     screens the header is sticky, so the pill stays; on phones it scrolls away
-     rather than cover the text. It fits in the hero's top padding. */
+  /* ── The hanging pill ── always on screen, and in the hero's top padding when
+     the page is at the top. Below 56rem the header scrolls away, so the pill is
+     fixed, just below where the one-row header ends; its tab is narrower there to
+     cover less text. From 56rem the header is sticky and the pill hangs from it. */
   .pronounce--pill {
-    position: absolute;
-    inset-block-start: calc(100% + var(--space-1));
+    position: fixed;
+    inset-block-start: 4.25rem;
     inset-inline-end: 0;
-    z-index: var(--z-floating);
+    z-index: var(--z-panel); /* above the pinned Origins picture */
     gap: 0;
     padding-inline-end: env(safe-area-inset-right, 0px);
     border-start-start-radius: 1.375rem;
@@ -106,7 +109,54 @@ const { pill = false } = Astro.props;
 
   @media (min-width: 56rem) {
     .pronounce--pill {
+      position: absolute;
       inset-block-start: calc(100% + var(--space-2));
+    }
+  }
+
+  @media (max-width: 55.999rem) {
+    .pronounce--pill button {
+      inline-size: 2.25rem;
+    }
+  }
+
+  /* Tucked: only the handle shows, a tall "<" (a plain bar looked like a scrollbar).
+     Its touch area reaches well past the handle,
+     because Android keeps swipes from the very edge for "back". */
+  .pronounce--pill button {
+    position: relative;
+    touch-action: pan-y;
+  }
+
+  .pronounce--pill button::after {
+    content: '';
+    position: absolute;
+    inset-inline-end: 0;
+    inline-size: 10px;
+    block-size: 10px;
+    border: solid var(--ink-secondary);
+    border-width: 0 0 2px 2px;
+    border-end-start-radius: 2px;
+    opacity: 0;
+    transform: scaleY(1.7) rotate(45deg);
+  }
+
+  .pronounce--pill[data-tucked]:not(:has(:focus-visible)) {
+    background: none;
+    box-shadow: none;
+
+    & button {
+      inline-size: 2.75rem;
+      background: none;
+    }
+
+    & svg {
+      opacity: 0;
+      translate: 0.75rem;
+    }
+
+    & button::after {
+      opacity: 1;
     }
   }
 
@@ -149,6 +199,11 @@ const { pill = false } = Astro.props;
   @media (prefers-reduced-motion: no-preference) {
     .reveal {
       transition: grid-template-columns var(--duration-spatial) var(--ease-spatial);
+    }
+
+    .pronounce--pill svg,
+    .pronounce--pill button::after {
+      transition: opacity var(--duration-spatial), translate var(--duration-spatial) var(--ease-spatial);
     }
 
     .pronounce[data-state='playing'] .wave {

@@ -10,7 +10,15 @@
  * `data-open` slides the pill open. It opens on the press, not on the sound, so
  * the text is there even if the audio never is. Pressing again replays; Escape
  * or a press anywhere else closes it.
+ *
+ * `data-tucked` shrinks the pill to a handle on the screen's edge while the page
+ * is scrolled. A swipe left or a mouse brings the tab back until the next scroll.
+ * A press on the handle opens and plays directly: no one has to swipe.
  */
+const TOP = 80; // px from the top of the page where the tab always shows
+const SLOP = 24; // px of scrolling that is not yet "scrolling on"
+const SWIPE = 12; // px
+
 export function initPronounce() {
   for (const root of document.querySelectorAll<HTMLElement>('[data-pronounce]')) {
     const button = root.querySelector('button')!;
@@ -23,11 +31,25 @@ export function initPronounce() {
     };
     const close = () => root.removeAttribute('data-open');
 
+    let shownAt = 0; // Scroll position when the tab was last brought back.
+    const untuck = () => {
+      shownAt = scrollY;
+      root.removeAttribute('data-tucked');
+    };
+    const onScroll = () => {
+      if (scrollY < TOP) untuck();
+      else if (Math.abs(scrollY - shownAt) > SLOP) {
+        root.setAttribute('data-tucked', '');
+        close();
+      }
+    };
+
     audio.addEventListener('playing', () => show('playing'));
     audio.addEventListener('ended', () => show('idle'));
     audio.addEventListener('error', () => show('error')); // Fails mid-play, after play() has resolved.
 
     button.addEventListener('click', async () => {
+      untuck();
       root.setAttribute('data-open', '');
       if (audio.error) audio.load(); // A failed element stays failed until it is reloaded.
       audio.currentTime = 0;
@@ -41,6 +63,14 @@ export function initPronounce() {
 
     document.addEventListener('keydown', (e) => e.key === 'Escape' && close());
     document.addEventListener('pointerdown', (e) => !root.contains(e.target as Node) && close());
+
+    let startX = 0;
+    button.addEventListener('pointerdown', (e) => (startX = e.clientX));
+    button.addEventListener('pointermove', (e) => {
+      if (e.pointerType === 'mouse' || startX - e.clientX > SWIPE) untuck();
+    });
+    addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
 
     root.hidden = button.hidden = false;
   }
