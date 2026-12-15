@@ -1,25 +1,37 @@
 ---
 /**
- * How to say the name: wordmark, Sanskrit script, phonetic guide and a button
- * that plays a short recording. The text is the guide; the audio is an extra,
- * so without JavaScript the button stays hidden and nothing else changes.
+ * A speaker button that says the name. Two forms:
+ *  - default: the button alone, for beside the heading "Why Chitváài?";
+ *  - `pill`: hangs from the header at the right edge of the screen. Pressing it
+ *    also slides it open to the left, showing the Sanskrit and how to say it.
+ *
+ * The pill's text is only clipped while closed, so screen readers always get it.
+ * Without JavaScript the buttons stay hidden and the default form shows the text.
  *
  * The recording is a static file, not speechSynthesis: system voices differ by
  * device and can fail silently. How it was made: site/README.md, "Pronunciation".
  */
-import Wordmark from './Wordmark.astro';
 import recording from '../assets/chitvaai-pronunciation.mp3';
+
+interface Props {
+  pill?: boolean;
+}
+const { pill = false } = Astro.props;
 ---
-<div class="pronounce" role="group" aria-label="How to say Chitváài" data-pronounce>
-  <Wordmark />
-  <span class="pronounce-sa" lang="sa">चित्वायै</span>
-  <span class="pronounce-guide">/chit-VAA-yai/</span>
-  <button class="cv-button cv-button--secondary pronounce-play" type="button" aria-label="Listen to how Chitváài is pronounced" hidden>
+<div class:list={['pronounce', { 'pronounce--pill': pill }]} role="group" aria-label="How to say Chitváài" data-pronounce hidden={pill}>
+  <button type="button" aria-label="Listen to how Chitváài is pronounced" title="How to say Chitváài" hidden>
     <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path fill="currentColor" d="M2 6v4h2.5L8 13V3L4.5 6Z" /><path class="wave" d="M10.5 6a3 3 0 0 1 0 4" /><path class="wave" d="M12.5 4a6 6 0 0 1 0 8" /></svg>
-    <span class="pronounce-label">Listen</span>
   </button>
   <audio preload="none" src={recording}></audio>
-  <span class="pronounce-status" role="status"></span>
+  {pill ? (
+    <div class="reveal"><div class="reveal-text">
+      <p><span class="sa" lang="sa">चित्वायै</span> <span class="guide">/chit-VAA-yai/</span></p>
+      <p class="say-status" role="status"></p>
+    </div></div>
+  ) : (
+    <noscript><span lang="sa">चित्वायै</span> /chit-VAA-yai/</noscript>
+    <span class="say-status" role="status"></span>
+  )}
 </div>
 
 <script>
@@ -29,79 +41,116 @@ import recording from '../assets/chitvaai-pronunciation.mp3';
 
 <style>
   .pronounce {
-    display: flex;
-    flex-wrap: wrap;
+    display: inline-flex;
     align-items: center;
-    gap: var(--space-2) var(--space-3);
+    gap: var(--space-2);
   }
 
-  /* The site's fonts are Latin only: Devanagari uses the device's own. */
-  .pronounce-sa {
-    font-size: 1.375rem;
-    line-height: 1.5;
-  }
-
-  .pronounce-guide,
-  .pronounce-status {
-    color: var(--ink-secondary);
-    font-size: 0.9375rem;
-  }
-
-  .pronounce-guide {
-    white-space: nowrap;
-  }
-
-  .pronounce-status:empty {
-    display: none;
-  }
-
-  .pronounce-play {
-    min-block-size: 2.75rem;
-    padding-inline: var(--space-4);
+  .pronounce button {
+    display: grid;
+    flex: none;
+    place-items: center;
+    inline-size: 2.75rem;
+    block-size: 2.75rem;
+    padding: 0;
+    border: 0;
     border-radius: var(--radius-pill);
-    font-size: 0.9375rem;
+    background: transparent;
+    color: var(--ink-primary);
+    cursor: pointer;
+    transition: background-color var(--duration-micro) var(--ease-out);
   }
 
-  .pronounce-play svg {
-    inline-size: 1.125rem;
-    block-size: 1.125rem;
+  .pronounce button:hover,
+  .pronounce[data-state='playing'] button {
+    background: var(--bg-subtle);
   }
 
-  /* One row on phones: the button is its speaker icon, named by aria-label. */
-  @media (max-width: 39.999rem) {
-    .pronounce {
-      column-gap: var(--space-2);
-    }
+  .pronounce[data-state='loading'] button {
+    cursor: progress;
+  }
 
-    .pronounce-play {
-      inline-size: 2.75rem;
-      padding: 0;
-    }
+  .pronounce svg {
+    inline-size: 1.25rem;
+    block-size: 1.25rem;
+  }
 
-    .pronounce-label {
-      display: none;
-    }
+  .say-status {
+    color: var(--ink-secondary);
+    font-size: 0.875rem;
   }
 
   .wave {
     opacity: 0.45;
   }
 
-  .pronounce[data-state='loading'] .pronounce-play {
-    cursor: progress;
-  }
-
-  /* Ink, not terracotta: the accent colour is reserved for AI activity. */
-  .pronounce[data-state='playing'] .pronounce-play {
-    border-color: var(--ink-primary);
-    background: var(--bg-subtle);
-  }
-
   .pronounce[data-state='playing'] .wave {
     opacity: 1;
   }
 
+  /* ── The hanging pill ── positioned by the header (SiteHeader.astro). On wide
+     screens the header is sticky, so the pill stays; on phones it scrolls away
+     rather than cover the text. It fits in the hero's top padding. */
+  .pronounce--pill {
+    position: absolute;
+    inset-block-start: calc(100% + var(--space-1));
+    inset-inline-end: 0;
+    z-index: var(--z-floating);
+    gap: 0;
+    padding-inline-end: env(safe-area-inset-right, 0px);
+    border-start-start-radius: 1.375rem;
+    border-end-start-radius: 1.375rem;
+    background: var(--bg-surface);
+    box-shadow: var(--shadow-floating);
+  }
+
+  @media (min-width: 56rem) {
+    .pronounce--pill {
+      inset-block-start: calc(100% + var(--space-2));
+    }
+  }
+
+  /* 0fr to 1fr slides from nothing to the text's own width. The right edge is
+     fixed, so the pill opens to the left. */
+  .reveal {
+    display: grid;
+    grid-template-columns: 0fr;
+  }
+
+  .pronounce--pill[data-open] .reveal {
+    grid-template-columns: 1fr;
+  }
+
+  .reveal-text {
+    min-inline-size: 0;
+    overflow: hidden;
+  }
+
+  .reveal-text p {
+    white-space: nowrap; /* here, not on the parent: global `p { text-wrap }` turns wrapping back on */
+    padding-inline: var(--space-1) var(--space-4);
+  }
+
+  .reveal-text .say-status:not(:empty) {
+    padding-block-end: var(--space-2);
+  }
+
+  /* The site's fonts are Latin only: Devanagari uses the device's own. */
+  .sa {
+    margin-inline-end: var(--space-2);
+    font-size: 1.25rem;
+  }
+
+  .guide {
+    color: var(--ink-secondary);
+    font-size: 0.9375rem;
+  }
+
   @media (prefers-reduced-motion: no-preference) {
+    .reveal {
+      transition: grid-template-columns var(--duration-spatial) var(--ease-spatial);
+    }
+
     .pronounce[data-state='playing'] .wave {
       animation: pronounce-wave 0.5s var(--ease-out) infinite alternate;
     }
@@ -114,6 +163,12 @@ import recording from '../assets/chitvaai-pronunciation.mp3';
   @keyframes pronounce-wave {
     from {
       opacity: 0.3;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .pronounce--pill {
+      border: 1px solid CanvasText;
     }
   }
 </style>

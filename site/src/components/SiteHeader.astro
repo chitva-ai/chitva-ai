@@ -159,10 +159,12 @@ const here = pagePath(Astro.url);
       </ul>
     </nav>
   </div>
+  <slot />
 </header>
 
 <style>
   .site-header {
+    position: relative; /* places what a page hangs from the header (the slot) */
     background: var(--bg-canvas);
     border-bottom: 1px solid var(--border-hairline);
   }
