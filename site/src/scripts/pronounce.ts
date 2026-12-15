@@ -27,7 +27,7 @@ export function initPronounce() {
 
     const show = (state: 'idle' | 'loading' | 'playing' | 'error') => {
       root.dataset.state = state;
-      status.textContent = state === 'error' ? 'Audio isn’t available. Say “chit-VAA-yai”.' : '';
+      status.textContent = state === 'error' ? 'No audio. Say “chit-VAA-yai”.' : ''; // Short: it must fit the pill at 320px.
     };
     const close = () => root.removeAttribute('data-open');
 
