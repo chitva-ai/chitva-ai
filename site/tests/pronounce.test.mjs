@@ -31,7 +31,7 @@ function setUp(play = async () => {}) {
     querySelector: (s) => ({ button, audio, '[role="status"]': status, '.why': why, '.story p': story })[s],
     setAttribute: (name) => attrs.add(name),
     removeAttribute: (name) => attrs.delete(name),
-    contains: (target) => target === button,
+    contains: (target) => [button, why, story].includes(target),
   };
   globalThis.document = {
     querySelectorAll: () => [root],
@@ -200,10 +200,16 @@ test('whatever closes the pill closes the card, and Escape gives focus back to t
     assert.equal(page.explained(), false);
     assert.equal(page.open(), false);
   }
-  await page.press();
-  page.ask();
+  for (const focused of [page.why, page.story]) {
+    await page.press();
+    page.ask();
+    document.activeElement = focused;
+    page.escape();
+    assert.equal(document.activeElement, page.button);
+  }
+  const elsewhere = (document.activeElement = {});
   page.escape();
-  assert.equal(document.activeElement, page.button);
+  assert.equal(document.activeElement, elsewhere, 'focus elsewhere on the page is left alone');
 });
 
 test('the home page has the note the card copies', () => {

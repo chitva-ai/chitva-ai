@@ -79,7 +79,7 @@ export function initPronounce() {
 
     document.addEventListener('keydown', (e) => {
       if (e.key !== 'Escape') return;
-      if (document.activeElement === why) button.focus(); // The "?" is about to be hidden.
+      if (root.contains(document.activeElement)) button.focus(); // The "?" and the card are about to be hidden.
       close();
     });
     document.addEventListener('pointerdown', (e) => !root.contains(e.target as Node) && close());
