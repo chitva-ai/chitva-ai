@@ -29,7 +29,11 @@ test('the printed command treats a path as text, whatever the folder is called',
   for (const p of ['/a b/node', "/it's/node", '/$(echo no)/`echo no`/"x"/$HOME']) {
     assert.equal(spawnSync('sh', ['-c', `printf %s ${shellQuote(p)}`], { encoding: 'utf8' }).stdout, p);
   }
-  assert.equal(shellQuote('C:\\Program Files\\node.exe', 'win32'), '"C:\\Program Files\\node.exe"');
+});
+
+test('on Windows it follows PowerShell, where single quotes keep $ and ` literal', () => {
+  assert.equal(shellQuote('C:\\Program Files\\$env\\node.exe', 'win32'), "'C:\\Program Files\\$env\\node.exe'");
+  assert.equal(shellQuote("C:\\it's", 'win32'), "'C:\\it''s'");
 });
 
 test('Claude Desktop configuration paths', () => {

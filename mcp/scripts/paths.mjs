@@ -26,9 +26,12 @@ export function stableNodePath(execPath = process.execPath, searchPath = process
   return found ?? execPath;
 }
 
-/** Quote a path for the command people paste: a folder name must never run as shell code. */
+/**
+ * Quote a path for the command people paste: a folder name must never run as
+ * shell code. Windows gets PowerShell's rules, where '' is a quote inside quotes.
+ */
 export function shellQuote(value, platform = process.platform) {
-  return platform === 'win32' ? `"${value}"` : `'${value.replaceAll("'", "'\\''")}'`;
+  return platform === 'win32' ? `'${value.replaceAll("'", "''")}'` : `'${value.replaceAll("'", "'\\''")}'`;
 }
 
 /** Where Claude Desktop keeps its configuration. */

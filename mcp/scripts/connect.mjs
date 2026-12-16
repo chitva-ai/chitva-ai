@@ -25,7 +25,7 @@ try {
 // The full path to this Node: desktop apps do not read your shell's PATH, so a
 // bare "node" fails there when Node comes from nvm, mise, fnm or similar.
 const server = { command: stableNodePath(), args: [SERVER_ENTRY] };
-console.log(`Claude Code: run this once, in any folder
+console.log(`Claude Code: run this once, in any folder${process.platform === 'win32' ? ', in PowerShell' : ''}
 
   claude mcp add --scope user chitanion -- ${shellQuote(server.command)} ${shellQuote(SERVER_ENTRY)}
 
