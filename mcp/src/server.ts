@@ -387,13 +387,17 @@ function registerResources(server: McpServer) {
     const found = explain(refs, 'detailed');
     return joined(`# ${title}`, passagesText(found.passages), cite(found.sources));
   };
+  const whole = (id: DocId) => {
+    const doc = loadDoc(id);
+    return joined(doc.text, cite([sourceOf(doc)]));
+  };
   const add = (name: string, uri: string, title: string, description: string, read: () => string) =>
     server.registerResource(name, uri, { title, description, mimeType: 'text/markdown' }, async (u) => markdown(u, read()));
 
   add('mission', 'chitvaai://mission', 'Mission and vision', 'Why Chitváài exists, what it is and what it is not.', () =>
     fromTopics('Chitváài: mission and vision', [...CHITVAAI_TOPICS.mission, ...CHITVAAI_TOPICS.what_it_is_not]));
-  add('manifesto', 'chitvaai://manifesto', 'Agentic Agile Manifesto', 'The full Agentic Agile Product Development Manifesto.', () => loadDoc('manifesto').text);
-  add('occe-rfc-0001', 'chitvaai://occe/rfc-0001', 'OCCE: RFC-0001', 'The full RFC for the Open Collaboration Community Exchange. Proposed, version 0.1.', () => loadDoc('rfc').text);
+  add('manifesto', 'chitvaai://manifesto', 'Agentic Agile Manifesto', 'The full Agentic Agile Product Development Manifesto.', () => whole('manifesto'));
+  add('occe-rfc-0001', 'chitvaai://occe/rfc-0001', 'OCCE: RFC-0001', 'The full RFC for the Open Collaboration Community Exchange. Proposed, version 0.1.', () => whole('rfc'));
   add('contribution-principles', 'chitvaai://contribution/principles', 'Contribution principles', 'How contributions are agreed, attributed and recognised, and what is not offered.', () =>
     fromTopics('Contribution principles', [...GUIDE_TOPICS.recognition_and_terms, ...OCCE_TOPICS.principles, ...GUIDE_TOPICS.working_with_ai]));
   add('onboarding', 'chitvaai://contribution/onboarding', 'Contributor onboarding', 'First steps, local setup and how to deliver work.', () =>

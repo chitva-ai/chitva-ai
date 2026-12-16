@@ -112,6 +112,10 @@ test('six resources, all readable, with no maintainer-private details', async ()
     assert.doesNotMatch(content!.text, /AIza[\w-]{20,}|-----BEGIN|@gmail\.com/, uri);
     if (mimeType === 'application/json') assert.equal(JSON.parse(content!.text).opportunities.length, 6);
   }
+  for (const [uri, page] of [['chitvaai://manifesto', 'https://chitvaai.com/manifesto'], ['chitvaai://occe/rfc-0001', 'https://chitvaai.com/occe']] as const) {
+    const [content] = (await client.readResource({ uri })).contents as { text: string }[];
+    assert.ok(content!.text.trimEnd().endsWith(page), `${uri} cites its source`);
+  }
   await assert.rejects(client.readResource({ uri: 'chitvaai://nope' }));
 });
 

@@ -19,6 +19,8 @@ test('sections: anchors match GitHub, fenced comments are not headings, subsecti
   assert.match(s[1]!.full, /a1/);
   assert.doesNotMatch(s[1]!.own, /a1/);
   assert.doesNotMatch(s[1]!.full, /\bb$/);
+  const nested = parseSections('## A\n````md\n```\n## inside\n```\n````\n## B\n~~~\n```\n~~~\n## C');
+  assert.deepEqual(nested.map((x) => x.title), ['A', 'B', 'C'], 'a fence closes only on its own marker');
 });
 
 test('relative links become absolute, so quoted text never carries a dead link', () => {

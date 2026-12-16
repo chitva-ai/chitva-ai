@@ -17,7 +17,7 @@ export function nodeIsSupported(version) {
 export function problems() {
   const found = [];
   if (!nodeIsSupported(process.version)) {
-    found.push(`Node ${process.version} is too old. Install Node 22.18 or newer (https://nodejs.org), then connect again.`);
+    found.push(`Node ${process.version} is too old. Install the latest LTS release from https://nodejs.org, then connect again. (Chitanion needs 22.18 or newer; on version 23, 23.6 or newer.)`);
   }
   if (!existsSync(new URL('../node_modules/@modelcontextprotocol/server', import.meta.url))) {
     found.push(`Dependencies are not installed. Run: cd "${MCP_DIR}" && npm ci`);

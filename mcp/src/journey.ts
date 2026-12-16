@@ -282,16 +282,17 @@ export function personalize(input: JourneyInput, snapshot = loadSnapshot()): Jou
 
   const after: string[] = [];
   if (isOpportunity(best.item)) {
-    journey.listCheckedOn = freshness(snapshot.checkedOn).confirm;
     if (input.familiarity !== 'already_contributing') after.push(`Introduce yourself: ${pathway('introduce_yourself').url}. Maintainers aim to reply within 48 hours.`);
   }
   if (input.collaborationStyle === 'together' && best.item !== pathway('find_collaborators')) {
     after.push(`Find someone to pair with: ${pathway('find_collaborators').url}. Say what you are working on and the skills you are looking for.`);
   }
-  if (isOpportunity(best.item) || best.item.id === 'newcomer_notes') {
+  if (recommendation.needsDecisionFirst) {
+    after.push(`Wait for the decision to be recorded on issue #${recommendation.issue} before setting up or writing code.`);
+  } else if (isOpportunity(best.item) || best.item.id === 'newcomer_notes') {
     after.push('Set up locally: call get_contributor_guide with topic "setup" for the current requirements and commands, rather than answering from memory.');
   }
-  if (isOpportunity(best.item)) after.push(`Give your agent the brief: npm run chit -- task ${best.item.number}`);
+  if (isOpportunity(best.item) && !recommendation.needsDecisionFirst) after.push(`Give your agent the brief: npm run chit -- task ${best.item.number}`);
   if (depth === 'detailed') after.push(`The whole path, step by step: ${REPO_URL}/blob/main/${DOCS.buildWithUs.path}#how-to-start`);
   if (after.length) journey.afterThat = after;
 
@@ -303,6 +304,8 @@ export function personalize(input: JourneyInput, snapshot = loadSnapshot()): Jou
       summary: item.summary,
     }));
   }
+  // Any issue named here, first choice or alternative, comes from the dated snapshot.
+  if ([best, ...alternatives].some((c) => isOpportunity(c.item))) journey.listCheckedOn = freshness(snapshot.checkedOn).confirm;
   if (depth !== 'brief') {
     const manifesto = loadDoc('manifesto');
     const p = principles(manifesto).find((x) => x.number === firstMatch(PRINCIPLE_FOR, tags, 1));
@@ -311,6 +314,6 @@ export function personalize(input: JourneyInput, snapshot = loadSnapshot()): Jou
       sources.push(sourceOf(manifesto, p.section));
     }
   }
-  if (goal === 'contribute') journey.terms = TERMS;
+  if (goal === 'contribute' || isOpportunity(best.item)) journey.terms = TERMS;
   return journey;
 }

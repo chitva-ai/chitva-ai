@@ -15,6 +15,7 @@ import fs from 'node:fs';
 import net from 'node:net';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { nodeIsSupported as nodeRunsMcp } from '../mcp/bin/preflight.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SITE = path.join(ROOT, 'site');
@@ -524,7 +525,10 @@ async function check(flags) {
   const { files, mergeBase } = changedFiles(base);
   const affected = classifyChanges(files);
   const runSite = !flags.has('--no-site') && (flags.has('--all') || affected.site);
-  const runMcp = flags.has('--all') || affected.mcp;
+  // No base to compare with (CI's shallow checkout) means the changes are unknown,
+  // not absent, so check. mcp/ runs its TypeScript directly, which needs Node 22.18.
+  const wantMcp = flags.has('--all') || affected.mcp || !mergeBase;
+  const runMcp = wantMcp && nodeRunsMcp(process.version);
   const head = git('rev-parse', '--short', 'HEAD').out.trim() || 'unknown';
   const dirty = git('status', '--porcelain').out.trim().split('\n').filter(Boolean).length;
 
@@ -620,7 +624,9 @@ async function check(flags) {
       step('mcp test', npmStep('mcp test', ['test'], MCP, testNote));
     }
   } else {
-    const why = 'no mcp/ change, nor to the docs it answers from; --all to force';
+    const why = wantMcp
+      ? `needs Node 22.18 or newer, this is ${process.version}; CI runs it`
+      : 'no mcp/ change, nor to the docs it answers from; --all to force';
     results.push({ name: 'mcp', ok: true, skipped: true, detail: `skipped (${why})` });
     line('skip', 'mcp', `skipped (${why})`);
   }

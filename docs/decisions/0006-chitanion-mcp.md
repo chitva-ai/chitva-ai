@@ -34,12 +34,12 @@ We want any MCP-capable agent to explain Chitváài accurately, start from the p
 3. Every answer carries its sources. Every OCCE answer states what is under way and what is only proposed. Work that is already in review is never recommended.
 4. The server makes no network requests, reads no environment variables, writes nothing and keeps no state between calls.
 5. `npm run connect` verifies the installation with a real client and prints the configuration. It does not edit any client's settings.
-6. `npm run check` runs the `mcp` lint and tests when `mcp/` or a document it reads changes.
+6. `npm run check` runs the `mcp` lint and tests when `mcp/` or a document it reads changes, and whenever it cannot tell what changed. That covers pull requests in CI, where the checkout is shallow, without a workflow change.
 
 ## 5. Consequences
 
 - Editing a document updates Chitanion after a `git pull`. Renaming a heading it uses fails a test that names the missing section.
 - The opportunity list needs a maintainer whenever issues open, close or are claimed. A test keeps it in step with the roadmap table, so both change in the same pull request.
 - Two new dependencies (`@modelcontextprotocol/server` and `zod`) exist only in `mcp/`.
-- CI does not run these checks yet: the gate job uses a shallow checkout and cannot see which files changed. A small `mcp` job, like the `site` one, should follow with the founder's approval.
+- On Node 22.0 to 22.17 the root gate skips the `mcp` checks and says so. CI still runs them.
 - Writing to GitHub, hosted access and live opportunity data are out of scope. Each would change the privacy statement and needs its own decision.

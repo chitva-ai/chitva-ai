@@ -26,6 +26,11 @@ export function stableNodePath(execPath = process.execPath, searchPath = process
   return found ?? execPath;
 }
 
+/** Quote a path for the command people paste: a folder name must never run as shell code. */
+export function shellQuote(value, platform = process.platform) {
+  return platform === 'win32' ? `"${value}"` : `'${value.replaceAll("'", "'\\''")}'`;
+}
+
 /** Where Claude Desktop keeps its configuration. */
 export function desktopConfigPath(platform = process.platform, home = os.homedir(), appData = process.env.APPDATA) {
   if (platform === 'darwin') return path.posix.join(home, 'Library/Application Support/Claude/claude_desktop_config.json');

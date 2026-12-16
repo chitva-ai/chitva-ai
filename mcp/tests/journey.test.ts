@@ -93,7 +93,25 @@ test('one recommendation, few alternatives, and terms whenever someone offers wo
   const j = ready(ask);
   assert.equal(j.alternatives!.length, 2);
   assert.match(j.terms!, /does not bring equity/);
+  const unstated = ready({ answerNow: true, skills: ['React'] });
+  assert.equal(unstated.recommendation.kind, 'opportunity');
+  assert.match(unstated.terms!, /does not bring equity/, 'also when no goal was given');
   assert.match(j.privacy, /saves nothing/);
+});
+
+test('an issue offered only as an alternative still carries the date of the list', () => {
+  const j = ready({ intention: 'contribute', skills: ['technical writing', 'TypeScript'] });
+  assert.equal(j.recommendation.kind, 'pathway');
+  assert.ok(j.alternatives!.some((a) => a.url.includes('/issues/')));
+  assert.match(j.listCheckedOn!, /\d{4}-\d{2}-\d{2}|days old/);
+  assert.equal(ready({ intention: 'I have an idea', goal: 'bring_idea' }).listCheckedOn, undefined, 'no issue, no date');
+});
+
+test('work that needs a decision first does not come with instructions to build it', () => {
+  const j = ready({ intention: 'contribute', skills: ['data migration', 'CRDT'], experience: 'experienced' });
+  assert.equal(j.recommendation.needsDecisionFirst, true);
+  assert.match(j.afterThat!.join('\n'), /Wait for the decision/);
+  assert.doesNotMatch(j.afterThat!.join('\n'), /chit -- task|Set up locally/);
 });
 
 test('it is stateless: one person’s details never reach the next answer', () => {

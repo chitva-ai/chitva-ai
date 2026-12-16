@@ -11,7 +11,12 @@ if (!res.ok) {
   console.error(`GitHub answered ${res.status}. Try again later.`);
   process.exit(2);
 }
-const live = new Map((await res.json()).filter((i) => !i.pull_request).map((i) => [i.number, i]));
+const found = await res.json();
+if (found.length === 100) {
+  console.error('GitHub returned a full page of 100, so there may be more. Add paging to this script before relying on it.');
+  process.exit(2);
+}
+const live = new Map(found.filter((i) => !i.pull_request).map((i) => [i.number, i]));
 const listed = new Map(opportunities.map((o) => [o.number, o]));
 
 const notes = [];

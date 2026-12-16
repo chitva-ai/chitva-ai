@@ -23,10 +23,13 @@ export function slugify(heading: string): string {
 export function parseSections(markdown: string): Section[] {
   const lines = markdown.split(/\r?\n/);
   const heads: { depth: number; title: string; line: number }[] = [];
-  let fence = false;
+  let fence = '';
   lines.forEach((text, line) => {
-    if (/^\s*(```|~~~)/.test(text)) fence = !fence;
-    const m = fence ? null : text.match(/^(#{1,6})\s+(.+?)\s*$/);
+    // A fence closes on the same character, at least as long, with nothing after it.
+    const [, marker = '', info = ''] = text.match(/^\s*(`{3,}|~{3,})(.*)$/) ?? [];
+    if (!fence) fence = marker;
+    else if (marker.startsWith(fence) && !info.trim()) fence = '';
+    const m = fence || marker ? null : text.match(/^(#{1,6})\s+(.+?)\s*$/);
     if (m) heads.push({ depth: m[1]!.length, title: m[2]!, line });
   });
   const slice = (from: number, to: number) =>

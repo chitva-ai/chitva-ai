@@ -1,7 +1,7 @@
 // npm run connect: check that Chitanion starts and answers, then print the
 // exact configuration for this computer. It changes nothing.
 import { SERVER_ENTRY, requireReady } from '../bin/preflight.mjs';
-import { desktopConfigPath, stableNodePath } from './paths.mjs';
+import { desktopConfigPath, shellQuote, stableNodePath } from './paths.mjs';
 
 requireReady();
 const { openChitanion } = await import('./client.mjs');
@@ -27,7 +27,7 @@ try {
 const server = { command: stableNodePath(), args: [SERVER_ENTRY] };
 console.log(`Claude Code: run this once, in any folder
 
-  claude mcp add --scope user chitanion -- "${server.command}" "${SERVER_ENTRY}"
+  claude mcp add --scope user chitanion -- ${shellQuote(server.command)} ${shellQuote(SERVER_ENTRY)}
 
 Claude Desktop: add this to its configuration file, then quit and reopen the app
 (Settings > Developer > Edit Config opens the file; if it already has "mcpServers", add only the "chitanion" entry)

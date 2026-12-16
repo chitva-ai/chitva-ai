@@ -77,7 +77,7 @@ Answer as much or as little as you like. "I'd rather not say" works too.
 |---|---|
 | Anything unclear | Run `npm run connect` in `mcp/`. It names the problem |
 | "Dependencies are not installed" | `npm ci` in `mcp/` |
-| "Node … is too old" | Install Node 22.18 or newer, then connect again |
+| "Node … is too old" | Install the latest LTS release of Node, then connect again. Versions 23.0 to 23.5 are too old as well |
 | Works in a terminal, fails in Claude Desktop | Desktop apps may not find `node`. Use the full path that `npm run connect` prints |
 | Claude Desktop doesn't list it | Check that the JSON is valid, quit the app completely and reopen it. Logs on macOS: `~/Library/Logs/Claude/mcp-server-chitanion.log` |
 | "already exists" in Claude Code | `claude mcp remove chitanion --scope user`, then add it again |
