@@ -26,7 +26,7 @@ test('the commands use scripts and files that exist, and the configuration is va
 });
 
 test('the required Node version is the one mcp/ declares', () => {
-  const needs = JSON.parse(read('mcp/package.json')).engines.node.replace('>=', '');
+  const needs = JSON.parse(read('mcp/package.json')).engines.node.match(/\d+\.\d+/)[0];
   assert.ok(read('site/src/pages/chitanion.astro').includes(`Node.js</a> ${needs} or newer`), needs);
 });
 
