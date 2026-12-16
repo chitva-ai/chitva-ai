@@ -34,6 +34,7 @@ test('the printed command treats a path as text, whatever the folder is called',
 test('on Windows it follows PowerShell, where single quotes keep $ and ` literal', () => {
   assert.equal(shellQuote('C:\\Program Files\\$env\\node.exe', 'win32'), "'C:\\Program Files\\$env\\node.exe'");
   assert.equal(shellQuote("C:\\it's", 'win32'), "'C:\\it''s'");
+  assert.equal(shellQuote('C:\\O\u2019Brien', 'win32'), "'C:\\O\u2019\u2019Brien'", 'PowerShell reads a curly apostrophe as a quote');
 });
 
 test('Claude Desktop configuration paths', () => {
