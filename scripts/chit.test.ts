@@ -64,6 +64,14 @@ test('site checks run when site/ or the shared design system changes', () => {
   assert.equal(classifyChanges(['docs/STRATEGY.md']).site, false);
 });
 
+test('changes to Chitanion MCP, or to a document it answers from, run its checks', () => {
+  for (const f of ['mcp/src/server.ts', 'docs/MANIFESTO.md', 'docs/rfcs/0001-open-collaboration-community-exchange.md', 'docs/STRATEGY.md', 'docs/ROADMAP.md', 'docs/community/COLLABORATION.md', 'CONTRIBUTING.md']) {
+    assert.equal(classifyChanges([f]).mcp, true, f);
+  }
+  assert.equal(classifyChanges(['mcp\\README.md']).mcp, true, 'Windows separators');
+  assert.equal(classifyChanges(['src/App.tsx', 'site/README.md', 'README.md']).mcp, false);
+});
+
 test('colour guard: hex banned in app code, any raw colour banned on the site', () => {
   assert.equal(colourRuleFor('packages/ui/tokens.css'), null, 'tokens are where values live');
   assert.equal(colourRuleFor('docs/design/DESIGN.md'), null);
