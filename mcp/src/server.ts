@@ -11,11 +11,11 @@ import { McpServer, type CallToolResult } from '@modelcontextprotocol/server';
 import * as z from 'zod';
 import {
   APP_URL, CHITVAAI_TOPICS, DOCS, GUIDE_TOPICS, MANIFESTO_TOPICS, OCCE_STANDING, OCCE_TOPICS, REPO_URL, SITE_URL, TERMS,
-  explain, findSection, issue, loadDoc, openQuestions, principles, sourceOf,
+  explain, findSection, loadDoc, openQuestions, principles, sourceOf,
   type DocId, type Explanation, type Passage, type Source,
 } from './knowledge.ts';
 import { shellCommands } from './markdown.ts';
-import { AREAS, PATHWAYS, SIZES, freshness, loadSnapshot, tagsIn } from './opportunities.ts';
+import { AREAS, PATHWAYS, READ_THE_LIST, labelsFor, opportunityLinks, tagsIn } from './opportunities.ts';
 import { DEPTHS, EXPERIENCE, FAMILIARITY, GOALS, STYLES, personalize, type Journey } from './journey.ts';
 
 const { version } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as { version: string };
@@ -31,7 +31,7 @@ How to guide someone:
 
 Be truthful:
 - OCCE is a proposal (RFC-0001, version 0.1). Only its first experiment is under way. Say so.
-- Opportunities are a dated snapshot. Tell people to confirm on GitHub before starting.
+- Open work lives on GitHub. Chitanion links to the live list; never name an issue you have not read there.
 - Do not invent opportunities, benefits or roles. Contributing brings no pay, equity or employment.
 - Pass on only what the person chose to share. Do not infer personal or sensitive details. Nothing is stored.
 - You can draft a comment or an introduction; the person reviews and posts it.`;
@@ -56,6 +56,7 @@ const sourceSchema = z.object({
   asOf: z.string().optional().describe('Version or date the source states'),
 });
 const passageSchema = z.object({ heading: z.string(), text: z.string() });
+const linkSchema = z.object({ title: z.string(), url: z.string(), summary: z.string() });
 const explanationSchema = z.object({
   topic: z.string(),
   passages: z.array(passageSchema).describe('Text from the reviewed documents, in Markdown'),
@@ -93,20 +94,19 @@ function journeyText(j: Journey): string {
   }
   const r = j.recommendation!;
   return joined(
-    `# ${r.title}${r.issue ? ` (issue #${r.issue}, size ${r.size})` : ''}`,
+    `# ${r.title}`,
     r.summary,
     `Why it matters: ${r.why}`,
     `Why it fits: ${r.fit.join(' ')}`,
     r.focus && `A good place to start: ${r.focus}`,
-    r.mayNeedToLearn && `You may need to learn: ${r.mayNeedToLearn.join(', ')}`,
     r.note,
     `Next action: ${j.nextAction!.do}\n${j.nextAction!.where}\nDone when: ${j.nextAction!.doneWhen}`,
     j.afterThat && `After that:\n${j.afterThat.map((s) => `- ${s}`).join('\n')}`,
     j.alternatives && `Alternatives:\n${j.alternatives.map((a) => `- ${a.title}: ${a.url}`).join('\n')}`,
     j.relevantIdea && `${j.relevantIdea.title}. ${j.relevantIdea.text}`,
     j.terms,
-    j.listCheckedOn,
     cite(j.sources),
+    j.guidance.includes(READ_THE_LIST) && READ_THE_LIST,
     j.privacy,
   );
 }
@@ -232,66 +232,30 @@ function registerTools(server: McpServer) {
     {
       title: 'Discover opportunities',
       description:
-        'List real, scoped contribution opportunities (GitHub issues) and the standing ways to take part without code. Use it when someone wants to browse or filter. To recommend something to a particular person, use personalize_journey instead.',
+        'Link to the open, scoped contribution opportunities on GitHub, filtered by what someone can do, and list the standing ways to take part without an issue. It returns links to the live list, not the issues themselves. Use it when someone wants to browse. To recommend something to a particular person, use personalize_journey instead.',
       inputSchema: z.strictObject({
-        skills: phrases.optional().describe('Keep work that uses any of these, in the person’s words, for example ["React", "accessibility"]'),
+        skills: phrases.optional().describe('Filter by these, in the person’s words, for example ["React", "accessibility"]'),
         areas: z.array(z.enum(AREAS)).max(AREAS.length).optional(),
-        maxSize: z.enum(SIZES).optional().describe('S: small. M: medium. L: large.'),
-        goodFirstIssue: z.boolean().optional().describe('true: only issues marked as good first issues'),
+        goodFirstIssue: z.boolean().optional().describe('true: also link to the good first issues'),
       }),
       outputSchema: z.object({
-        opportunities: z.array(
-          z.object({
-            issue: z.number(),
-            title: z.string(),
-            url: z.string(),
-            area: z.enum(AREAS),
-            size: z.enum(SIZES),
-            goodFirstIssue: z.boolean(),
-            availability: z.enum(['open', 'needs_decision', 'in_review']),
-            summary: z.string(),
-            why: z.string(),
-            skills: z.array(z.string()),
-            doneWhen: z.string(),
-            note: z.string().optional(),
-          }),
-        ),
-        waysInWithoutAnIssue: z.array(z.object({ title: z.string(), area: z.enum(AREAS), summary: z.string(), url: z.string() })),
-        message: z.string().optional(),
-        freshness: z.object({ checkedOn: z.string(), ageDays: z.number(), stale: z.boolean(), confirm: z.string(), liveList: z.string() }),
+        links: z.array(linkSchema).describe('Live lists on GitHub, closest match first'),
+        howToUse: z.string(),
+        waysInWithoutAnIssue: z.array(linkSchema),
         terms: z.string(),
       }),
       annotations: READ_ONLY,
     },
-    async ({ skills, areas, maxSize, goodFirstIssue }) => {
-      const snapshot = loadSnapshot();
+    async ({ skills, areas, goodFirstIssue }) => {
       const wanted = tagsIn(skills ?? []);
-      const unknownSkills = !!skills?.length && wanted.size === 0;
-      const fits = (item: { tags: string[]; area: (typeof AREAS)[number] }) =>
-        (!wanted.size || item.tags.some((t) => wanted.has(t))) && (!areas?.length || areas.includes(item.area));
-      const order = { open: 0, needs_decision: 1, in_review: 2 };
-      const opportunities = unknownSkills
-        ? []
-        : snapshot.opportunities
-            .filter((o) => fits(o) && (!maxSize || SIZES.indexOf(o.size) <= SIZES.indexOf(maxSize)) && (!goodFirstIssue || o.goodFirstIssue))
-            .sort((a, b) => order[a.availability] - order[b.availability])
-            .map(({ number, tags: _tags, ...o }) => ({ issue: number, url: issue(number), ...o }));
-      const ways = PATHWAYS.filter((p) => p.id !== 'read_foundations' && (unknownSkills || !wanted.size || fits(p) || p.id === 'introduce_yourself') && (!areas?.length || areas.includes(p.area)))
-        .map(({ title, area, summary, url }) => ({ title, area, summary, url }));
-      const message = opportunities.length
-        ? undefined
-        : 'No scoped issue matches. That is a fact about the list, not about the person: suggest one of the ways in below, or proposing new work in Ideas. Do not invent an opportunity.';
-      const fresh = freshness(snapshot.checkedOn);
-      const label = { open: 'open', needs_decision: 'needs a decision first', in_review: 'already in review, do not start' };
+      const links = opportunityLinks(labelsFor(wanted.keys(), areas), goodFirstIssue);
+      // Nothing recognised in their skills is no reason to show less.
+      const fits = (p: (typeof PATHWAYS)[number]) => (!wanted.size || p.id === 'introduce_yourself' || p.tags.some((t) => wanted.has(t))) && (!areas?.length || p.areas.some((a) => areas.includes(a)));
+      const ways = PATHWAYS.filter((p) => !['read_foundations', 'open_opportunity'].includes(p.id) && fits(p)).map(({ title, summary, url }) => ({ title, summary, url }));
+      const list = (items: { title: string; summary: string; url: string }[]) => items.map((l) => `- ${l.title}: ${l.summary} ${l.url}`).join('\n');
       return reply(
-        { opportunities, waysInWithoutAnIssue: ways, ...(message && { message }), freshness: fresh, terms: TERMS },
-        joined(
-          message,
-          opportunities.map((o) => `- #${o.issue} ${o.title} [${o.size}, ${label[o.availability]}${o.goodFirstIssue ? ', good first issue' : ''}]\n  ${o.summary}\n  Skills: ${o.skills.join(', ')}. ${o.url}${o.note ? `\n  ${o.note}` : ''}`).join('\n'),
-          ways.length && `Ways in without an issue:\n${ways.map((w) => `- ${w.title}: ${w.summary} ${w.url}`).join('\n')}` || undefined,
-          fresh.confirm,
-          TERMS,
-        ),
+        { links, howToUse: READ_THE_LIST, waysInWithoutAnIssue: ways, terms: TERMS },
+        joined(`Open on GitHub now:\n${list(links)}`, ways.length > 0 && `Ways in without an issue:\n${list(ways)}`, READ_THE_LIST, TERMS),
       );
     },
   );
@@ -353,21 +317,15 @@ function registerTools(server: McpServer) {
             summary: z.string(),
             why: z.string(),
             fit: z.array(z.string()),
-            kind: z.enum(['opportunity', 'pathway']),
-            issue: z.number().optional(),
-            size: z.string().optional(),
-            needsDecisionFirst: z.boolean().optional(),
-            mayNeedToLearn: z.array(z.string()).optional(),
             focus: z.string().optional(),
             note: z.string().optional(),
           })
           .optional(),
         nextAction: z.object({ do: z.string(), where: z.string(), doneWhen: z.string() }).optional(),
         afterThat: z.array(z.string()).optional(),
-        alternatives: z.array(z.object({ title: z.string(), url: z.string(), summary: z.string() })).optional(),
+        alternatives: z.array(linkSchema).optional(),
         relevantIdea: z.object({ title: z.string(), text: z.string() }).optional(),
         terms: z.string().optional(),
-        listCheckedOn: z.string().optional(),
         sources: z.array(sourceSchema),
         guidance: z.string(),
         privacy: z.string(),
@@ -403,16 +361,10 @@ function registerResources(server: McpServer) {
   add('onboarding', 'chitvaai://contribution/onboarding', 'Contributor onboarding', 'First steps, local setup and how to deliver work.', () =>
     fromTopics('Contributor onboarding', [...GUIDE_TOPICS.start, ...GUIDE_TOPICS.setup, ...GUIDE_TOPICS.deliver_work]));
 
-  server.registerResource(
-    'opportunities',
-    'chitvaai://opportunities',
-    { title: 'Available opportunities', description: 'Scoped contribution opportunities, as a dated snapshot of GitHub issues.', mimeType: 'application/json' },
-    async (uri) => {
-      const { checkedOn, opportunities } = loadSnapshot();
-      const body = { freshness: freshness(checkedOn), opportunities: opportunities.map(({ tags: _tags, ...o }) => ({ ...o, url: issue(o.number) })) };
-      return { contents: [{ uri: uri.href, mimeType: 'application/json', text: JSON.stringify(body, null, 2) }] };
-    },
-  );
+  add('opportunities', 'chitvaai://opportunities', 'Available opportunities', 'Links to the open contribution opportunities on GitHub, and the ways in that need no issue.', () => {
+    const list = (items: { title: string; summary: string; url: string }[]) => items.map((l) => `- [${l.title}](${l.url}): ${l.summary}`).join('\n');
+    return joined('# Available opportunities', list(opportunityLinks([], true)), READ_THE_LIST, '## Ways in without an issue', list(PATHWAYS.filter((p) => p.id !== 'open_opportunity')), TERMS);
+  });
 }
 
 function registerPrompts(server: McpServer) {

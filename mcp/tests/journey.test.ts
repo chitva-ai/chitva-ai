@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { goalFrom, personalize, type JourneyInput } from '../src/journey.ts';
-import { loadSnapshot, tagsIn } from '../src/opportunities.ts';
+import { READ_THE_LIST, labelsFor, opportunityLinks, tagsIn } from '../src/opportunities.ts';
 
 const ready = (input: JourneyInput) => {
   const j = personalize(input);
@@ -9,6 +9,8 @@ const ready = (input: JourneyInput) => {
   assert.ok(j.recommendation && j.nextAction?.do && j.nextAction.where.startsWith('https://') && j.nextAction.doneWhen);
   return j as typeof j & { recommendation: NonNullable<typeof j.recommendation>; nextAction: NonNullable<typeof j.nextAction> };
 };
+/** The GitHub search a link opens. */
+const search = (url: string) => new URL(url).searchParams.get('q');
 const asked = (input: JourneyInput) => {
   const j = personalize(input);
   assert.equal(j.status, 'needs_input');
@@ -37,46 +39,60 @@ test('personalisation is optional: a person can decline and still get a starting
   assert.doesNotMatch(j.recommendation.fit.join(' '), /you want to/i, 'does not claim a wish nobody expressed');
 });
 
-test('skills lead to matching work, explained in the person’s own words', () => {
+test('skills lead to the live list on GitHub, filtered, and explained in the person’s own words', () => {
   const j = ready({ intention: 'Contribute to something real', goal: 'contribute', skills: ['React', 'a11y audits'], experience: 'experienced' });
-  assert.equal(j.recommendation.issue, 19);
+  assert.match(j.recommendation.title, /open opportunity on GitHub/);
+  assert.equal(search(j.recommendation.url), 'is:open label:opportunity label:frontend,accessibility');
+  assert.equal(j.nextAction.where, j.recommendation.url);
   assert.match(j.recommendation.fit.join(' '), /React, a11y audits/);
-  assert.equal(ready({ intention: 'contribute', skills: ['LLM evaluation'] }).recommendation.issue, 17);
-  assert.equal(ready({ intention: 'contribute', skills: ['Node', 'testing'], experience: 'new_to_open_source' }).recommendation.issue, 18);
-  assert.match(ready({ intention: 'contribute', skills: ['technical writing'] }).recommendation.title, /onboarding notes/);
+  assert.equal(search(j.alternatives![0]!.url), 'is:open label:opportunity', 'a narrow list can be empty, so the whole one follows');
+  assert.equal(search(ready({ intention: 'contribute', skills: ['LLM evaluation'] }).recommendation.url), 'is:open label:opportunity label:testing,ai');
   assert.match(ready({ intention: 'contribute', skills: ['building MCP servers'] }).recommendation.title, /connect to other tools/);
 });
 
-test('experience changes the advice: newcomers start small, or take one part of something large', () => {
+test('experience changes the advice: newcomers are pointed at something small', () => {
   const base = { intention: 'contribute', skills: ['React'] };
-  assert.equal(ready({ ...base, experience: 'new_to_open_source' }).recommendation.issue, 16);
-  // A designer who cares about accessibility, as a real agent passed it on.
-  const big = ready({
-    intention: 'I would like to make something real better', goal: 'contribute', skills: ['product design', 'accessibility', 'reading React'],
-    interests: ['accessibility'], areas: ['product_experience'], experience: 'new_to_open_source', collaborationStyle: 'together',
-  });
-  assert.equal(big.recommendation.issue, 19);
-  assert.match(big.nextAction.do, /one part/);
-  assert.match(big.recommendation.note!, /do not claim the whole/);
-  assert.ok(big.afterThat!.some((s) => s.includes('/categories/q-a')), 'someone who likes company is told where to find it');
+  const first = ready({ ...base, experience: 'new_to_open_source' });
+  assert.match(first.nextAction.do, /one small issue, or one part of a larger one/);
+  assert.equal(search(first.alternatives![0]!.url), 'is:open label:opportunity label:"good first issue"');
+  assert.doesNotMatch(ready({ ...base, experience: 'experienced' }).nextAction.do, /small/);
+  const together = ready({ ...base, collaborationStyle: 'together' });
+  assert.ok(together.afterThat!.some((s) => s.includes('/categories/q-a')), 'someone who likes company is told where to find it');
 });
 
-test('work already in review is never recommended', () => {
-  const snapshot = loadSnapshot();
-  const inReview = snapshot.opportunities.filter((o) => o.availability === 'in_review').map((o) => o.number);
-  assert.ok(inReview.length > 0, 'fixture: keep at least one, or inject one here');
-  for (const skills of [['technical writing'], ['architecture'], ['TypeScript'], ['documentation', 'system design']]) {
-    const j = personalize({ intention: 'contribute', skills }, snapshot);
-    assert.ok(!inReview.includes(j.recommendation!.issue ?? -1), skills.join());
-    assert.ok(!j.alternatives?.some((a) => inReview.some((n) => a.url.endsWith(`/${n}`))));
+test('no issue is ever named: the list is on GitHub, and the agent is told to read it there', () => {
+  const people: JourneyInput[] = [
+    { intention: 'contribute', skills: ['React', 'TypeScript', 'testing', 'AI', 'design'] },
+    { intention: 'contribute', skills: ['technical writing'] },
+    { intention: 'contribute', skills: ['marine biology'] },
+    { intention: 'contribute', skills: ['data migration', 'CRDT'], experience: 'experienced', guidanceDepth: 'detailed' },
+    { answerNow: true, skills: ['React'] },
+  ];
+  for (const person of people) {
+    const j = ready(person);
+    assert.doesNotMatch(JSON.stringify(j), /issues\/\d|(?<!\w)#\d/, JSON.stringify(person));
+    assert.ok(j.guidance.includes(READ_THE_LIST), JSON.stringify(person));
+    assert.ok([j.recommendation, ...j.alternatives!].some((l) => search(l.url)?.startsWith('is:open label:opportunity')), 'always a way to the live list');
   }
+  assert.ok(!ready({ intention: 'I have an idea', goal: 'bring_idea' }).guidance.includes(READ_THE_LIST));
+});
+
+test('links go from the closest match to everything that is open', () => {
+  assert.deepEqual(opportunityLinks([]).map((l) => search(l.url)), ['is:open label:opportunity']);
+  assert.deepEqual(opportunityLinks(['ai'], true).map((l) => search(l.url)), [
+    'is:open label:opportunity label:ai', 'is:open label:opportunity label:"good first issue"', 'is:open label:opportunity',
+  ]);
+  assert.deepEqual(labelsFor(['react', 'frontend', 'unknown'], ['documentation']), ['frontend', 'documentation']);
 });
 
 test('no clear match is said plainly and leads to a person, not a forced fit', () => {
   const j = ready({ intention: 'contribute', skills: ['marine biology'] });
-  assert.equal(j.recommendation.kind, 'pathway');
   assert.match(j.recommendation.title, /Introduce yourself/);
-  assert.match(j.recommendation.fit[0]!, /None of the listed work clearly matches/);
+  assert.match(j.recommendation.fit[0]!, /Nothing you shared points clearly/);
+});
+
+test('a writer new to the project starts by writing down what confused them', () => {
+  assert.match(ready({ intention: 'contribute', skills: ['technical writing'] }).recommendation.title, /onboarding notes/);
 });
 
 test('people who do not code have real next steps', () => {
@@ -93,25 +109,12 @@ test('one recommendation, few alternatives, and terms whenever someone offers wo
   const j = ready(ask);
   assert.equal(j.alternatives!.length, 2);
   assert.match(j.terms!, /does not bring equity/);
-  const unstated = ready({ answerNow: true, skills: ['React'] });
-  assert.equal(unstated.recommendation.kind, 'opportunity');
-  assert.match(unstated.terms!, /does not bring equity/, 'also when no goal was given');
+  assert.match(ready({ answerNow: true, skills: ['React'] }).terms!, /does not bring equity/, 'also when no goal was given');
   assert.match(j.privacy, /saves nothing/);
 });
 
-test('an issue offered only as an alternative still carries the date of the list', () => {
-  const j = ready({ intention: 'contribute', skills: ['technical writing', 'TypeScript'] });
-  assert.equal(j.recommendation.kind, 'pathway');
-  assert.ok(j.alternatives!.some((a) => a.url.includes('/issues/')));
-  assert.match(j.listCheckedOn!, /\d{4}-\d{2}-\d{2}|days old/);
-  assert.equal(ready({ intention: 'I have an idea', goal: 'bring_idea' }).listCheckedOn, undefined, 'no issue, no date');
-});
-
-test('work that needs a decision first does not come with instructions to build it', () => {
-  const j = ready({ intention: 'contribute', skills: ['data migration', 'CRDT'], experience: 'experienced' });
-  assert.equal(j.recommendation.needsDecisionFirst, true);
-  assert.match(j.afterThat!.join('\n'), /Wait for the decision/);
-  assert.doesNotMatch(j.afterThat!.join('\n'), /chit -- task|Set up locally/);
+test('work that needs a decision first is not started as code', () => {
+  assert.match(ready({ intention: 'contribute', skills: ['React'] }).afterThat!.join('\n'), /needs-decision.*Code waits for the decision/);
 });
 
 test('it is stateless: one person’s details never reach the next answer', () => {

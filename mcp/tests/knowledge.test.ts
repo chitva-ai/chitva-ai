@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { CHITVAAI_TOPICS, DOCS, GUIDE_TOPICS, MANIFESTO_TOPICS, OCCE_TOPICS, TERMS, explain, findSection, loadDoc, openQuestions, principles, type DocId } from '../src/knowledge.ts';
 import { absoluteLinks, lead, parseSections, shellCommands, slugify } from '../src/markdown.ts';
-import { PATHWAYS, freshness, loadSnapshot } from '../src/opportunities.ts';
+import { PATHWAYS } from '../src/opportunities.ts';
 
 const repo = new URL('../../', import.meta.url);
 const read = (path: string) => readFileSync(new URL(path, repo), 'utf8');
@@ -76,22 +76,6 @@ test('curated statements still match the documents they summarise', () => {
   assert.match(read(DOCS.buildWithUs.path), /\*\*What is explicitly not offered:\*\* equity, revenue share, ownership, payment, or promises of future employment/);
   for (const word of ['equity', 'revenue share', 'payment', 'job']) assert.ok(TERMS.includes(word), word);
   assert.match(read(DOCS.collaboration.path), /A maintainer replies within 48 hours and suggests one Ready task/);
-});
-
-test('every listed opportunity is in the roadmap, at the same size, and nothing is missing', () => {
-  const rows = [...read(DOCS.roadmap.path).matchAll(/^\| \[#(\d+)\][^|]*\|[^|]*\| ([SML])(, good first issue)? \|$/gm)];
-  const roadmap = rows.map((m) => [Number(m[1]), m[2], !!m[3]]);
-  assert.ok(roadmap.length > 0, 'the roadmap table was not found');
-  assert.deepEqual(loadSnapshot().opportunities.map((o) => [o.number, o.size, o.goodFirstIssue]), roadmap);
-});
-
-test('opportunities say how old the list is, and warn when it is stale', () => {
-  const { checkedOn } = loadSnapshot();
-  assert.match(checkedOn, /^\d{4}-\d{2}-\d{2}$/);
-  const day = (n: number) => new Date(Date.parse('2026-12-01T00:00:00Z') + n * 86_400_000);
-  assert.equal(freshness('2026-12-01', day(3)).stale, false);
-  assert.equal(freshness('2026-12-01', day(31)).stale, true);
-  assert.match(freshness('2026-12-01', day(31)).confirm, /31 days old/);
 });
 
 test('standing ways in point at Discussions categories the collaboration guide names', () => {

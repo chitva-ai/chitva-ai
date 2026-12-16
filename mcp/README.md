@@ -58,7 +58,7 @@ Answer as much or as little as you like. "I'd rather not say" works too.
 | `discover_chitvaai` | What Chitváài is, why it exists, what works today, how it is built |
 | `explore_manifesto` | The eight values and ten principles, whole or one at a time |
 | `explore_occe` | The proposal, and what is real today versus only proposed |
-| `discover_opportunities` | Scoped work to browse or filter, and ways in without code |
+| `discover_opportunities` | Links to the [open opportunities](https://github.com/chitva-ai/chitva-ai/issues?q=is%3Aopen+label%3Aopportunity) on GitHub, filtered by skill, and ways in without code |
 | `get_contributor_guide` | First steps, setup commands, quality gate, terms |
 | `personalize_journey` | One recommendation and one next action, from what you choose to share. Until you have said what you want, it returns the question to ask instead |
 
@@ -68,6 +68,7 @@ Answer as much or as little as you like. "I'd rather not say" works too.
 
 - All tools are read-only. Chitanion cannot change files, post to GitHub or claim work for you.
 - It makes no network requests and saves nothing. What you share is used for that one answer.
+- For open work it gives a link to GitHub. If your agent can open web pages, it may read that list itself, under your client's own permissions.
 - Your AI client still sends your conversation, including Chitanion's answers, to its own model provider, under that provider's terms.
 - Your client may ask before it uses a tool. Allowing Chitanion's tools lets them read this clone's public documents, and nothing else.
 
@@ -92,7 +93,6 @@ To disconnect: `claude mcp remove chitanion --scope user`, or delete the `chitan
 npm run lint        # type-check
 npm test            # unit tests, plus real client connections over stdio
 npm run demo        # the whole journey in your terminal, no AI needed
-npm run freshness   # maintainers: compare the opportunity list with GitHub
 npx @modelcontextprotocol/inspector node bin/chitanion-mcp.mjs   # explore by hand
 ```
 
@@ -103,9 +103,9 @@ npx @modelcontextprotocol/inspector node bin/chitanion-mcp.mjs   # explore by ha
 | `src/server.ts` | Tools, resources, the prompt and the instructions agents receive |
 | `src/knowledge.ts` | Which section of which document answers each topic |
 | `src/journey.ts` | Personalisation: what to ask, how work is matched, the next action |
-| `src/opportunities.ts`, `knowledge/opportunities.json` | Ways to take part, and a dated snapshot of the open issues |
-| `bin/`, `scripts/` | Launcher, `connect`, `demo`, `freshness` |
+| `src/opportunities.ts` | Ways to take part, and the filtered links to open issues on GitHub |
+| `bin/`, `scripts/` | Launcher, `connect`, `demo` |
 
-**Changing what it says.** Text comes straight from `docs/` and `CONTRIBUTING.md`, so edit it there. If you rename a heading, a test tells you which topic to update. When an opportunity opens, closes or is claimed, edit `knowledge/opportunities.json` from the issue itself and update `checkedOn`. After 30 days, answers warn that the list may be out of date.
+**Changing what it says.** Text comes straight from `docs/` and `CONTRIBUTING.md`, so edit it there. If you rename a heading, a test tells you which topic to update. Opportunities need no update here: Chitanion links to the issues labelled `opportunity` and never copies them. If you rename an issue label, update `LABEL_FOR` and `LABELS_IN` in `src/opportunities.ts`.
 
 Why it is built this way: [ADR-0006](../docs/decisions/0006-chitanion-mcp.md).

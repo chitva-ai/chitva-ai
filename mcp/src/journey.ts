@@ -5,8 +5,8 @@
  * the person's words each recommendation rests on, and asks for the missing
  * piece rather than guessing it. The connected agent does the conversation.
  */
-import { DOCS, REPO_URL, TERMS, issue, openQuestions, principles, sourceOf, loadDoc, type Source } from './knowledge.ts';
-import { PATHWAYS, freshness, loadSnapshot, pathway, tagsIn, type Area, type Opportunity, type Pathway, type Snapshot } from './opportunities.ts';
+import { DOCS, REPO_URL, TERMS, openQuestions, principles, sourceOf, loadDoc, type Source } from './knowledge.ts';
+import { PATHWAYS, READ_THE_LIST, labelsFor, opportunityLinks, pathway, tagsIn, type Area, type Link, type Pathway } from './opportunities.ts';
 
 export const GOALS = ['understand', 'contribute', 'shape_foundations', 'bring_idea', 'find_collaborators'] as const;
 export type Goal = (typeof GOALS)[number];
@@ -41,11 +41,6 @@ export interface Recommendation {
   why: string;
   /** Why this fits this person, in terms of what they said. */
   fit: string[];
-  kind: 'opportunity' | 'pathway';
-  issue?: number;
-  size?: string;
-  needsDecisionFirst?: boolean;
-  mayNeedToLearn?: string[];
   focus?: string;
   note?: string;
 }
@@ -63,10 +58,9 @@ export interface Journey {
   recommendation?: Recommendation;
   nextAction?: NextAction;
   afterThat?: string[];
-  alternatives?: { title: string; url: string; summary: string }[];
+  alternatives?: Link[];
   relevantIdea?: { title: string; text: string };
   terms?: string;
-  listCheckedOn?: string;
   sources: Source[];
   guidance: string;
   privacy: string;
@@ -97,28 +91,21 @@ export function goalFrom(intention: string): Goal {
   return 'contribute';
 }
 
-/** In nearly every issue, so it says little about fit on its own. */
+/** Common enough to say little about fit on their own. */
 const COMMON_TAGS = new Set(['typescript', 'frontend', 'product', 'community']);
 const weigh = (tag: string) => (COMMON_TAGS.has(tag) ? 1 : 3);
 
 const isNewcomer = (input: JourneyInput) => input.experience === 'new_to_open_source' || input.collaborationStyle === 'guided';
-/** Nobody's first contribution should be to own a large piece of work alone. */
-const isBigFirstStep = (item: Opportunity | Pathway, input: JourneyInput) => isOpportunity(item) && item.size === 'L' && isNewcomer(input);
 
-type Candidate = { score: number; fit: string[]; item: Opportunity | Pathway };
-const isOpportunity = (item: Opportunity | Pathway): item is Opportunity => 'number' in item;
+type Candidate = { score: number; fit: string[]; item: Pathway };
+const isOpenWork = (item: Pathway) => item.id === 'open_opportunity';
 
-function rank(input: JourneyInput, snapshot: Snapshot): Candidate[] {
+function rank(input: JourneyInput): Candidate[] {
   const skills = tagsIn(input.skills ?? []);
   const interests = tagsIn(input.interests ?? []);
   const aims = tagsIn(input.intention ? [input.intention] : []);
-  const newcomer = isNewcomer(input);
-  const seasoned = !newcomer && (input.experience === 'experienced' || input.collaborationStyle === 'independent');
 
-  const standing = PATHWAYS.filter((p) => !['read_foundations', 'introduce_yourself', 'find_collaborators'].includes(p.id));
-  const open = snapshot.opportunities.filter((o) => o.availability !== 'in_review');
-
-  return [...open, ...standing]
+  return PATHWAYS.filter((p) => !['read_foundations', 'introduce_yourself', 'find_collaborators'].includes(p.id))
     .map((item): Candidate => {
       const matched = { skills: new Set<string>(), interests: new Set<string>() };
       let score = 0;
@@ -136,48 +123,15 @@ function rank(input: JourneyInput, snapshot: Snapshot): Candidate[] {
       const fit: string[] = [];
       if (matched.skills.size) fit.push(`It uses what you bring: ${[...matched.skills].join(', ')}.`);
       if (matched.interests.size) fit.push(`It touches what interests you: ${[...matched.interests].join(', ')}.`);
-      if (input.areas?.includes(item.area)) {
+      if (item.areas.some((a) => input.areas?.includes(a))) {
         score += 4;
         fit.push('It is in an area you chose.');
       }
-      if (score === 0) return { score, fit, item };
-
-      if (isOpportunity(item)) {
-        if (newcomer) {
-          score += item.goodFirstIssue ? 3 : item.size === 'L' ? -4 : -1;
-          if (item.goodFirstIssue) fit.push('It is small and marked as a good first issue.');
-        } else if (seasoned) {
-          score += item.size === 'S' ? 0 : 1.5;
-          if (item.size === 'L') fit.push('It is substantial enough to own from design to delivery.');
-        }
-        if (item.availability === 'needs_decision') score -= 1.5;
-      } else if (!matched.skills.size && !matched.interests.size && !input.areas?.includes(item.area)) {
-        score -= 1; // A standing invitation loses to scoped work when only the aim hints at it.
-      }
-      if (!fit.length) fit.push('It matches the aim you described.');
+      if (score > 0 && !fit.length) fit.push('It matches the aim you described.');
       return { score, fit, item };
     })
     .filter((c) => c.score > 0)
     .sort((a, b) => b.score - a.score);
-}
-
-function describe({ item, fit }: Candidate, input: JourneyInput): Recommendation {
-  const shared = { title: item.title, summary: item.summary, why: item.why, fit };
-  if (!isOpportunity(item)) return { ...shared, kind: 'pathway', url: item.url };
-  const known = tagsIn([...(input.skills ?? [])]);
-  const gaps = item.skills.filter((s) => ![...tagsIn([s]).keys()].some((t) => known.has(t)));
-  return {
-    ...shared,
-    kind: 'opportunity',
-    url: issue(item.number),
-    issue: item.number,
-    size: item.size,
-    ...(item.availability === 'needs_decision' && { needsDecisionFirst: true }),
-    ...(gaps.length && isFilled(input.skills) && { mayNeedToLearn: gaps }),
-    ...(isBigFirstStep(item, input)
-      ? { note: 'This is a large piece of work for a first contribution. Offer one part of it; do not claim the whole.' }
-      : item.note && { note: item.note }),
-  };
 }
 
 const QUESTION_FOR: [string, string][] = [
@@ -191,21 +145,18 @@ const PRINCIPLE_FOR: [string, number][] = [
 const firstMatch = <T>(table: [string, T][], tags: Map<string, string>, fallback: T): T =>
   table.find(([tag]) => tags.has(tag))?.[1] ?? fallback;
 
-function nextActionFor(rec: Recommendation, item: Opportunity | Pathway, input: JourneyInput): NextAction {
-  if (!isOpportunity(item)) return { do: item.action, where: item.url, doneWhen: item.doneWhen };
-  if (isBigFirstStep(item, input)) {
-    return {
-      do: `Read issue #${item.number} and comment with the one part you could take on, what you would need help with, and that you would like to work on it with someone.`,
-      where: rec.url,
-      doneWhen: 'Your comment names one part and asks for a partner for the rest.',
-    };
-  }
-  return rec.needsDecisionFirst
-    ? { do: `Read issue #${item.number} and comment with the option you would choose and why.`, where: rec.url, doneWhen: 'Your view is on the issue, so the decision can be made.' }
-    : { do: `Open issue #${item.number}, check that nobody has claimed it, and comment with how you would approach it.`, where: rec.url, doneWhen: 'Your comment is on the issue. That claims the work.' };
+function nextActionFor(item: Pathway, url: string, input: JourneyInput): NextAction {
+  const small = isOpenWork(item) && isNewcomer(input);
+  return {
+    do: small
+      ? 'Open the list and choose one small issue, or one part of a larger one. Check that nobody has claimed it or opened a pull request for it, then comment with what you could take on and what you would need help with.'
+      : item.action,
+    where: url,
+    doneWhen: small ? 'Your comment names the issue or part you would take on.' : item.doneWhen,
+  };
 }
 
-export function personalize(input: JourneyInput, snapshot = loadSnapshot()): Journey {
+export function personalize(input: JourneyInput): Journey {
   const depth = input.guidanceDepth ?? 'standard';
   const basedOn = Object.fromEntries(
     Object.entries(input).filter(([k, v]) => k !== 'answerNow' && isFilled(v)),
@@ -235,7 +186,7 @@ export function personalize(input: JourneyInput, snapshot = loadSnapshot()): Jou
   }
 
   const tags = tagsIn([...(input.skills ?? []), ...(input.interests ?? []), ...(input.intention ? [input.intention] : [])]);
-  const ranked = rank(input, snapshot);
+  const ranked = rank(input);
   const as = (id: string, fit: string): Candidate => ({ item: pathway(id), fit: [fit], score: 1 });
   const startedReading = input.familiarity !== undefined && input.familiarity !== 'new_to_chitvaai';
 
@@ -251,61 +202,60 @@ export function personalize(input: JourneyInput, snapshot = loadSnapshot()): Jou
     const tryIt = as('try_the_map', startedReading ? 'You know the idea already, so the next step is to feel it.' : 'It shows the idea in practice.');
     picks = startedReading ? [tryIt, as('challenge_foundations', '')] : [read, tryIt];
   } else {
-    picks = ranked.length ? ranked : [as('introduce_yourself', 'None of the listed work clearly matches what you shared, so ask a person rather than force a fit.'), as('newcomer_notes', '')];
+    const openWork = as('open_opportunity', '');
+    picks = ranked.length ? ranked : [as('introduce_yourself', 'Nothing you shared points clearly to one kind of work here, so ask a person rather than force a fit.')];
+    // Someone who wants to contribute always gets the way to the live list.
+    if (!picks.some((c) => isOpenWork(c.item))) picks = [picks[0]!, openWork, ...picks.slice(1)];
   }
 
   const [best, ...rest] = picks as [Candidate, ...Candidate[]];
-  const recommendation = describe(best, input);
-  const sources: Source[] = [];
-
-  if (!isOpportunity(best.item)) {
-    if (best.item.id === 'challenge_foundations') {
-      const wanted = firstMatch(QUESTION_FOR, tags, 'OQ-01');
-      const q = openQuestions().find((x) => x.id === wanted);
-      if (q) recommendation.focus = `${q.id}, ${q.topic}: ${q.question}`;
-    }
-    sources.push(sourceOf(loadDoc(best.item.doc)));
-  } else {
-    sources.push({ title: `Issue #${best.item.number}: ${best.item.title}`, url: recommendation.url, asOf: `checked ${snapshot.checkedOn}` });
+  // Labels come from what the person brings; an aim is too vague to filter by.
+  const links = opportunityLinks(labelsFor(tagsIn([...(input.skills ?? []), ...(input.interests ?? [])]).keys(), input.areas), isNewcomer(input));
+  const linkTo = (item: Pathway) => (isOpenWork(item) ? links[0]!.url : item.url);
+  const { item } = best;
+  const recommendation: Recommendation = { title: item.title, url: linkTo(item), summary: item.summary, why: item.why, fit: best.fit };
+  if (isOpenWork(item)) {
+    recommendation.note = `The link opens the live list on GitHub. ${links[0]!.summary}${links.length > 1 ? ' It can be empty; the alternatives show more.' : ''}`;
+  } else if (item.id === 'challenge_foundations') {
+    const wanted = firstMatch(QUESTION_FOR, tags, 'OQ-01');
+    const q = openQuestions().find((x) => x.id === wanted);
+    if (q) recommendation.focus = `${q.id}, ${q.topic}: ${q.question}`;
   }
+  const sources: Source[] = [sourceOf(loadDoc(item.doc))];
+
+  const alternatives: Link[] = [
+    ...(isOpenWork(item) ? links.slice(1) : []),
+    ...rest.map((c) => ({ title: c.item.title, url: linkTo(c.item), summary: c.item.summary })),
+  ].slice(0, depth === 'brief' ? 1 : 2);
+  const offersIssues = [item, ...rest.slice(0, alternatives.length).map((c) => c.item)].some(isOpenWork);
 
   const journey: Journey = {
     status: 'ready',
     basedOn,
     recommendation,
-    nextAction: nextActionFor(recommendation, best.item, input),
+    nextAction: nextActionFor(item, recommendation.url, input),
     sources,
     guidance:
-      'Lead with the recommendation and its one next action, and say why it fits in terms of what the person told you. Mention alternatives only briefly. Let them decide: nothing is claimed or posted for them, though you can help draft a comment for them to review and post.',
+      'Lead with the recommendation and its one next action, and say why it fits in terms of what the person told you. Mention alternatives only briefly. Let them decide: nothing is claimed or posted for them, though you can help draft a comment for them to review and post.' +
+      (offersIssues ? ` ${READ_THE_LIST}` : ''),
     privacy: PRIVACY,
   };
 
   const after: string[] = [];
-  if (isOpportunity(best.item)) {
+  if (isOpenWork(item)) {
+    after.push('If the issue is labelled needs-decision, comment with the option you would choose and why. Code waits for the decision.');
     if (input.familiarity !== 'already_contributing') after.push(`Introduce yourself: ${pathway('introduce_yourself').url}. Maintainers aim to reply within 48 hours.`);
   }
-  if (input.collaborationStyle === 'together' && best.item !== pathway('find_collaborators')) {
+  if (input.collaborationStyle === 'together' && item.id !== 'find_collaborators') {
     after.push(`Find someone to pair with: ${pathway('find_collaborators').url}. Say what you are working on and the skills you are looking for.`);
   }
-  if (recommendation.needsDecisionFirst) {
-    after.push(`Wait for the decision to be recorded on issue #${recommendation.issue} before setting up or writing code.`);
-  } else if (isOpportunity(best.item) || best.item.id === 'newcomer_notes') {
+  if (isOpenWork(item) || item.id === 'newcomer_notes') {
     after.push('Set up locally: call get_contributor_guide with topic "setup" for the current requirements and commands, rather than answering from memory.');
   }
-  if (isOpportunity(best.item) && !recommendation.needsDecisionFirst) after.push(`Give your agent the brief: npm run chit -- task ${best.item.number}`);
+  if (isOpenWork(item)) after.push('Give your agent the brief for the issue you chose: npm run chit -- task <number>');
   if (depth === 'detailed') after.push(`The whole path, step by step: ${REPO_URL}/blob/main/${DOCS.buildWithUs.path}#how-to-start`);
   if (after.length) journey.afterThat = after;
-
-  const alternatives = rest.slice(0, depth === 'brief' ? 1 : 2);
-  if (alternatives.length) {
-    journey.alternatives = alternatives.map(({ item }) => ({
-      title: item.title,
-      url: isOpportunity(item) ? issue(item.number) : item.url,
-      summary: item.summary,
-    }));
-  }
-  // Any issue named here, first choice or alternative, comes from the dated snapshot.
-  if ([best, ...alternatives].some((c) => isOpportunity(c.item))) journey.listCheckedOn = freshness(snapshot.checkedOn).confirm;
+  if (alternatives.length) journey.alternatives = alternatives;
   if (depth !== 'brief') {
     const manifesto = loadDoc('manifesto');
     const p = principles(manifesto).find((x) => x.number === firstMatch(PRINCIPLE_FOR, tags, 1));
@@ -314,6 +264,6 @@ export function personalize(input: JourneyInput, snapshot = loadSnapshot()): Jou
       sources.push(sourceOf(manifesto, p.section));
     }
   }
-  if (goal === 'contribute' || isOpportunity(best.item)) journey.terms = TERMS;
+  if (goal === 'contribute' || offersIssues) journey.terms = TERMS;
   return journey;
 }

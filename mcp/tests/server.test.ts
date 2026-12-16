@@ -68,16 +68,21 @@ test('every OCCE answer says what is real and what is only proposed', async () =
   assert.equal((await call('explore_occe', { topic: 'open_questions' })).data.openQuestions.length, 8);
 });
 
-test('opportunities can be filtered, and an empty result invents nothing', async () => {
-  const all = (await call('discover_opportunities')).data;
-  assert.deepEqual(all.opportunities.map((o: Json) => o.issue).sort(), [16, 17, 18, 19, 20, 21]);
-  assert.equal(all.opportunities.at(-1).availability, 'in_review', 'work in review comes last');
-  const small = (await call('discover_opportunities', { goodFirstIssue: true, maxSize: 'S', skills: ['React'] })).data;
-  assert.deepEqual(small.opportunities.map((o: Json) => o.issue), [16]);
-  const none = await call('discover_opportunities', { skills: ['underwater welding'] });
-  assert.deepEqual(none.data.opportunities, []);
-  assert.match(none.data.message, /Do not invent an opportunity/);
-  assert.ok(none.data.waysInWithoutAnIssue.length > 0);
+test('opportunities are links to the live list on GitHub, never a copy of it', async () => {
+  const search = (url: string) => new URL(url).searchParams.get('q');
+  const all = await call('discover_opportunities');
+  assert.deepEqual(all.data.links.map((l: Json) => search(l.url)), ['is:open label:opportunity']);
+  const filtered = await call('discover_opportunities', { skills: ['React', 'accessibility'], goodFirstIssue: true });
+  assert.deepEqual(filtered.data.links.map((l: Json) => search(l.url)), [
+    'is:open label:opportunity label:frontend,accessibility', 'is:open label:opportunity label:"good first issue"', 'is:open label:opportunity',
+  ]);
+  const unknown = await call('discover_opportunities', { skills: ['underwater welding'] });
+  assert.equal(unknown.data.links.length, 1);
+  for (const r of [all, filtered, unknown]) {
+    assert.ok(r.data.waysInWithoutAnIssue.length > 0);
+    assert.match(r.text, /Never name, number or describe an issue you have not read there/);
+    assert.doesNotMatch(r.text, /issues\/\d|(?<!\w)#\d/);
+  }
 });
 
 test('the setup guide gives runnable commands', async () => {
@@ -110,7 +115,6 @@ test('six resources, all readable, with no maintainer-private details', async ()
     assert.equal(content!.mimeType, mimeType);
     assert.ok(content!.text.length > 400, uri);
     assert.doesNotMatch(content!.text, /AIza[\w-]{20,}|-----BEGIN|@gmail\.com/, uri);
-    if (mimeType === 'application/json') assert.equal(JSON.parse(content!.text).opportunities.length, 6);
   }
   for (const [uri, page] of [['chitvaai://manifesto', 'https://chitvaai.com/manifesto'], ['chitvaai://occe/rfc-0001', 'https://chitvaai.com/occe']] as const) {
     const [content] = (await client.readResource({ uri })).contents as { text: string }[];

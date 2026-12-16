@@ -131,7 +131,7 @@ Found a trap that cost you time? Add a row here in your PR.
 | Vite warns about `__dirname` and `configLoader: 'native'` at start-up | Vite deprecation notice for `vite.config.ts` | Harmless. Don't edit the AI Studio sections of that file to silence it |
 | `npm start` fails on Windows `cmd` | The `start` script uses POSIX shell syntax (it is also the AI Studio release entry point) | Use `npm run dev`. For `npm start`, use WSL, or point npm at Bash: `npm config set script-shell "C:\\Program Files\\Git\\bin\\bash.exe"` |
 | Site commands fail at the repo root | `site/` has its own `package.json` | `npm run setup -- --site`, then run site commands inside `site/` |
-| `npm run check` fails on `mcp test` after a docs change | Chitanion MCP finds its answers by heading, and checks its opportunity list against the roadmap | The message names the section or issue. Update `mcp/src/knowledge.ts` or `mcp/knowledge/opportunities.json` in the same PR |
+| `npm run check` fails on `mcp test` after a docs change | Chitanion MCP finds its answers by heading | The message names the section. Update `mcp/src/knowledge.ts` in the same PR |
 
 ## Questions
 

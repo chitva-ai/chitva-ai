@@ -13,7 +13,6 @@ export const REPO_URL = 'https://github.com/chitva-ai/chitva-ai';
 export const SITE_URL = 'https://chitvaai.com';
 export const APP_URL = 'https://app.chitvaai.com';
 export const discussions = (category: string) => `${REPO_URL}/discussions/categories/${category}`;
-export const issue = (n: number) => `${REPO_URL}/issues/${n}`;
 
 const ROOT = new URL('../../', import.meta.url);
 
