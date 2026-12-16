@@ -8,5 +8,5 @@ const { serveStdio } = await import('@modelcontextprotocol/server/stdio');
 const { createServer } = await import('../src/server.ts');
 
 // Serves current clients (2026-07-28) and earlier ones (initialize handshake).
-serveStdio(createServer, { onerror: (err) => console.error(`chitanion: ${err.message}`) });
+serveStdio(() => createServer(), { onerror: (err) => console.error(`chitanion: ${err.message}`) });
 console.error('chitanion: ready (stdio, read-only)');

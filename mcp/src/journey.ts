@@ -6,6 +6,7 @@
  * piece rather than guessing it. The connected agent does the conversation.
  */
 import { DOCS, REPO_URL, TERMS, openQuestions, principles, sourceOf, loadDoc, type Source } from './knowledge.ts';
+import { USE_THE_LIST, pickIssues, type Issue, type Lookup } from './github.ts';
 import { PATHWAYS, READ_THE_LIST, labelsFor, opportunityLinks, pathway, tagsIn, type Area, type Link, type Pathway } from './opportunities.ts';
 
 export const GOALS = ['understand', 'contribute', 'shape_foundations', 'bring_idea', 'find_collaborators'] as const;
@@ -61,12 +62,16 @@ export interface Journey {
   alternatives?: Link[];
   relevantIdea?: { title: string; text: string };
   terms?: string;
+  /** Open issues on GitHub that could suit them, best first. Only when GitHub was read. */
+  openIssues?: Issue[];
   sources: Source[];
   guidance: string;
   privacy: string;
+  /** How to look for issues, when this journey offers open work. Not sent to the client. */
+  openWork?: { labels: string[]; startSmall: boolean; first: boolean };
 }
 
-const PRIVACY = 'Used for this answer only. Chitanion saves nothing and sends nothing anywhere.';
+const PRIVACY = 'Used for this answer only. Chitanion saves nothing and passes on nothing you said. All it asks GitHub for is the public list of open work.';
 
 const ASK_INTENTION: Question = {
   about: 'intention',
@@ -209,7 +214,8 @@ export function personalize(input: JourneyInput): Journey {
 
   const [best, ...rest] = picks as [Candidate, ...Candidate[]];
   // Labels come from what the person brings; an aim is too vague to filter by.
-  const links = opportunityLinks(labelsFor(tagsIn([...(input.skills ?? []), ...(input.interests ?? [])]).keys(), input.areas), isNewcomer(input));
+  const labels = labelsFor(tagsIn([...(input.skills ?? []), ...(input.interests ?? [])]).keys(), input.areas);
+  const links = opportunityLinks(labels, isNewcomer(input));
   const { item } = best;
   const recommendation: Recommendation = { title: item.title, url: isOpenWork(item) ? links[0]!.url : item.url, summary: item.summary, why: item.why, fit: best.fit };
   if (isOpenWork(item)) {
@@ -241,6 +247,7 @@ export function personalize(input: JourneyInput): Journey {
       'Lead with the recommendation and its one next action, and say why it fits in terms of what the person told you. Mention alternatives only briefly. Let them decide: nothing is claimed or posted for them, though you can help draft a comment for them to review and post.' +
       (offersIssues ? ` ${READ_THE_LIST}` : ''),
     privacy: PRIVACY,
+    ...(offersIssues && { openWork: { labels, startSmall: isNewcomer(input), first: isOpenWork(item) } }),
   };
 
   const after: string[] = [];
@@ -268,4 +275,29 @@ export function personalize(input: JourneyInput): Journey {
   }
   if (goal === 'contribute' || offersIssues) journey.terms = TERMS;
   return journey;
+}
+
+/** Add what is open on GitHub now. Without it, the journey stands as it is, with links. */
+export function withOpenIssues({ openWork, ...journey }: Journey, found: Lookup | undefined): Journey {
+  if (!openWork || !found?.ok) return journey;
+  // Work that someone is already doing is never suggested to a particular person.
+  const { issues, matched } = pickIssues(found.issues.filter((i) => i.status !== 'in_progress'), openWork.labels, openWork.startSmall);
+  // Naming issues that don't fit would be a forced match; the links say enough.
+  if (!issues.length || !matched || (!openWork.labels.length && !openWork.first)) return journey;
+  const guidance = journey.guidance.replace(READ_THE_LIST, USE_THE_LIST);
+  const [best] = issues as [Issue, ...Issue[]];
+  const result: Journey = { ...journey, guidance, openIssues: issues.slice(0, 3) };
+  if (openWork.first && openWork.labels.length) {
+    const ask = openWork.startSmall
+      ? 'comment with the part you could take on and what you would need help with'
+      : best.status === 'needs_decision'
+        ? 'comment with the option you would choose and why. Code waits for the decision'
+        : 'comment with how you would approach it';
+    result.nextAction = {
+      do: `Read issue #${best.number}, check that nobody has claimed it, and ${ask}.`,
+      where: best.url,
+      doneWhen: 'Your comment is on the issue.',
+    };
+  }
+  return result;
 }
