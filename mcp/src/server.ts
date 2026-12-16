@@ -79,6 +79,9 @@ function explanation(topic: string, { passages, sources }: Explanation, goDeeper
   return reply({ topic, passages, sources, goDeeper }, joined(passagesText(passages), cite(sources), goDeeper));
 }
 
+/** One source for each document these ways in, and the terms, come from. */
+const sourcesFor = (ways: { doc: DocId }[]) => [...new Set<DocId>([...ways.map((w) => w.doc), 'buildWithUs'])].map((id) => sourceOf(loadDoc(id)));
+
 const wholeDoc = (id: DocId): Explanation => {
   const doc = loadDoc(id);
   return { passages: [{ heading: DOCS[id].title, text: doc.text.replace(/^# .+\n+/, '') }], sources: [sourceOf(doc)] };
@@ -243,6 +246,7 @@ function registerTools(server: McpServer) {
         howToUse: z.string(),
         waysInWithoutAnIssue: z.array(linkSchema),
         terms: z.string(),
+        sources: z.array(sourceSchema),
       }),
       annotations: READ_ONLY,
     },
@@ -251,11 +255,13 @@ function registerTools(server: McpServer) {
       const links = opportunityLinks(labelsFor(wanted.keys(), areas), goodFirstIssue);
       // Nothing recognised in their skills is no reason to show less.
       const fits = (p: (typeof PATHWAYS)[number]) => (!wanted.size || p.id === 'introduce_yourself' || p.tags.some((t) => wanted.has(t))) && (!areas?.length || p.areas.some((a) => areas.includes(a)));
-      const ways = PATHWAYS.filter((p) => !['read_foundations', 'open_opportunity'].includes(p.id) && fits(p)).map(({ title, summary, url }) => ({ title, summary, url }));
+      const pathways = PATHWAYS.filter((p) => !['read_foundations', 'open_opportunity'].includes(p.id) && fits(p));
+      const ways = pathways.map(({ title, summary, url }) => ({ title, summary, url }));
+      const sources = sourcesFor(pathways);
       const list = (items: { title: string; summary: string; url: string }[]) => items.map((l) => `- ${l.title}: ${l.summary} ${l.url}`).join('\n');
       return reply(
-        { links, howToUse: READ_THE_LIST, waysInWithoutAnIssue: ways, terms: TERMS },
-        joined(`Open on GitHub now:\n${list(links)}`, ways.length > 0 && `Ways in without an issue:\n${list(ways)}`, READ_THE_LIST, TERMS),
+        { links, howToUse: READ_THE_LIST, waysInWithoutAnIssue: ways, terms: TERMS, sources },
+        joined(`Open on GitHub now:\n${list(links)}`, ways.length > 0 && `Ways in without an issue:\n${list(ways)}`, READ_THE_LIST, TERMS, cite(sources)),
       );
     },
   );
@@ -363,7 +369,8 @@ function registerResources(server: McpServer) {
 
   add('opportunities', 'chitvaai://opportunities', 'Available opportunities', 'Links to the open contribution opportunities on GitHub, and the ways in that need no issue.', () => {
     const list = (items: { title: string; summary: string; url: string }[]) => items.map((l) => `- [${l.title}](${l.url}): ${l.summary}`).join('\n');
-    return joined('# Available opportunities', list(opportunityLinks([], true)), READ_THE_LIST, '## Ways in without an issue', list(PATHWAYS.filter((p) => p.id !== 'open_opportunity')), TERMS);
+    const ways = PATHWAYS.filter((p) => p.id !== 'open_opportunity');
+    return joined('# Available opportunities', list(opportunityLinks([], true)), READ_THE_LIST, '## Ways in without an issue', list(ways), TERMS, cite(sourcesFor(ways)));
   });
 }
 

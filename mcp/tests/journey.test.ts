@@ -52,7 +52,7 @@ test('skills lead to the live list on GitHub, filtered, and explained in the per
 
 test('experience changes the advice: newcomers are pointed at something small', () => {
   const base = { intention: 'contribute', skills: ['React'] };
-  const first = ready({ ...base, experience: 'new_to_open_source' });
+  const first = ready({ ...base, experience: 'new_to_open_source', guidanceDepth: 'standard' });
   assert.match(first.nextAction.do, /one small issue, or one part of a larger one/);
   assert.equal(search(first.alternatives![0]!.url), 'is:open label:opportunity label:"good first issue"');
   assert.doesNotMatch(ready({ ...base, experience: 'experienced' }).nextAction.do, /small/);
@@ -75,6 +75,24 @@ test('no issue is ever named: the list is on GitHub, and the agent is told to re
     assert.ok([j.recommendation, ...j.alternatives!].some((l) => search(l.url)?.startsWith('is:open label:opportunity')), 'always a way to the live list');
   }
   assert.ok(!ready({ intention: 'I have an idea', goal: 'bring_idea' }).guidance.includes(READ_THE_LIST));
+});
+
+test('the unfiltered list always stays in reach, because a filtered one can be empty', () => {
+  const people: JourneyInput[] = [
+    { skills: ['research', 'typescript'] }, // three other ways in score higher than open work
+    { skills: ['React'], experience: 'new_to_open_source' },
+    { skills: ['technical writing'] },
+    { skills: ['building MCP servers'] },
+    { skills: ['marine biology'] },
+  ];
+  for (const person of people) {
+    for (const guidanceDepth of ['brief', 'standard'] as const) {
+      const j = ready({ intention: 'contribute', ...person, guidanceDepth });
+      const shown = [j.recommendation, ...j.alternatives!].map((l) => search(l.url));
+      assert.ok(shown.includes('is:open label:opportunity'), `${person.skills} ${guidanceDepth}`);
+      assert.equal(j.alternatives!.length <= (guidanceDepth === 'brief' ? 1 : 2), true);
+    }
+  }
 });
 
 test('links go from the closest match to everything that is open', () => {

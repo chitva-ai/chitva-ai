@@ -202,18 +202,16 @@ export function personalize(input: JourneyInput): Journey {
     const tryIt = as('try_the_map', startedReading ? 'You know the idea already, so the next step is to feel it.' : 'It shows the idea in practice.');
     picks = startedReading ? [tryIt, as('challenge_foundations', '')] : [read, tryIt];
   } else {
-    const openWork = as('open_opportunity', '');
     picks = ranked.length ? ranked : [as('introduce_yourself', 'Nothing you shared points clearly to one kind of work here, so ask a person rather than force a fit.')];
-    // Someone who wants to contribute always gets the way to the live list.
-    if (!picks.some((c) => isOpenWork(c.item))) picks = [picks[0]!, openWork, ...picks.slice(1)];
+    // Someone who wants to contribute always sees the live list, however well other things match.
+    if (!isOpenWork(picks[0]!.item)) picks = [picks[0]!, as('open_opportunity', ''), ...picks.slice(1).filter((c) => !isOpenWork(c.item))];
   }
 
   const [best, ...rest] = picks as [Candidate, ...Candidate[]];
   // Labels come from what the person brings; an aim is too vague to filter by.
   const links = opportunityLinks(labelsFor(tagsIn([...(input.skills ?? []), ...(input.interests ?? [])]).keys(), input.areas), isNewcomer(input));
-  const linkTo = (item: Pathway) => (isOpenWork(item) ? links[0]!.url : item.url);
   const { item } = best;
-  const recommendation: Recommendation = { title: item.title, url: linkTo(item), summary: item.summary, why: item.why, fit: best.fit };
+  const recommendation: Recommendation = { title: item.title, url: isOpenWork(item) ? links[0]!.url : item.url, summary: item.summary, why: item.why, fit: best.fit };
   if (isOpenWork(item)) {
     recommendation.note = `The link opens the live list on GitHub. ${links[0]!.summary}${links.length > 1 ? ' It can be empty; the alternatives show more.' : ''}`;
   } else if (item.id === 'challenge_foundations') {
@@ -223,11 +221,15 @@ export function personalize(input: JourneyInput): Journey {
   }
   const sources: Source[] = [sourceOf(loadDoc(item.doc))];
 
+  const offersIssues = picks.some((c) => isOpenWork(c.item));
+  const room = depth === 'brief' ? 1 : 2;
+  // Lists not shown yet. The unfiltered one always keeps its place, because a filtered one can be empty.
+  const unseen = offersIssues ? links.slice(isOpenWork(item) ? 1 : 0) : [];
   const alternatives: Link[] = [
-    ...(isOpenWork(item) ? links.slice(1) : []),
-    ...rest.map((c) => ({ title: c.item.title, url: linkTo(c.item), summary: c.item.summary })),
-  ].slice(0, depth === 'brief' ? 1 : 2);
-  const offersIssues = [item, ...rest.slice(0, alternatives.length).map((c) => c.item)].some(isOpenWork);
+    ...unseen.slice(0, -1).slice(0, room - 1),
+    ...unseen.slice(-1),
+    ...rest.filter((c) => !isOpenWork(c.item)).map((c) => ({ title: c.item.title, url: c.item.url, summary: c.item.summary })),
+  ].slice(0, room);
 
   const journey: Journey = {
     status: 'ready',

@@ -48,8 +48,8 @@ test('every tool works with no arguments and answers in both forms', async () =>
 });
 
 test('explanations cite where they come from', async () => {
-  for (const name of ['discover_chitvaai', 'explore_manifesto', 'explore_occe', 'get_contributor_guide']) {
-    const { data, text } = await call(name, { depth: 'brief' });
+  for (const name of TOOLS.filter((t) => t !== 'personalize_journey')) {
+    const { data, text } = await call(name, name === 'discover_opportunities' ? {} : { depth: 'brief' });
     assert.ok(data.sources.length > 0, name);
     for (const s of data.sources) assert.match(s.url, /^https:\/\/github\.com\/chitva-ai\/chitva-ai\/blob\/main\//);
     assert.match(text, /Sources:/);
@@ -116,6 +116,8 @@ test('six resources, all readable, with no maintainer-private details', async ()
     assert.ok(content!.text.length > 400, uri);
     assert.doesNotMatch(content!.text, /AIza[\w-]{20,}|-----BEGIN|@gmail\.com/, uri);
   }
+  const [ways] = (await client.readResource({ uri: 'chitvaai://opportunities' })).contents as { text: string }[];
+  assert.match(ways!.text, /Sources:[\s\S]*BUILD-WITH-US\.md/);
   for (const [uri, page] of [['chitvaai://manifesto', 'https://chitvaai.com/manifesto'], ['chitvaai://occe/rfc-0001', 'https://chitvaai.com/occe']] as const) {
     const [content] = (await client.readResource({ uri })).contents as { text: string }[];
     assert.ok(content!.text.trimEnd().endsWith(page), `${uri} cites its source`);
