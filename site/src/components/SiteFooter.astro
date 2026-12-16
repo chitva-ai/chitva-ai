@@ -21,6 +21,7 @@ const year = new Date().getFullYear();
         <li><a href={MANIFESTO.href}>Manifesto</a></li>
         <li><a href={OCCE_RFC.href}>OCCE (RFC-0001)</a></li>
         <li><a href="/contribute">Contribute</a></li>
+        <li><a href="/chitanion">Chitanion MCP</a></li>
         <li><a href={`${REPO_URL}/blob/main/docs/ROADMAP.md`}>Roadmap</a></li>
         <li><a href={REPO_URL}>GitHub</a></li>
         <li><a href={LINKEDIN_URL}>LinkedIn</a></li>
@@ -50,7 +51,8 @@ const year = new Date().getFullYear();
 
   @media (min-width: 48rem) {
     .footer-inner {
-      grid-template-columns: 1fr auto;
+      /* The links wrap before they squeeze the tagline. */
+      grid-template-columns: minmax(20rem, 1fr) auto;
       align-items: start;
     }
     .footer-meta {
