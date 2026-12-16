@@ -1,0 +1,167 @@
+// The server as clients see it: in memory for speed, then as a real child
+// process over stdio, on the current protocol and the previous one.
+import test, { after, before } from 'node:test';
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { cpSync, mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { Client, InMemoryTransport } from '@modelcontextprotocol/client';
+import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
+import { FIRST_MESSAGE, INSTRUCTIONS, createServer } from '../src/server.ts';
+
+const ENTRY = fileURLToPath(new URL('../bin/chitanion-mcp.mjs', import.meta.url));
+const TOOLS = ['discover_chitvaai', 'explore_manifesto', 'explore_occe', 'discover_opportunities', 'get_contributor_guide', 'personalize_journey'];
+
+const client = new Client({ name: 'test', version: '0' });
+before(async () => {
+  const [a, b] = InMemoryTransport.createLinkedPair();
+  await Promise.all([createServer().connect(b), client.connect(a)]);
+});
+after(() => client.close());
+
+type Json = Record<string, any>;
+async function call(name: string, args: Json = {}) {
+  const r = (await client.callTool({ name, arguments: args })) as { isError?: boolean; structuredContent?: Json; content: { type: string; text: string }[] };
+  return { isError: !!r.isError, data: r.structuredContent as Json, text: r.content[0]!.text };
+}
+
+test('exactly the six agreed tools, all described, typed and read-only', async () => {
+  const { tools } = await client.listTools();
+  assert.deepEqual(tools.map((t) => t.name), TOOLS);
+  for (const t of tools) {
+    assert.ok(t.title && t.description!.length > 80, t.name);
+    assert.equal(t.inputSchema.additionalProperties, false, `${t.name} rejects unknown input`);
+    assert.ok(t.outputSchema, t.name);
+    assert.equal(t.annotations?.readOnlyHint, true, t.name);
+    assert.equal(t.annotations?.openWorldHint, false, t.name);
+  }
+});
+
+test('every tool works with no arguments and answers in both forms', async () => {
+  for (const name of TOOLS) {
+    const r = await call(name);
+    assert.equal(r.isError, false, `${name}: ${r.text}`);
+    assert.ok(r.text.length > 100 && r.data, name);
+  }
+});
+
+test('explanations cite where they come from', async () => {
+  for (const name of ['discover_chitvaai', 'explore_manifesto', 'explore_occe', 'get_contributor_guide']) {
+    const { data, text } = await call(name, { depth: 'brief' });
+    assert.ok(data.sources.length > 0, name);
+    for (const s of data.sources) assert.match(s.url, /^https:\/\/github\.com\/chitva-ai\/chitva-ai\/blob\/main\//);
+    assert.match(text, /Sources:/);
+  }
+  const { data } = await call('explore_manifesto', { principle: 2 });
+  assert.equal(data.passages[0].heading, '2. Keep humans in control');
+  assert.deepEqual([data.sources[0].page, data.sources[0].asOf], ['https://chitvaai.com/manifesto#2-keep-humans-in-control', 'version 0.1']);
+});
+
+test('every OCCE answer says what is real and what is only proposed', async () => {
+  for (const topic of ['overview', 'value_exchange', 'full_text', 'open_questions']) {
+    const { data, text } = await call('explore_occe', { topic, depth: 'brief' });
+    assert.match(data.standing.status, /Proposed/, topic);
+    assert.match(text, /^Status: Proposed/, topic);
+  }
+  assert.equal((await call('explore_occe', { topic: 'open_questions' })).data.openQuestions.length, 8);
+});
+
+test('opportunities can be filtered, and an empty result invents nothing', async () => {
+  const all = (await call('discover_opportunities')).data;
+  assert.deepEqual(all.opportunities.map((o: Json) => o.issue).sort(), [16, 17, 18, 19, 20, 21]);
+  assert.equal(all.opportunities.at(-1).availability, 'in_review', 'work in review comes last');
+  const small = (await call('discover_opportunities', { goodFirstIssue: true, maxSize: 'S', skills: ['React'] })).data;
+  assert.deepEqual(small.opportunities.map((o: Json) => o.issue), [16]);
+  const none = await call('discover_opportunities', { skills: ['underwater welding'] });
+  assert.deepEqual(none.data.opportunities, []);
+  assert.match(none.data.message, /Do not invent an opportunity/);
+  assert.ok(none.data.waysInWithoutAnIssue.length > 0);
+});
+
+test('the setup guide gives runnable commands', async () => {
+  const { data } = await call('get_contributor_guide', { topic: 'setup' });
+  assert.deepEqual(data.commands.slice(1), ['cd chitva-ai', 'npm run setup', 'npm run dev']);
+});
+
+test('invalid input is refused with a message the agent can act on', async () => {
+  for (const [name, args, expected] of [
+    ['explore_manifesto', { principle: 42 }, /principle/],
+    ['explore_occe', { topic: 'tokens' }, /topic/],
+    ['personalize_journey', { nickname: 'x' }, /nickname/],
+    ['personalize_journey', { intention: 'x'.repeat(501) }, /intention/],
+    ['personalize_journey', { skills: Array(21).fill('React') }, /skills/],
+  ] as const) {
+    const r = await call(name, args);
+    assert.equal(r.isError, true, name);
+    assert.match(r.text, expected);
+  }
+});
+
+test('six resources, all readable, with no maintainer-private details', async () => {
+  const { resources } = await client.listResources();
+  assert.deepEqual(
+    resources.map((r) => r.uri),
+    ['chitvaai://mission', 'chitvaai://manifesto', 'chitvaai://occe/rfc-0001', 'chitvaai://contribution/principles', 'chitvaai://contribution/onboarding', 'chitvaai://opportunities'],
+  );
+  for (const { uri, mimeType } of resources) {
+    const [content] = (await client.readResource({ uri })).contents as { text: string; mimeType?: string }[];
+    assert.equal(content!.mimeType, mimeType);
+    assert.ok(content!.text.length > 400, uri);
+    assert.doesNotMatch(content!.text, /AIza[\w-]{20,}|-----BEGIN|@gmail\.com/, uri);
+    if (mimeType === 'application/json') assert.equal(JSON.parse(content!.text).opportunities.length, 6);
+  }
+  await assert.rejects(client.readResource({ uri: 'chitvaai://nope' }));
+});
+
+test('the start prompt is intent-first and carries what the person already said', async () => {
+  const { prompts } = await client.listPrompts();
+  assert.deepEqual(prompts.map((p) => p.name), ['start']);
+  const textOf = async (args: Record<string, string>) =>
+    ((await client.getPrompt({ name: 'start', arguments: args })).messages[0]!.content as { text: string }).text;
+  assert.equal(await textOf({}), FIRST_MESSAGE);
+  assert.match(FIRST_MESSAGE, /Ask about my interests, skills and what I want to accomplish before recommending/);
+  assert.match(await textOf({ about_me: 'I teach maths' }), /need not ask again: I teach maths$/);
+});
+
+test('instructions lead with intent and fit clients that cut them at 2,000 characters', () => {
+  assert.equal(client.getInstructions(), INSTRUCTIONS);
+  assert.ok(INSTRUCTIONS.length < 2000, String(INSTRUCTIONS.length));
+  assert.ok(INSTRUCTIONS.indexOf('Start from intent') < INSTRUCTIONS.indexOf('Recommend one next step'));
+  for (const name of INSTRUCTIONS.match(/\b(discover|explore|get|personalize)_\w+/g)!) assert.ok(TOOLS.includes(name), name);
+});
+
+for (const [label, mode, version] of [
+  ['current protocol', { pin: '2026-07-28' }, '2026-07-28'],
+  ['initialize handshake (earlier clients)', 'legacy', '2025-11-25'],
+] as const) {
+  test(`over stdio, as a child process: ${label}`, async () => {
+    const c = new Client({ name: 'test-stdio', version: '0' }, { versionNegotiation: { mode } });
+    // Started from another folder, as desktop apps do.
+    const transport = new StdioClientTransport({ command: process.execPath, args: [ENTRY], cwd: tmpdir(), stderr: 'pipe' });
+    await c.connect(transport);
+    try {
+      assert.equal(c.getNegotiatedProtocolVersion(), version);
+      assert.equal((await c.listTools()).tools.length, 6);
+      const r = await c.callTool({ name: 'discover_chitvaai', arguments: { topic: 'mission', depth: 'brief' } });
+      assert.match((r.content[0] as { text: string }).text, /Amplify human intelligence to elevate life experiences/);
+    } finally {
+      await c.close();
+    }
+  });
+}
+
+test('a broken installation explains itself on stderr and keeps stdout clean', () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'chitanion-'));
+  try {
+    cpSync(fileURLToPath(new URL('../bin', import.meta.url)), path.join(dir, 'mcp', 'bin'), { recursive: true });
+    const r = spawnSync(process.execPath, [path.join(dir, 'mcp', 'bin', 'chitanion-mcp.mjs')], { encoding: 'utf8', input: '', timeout: 10_000 });
+    assert.equal(r.status, 1);
+    assert.equal(r.stdout, '');
+    assert.match(r.stderr, /Dependencies are not installed\. Run: cd ".+" && npm ci/);
+    assert.match(r.stderr, /full checkout/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
