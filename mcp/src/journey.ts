@@ -279,7 +279,8 @@ export function personalize(input: JourneyInput): Journey {
 
 /** Add what is open on GitHub now. Without it, the journey stands as it is, with links. */
 export function withOpenIssues({ openWork, ...journey }: Journey, found: Lookup | undefined): Journey {
-  if (!openWork || !found?.ok) return journey;
+  // Without the pull requests, an issue someone is working on could look free: keep the links.
+  if (!openWork || !found?.ok || !found.pullRequestsChecked) return journey;
   // Work that someone is already doing is never suggested to a particular person.
   const { issues, matched } = pickIssues(found.issues.filter((i) => i.status !== 'in_progress'), openWork.labels, openWork.startSmall);
   // Naming issues that don't fit would be a forced match; the links say enough.
@@ -294,7 +295,8 @@ export function withOpenIssues({ openWork, ...journey }: Journey, found: Lookup 
         ? 'comment with the option you would choose and why. Code waits for the decision'
         : 'comment with how you would approach it';
     result.nextAction = {
-      do: `Read issue #${best.number}, check that nobody has claimed it, and ${ask}.`,
+      // Some pull requests that cover an issue don't say "Closes #n", so the person still checks.
+      do: `Read issue #${best.number}, check that nobody has claimed it or opened a pull request for it, and ${ask}.`,
       where: best.url,
       doneWhen: 'Your comment is on the issue.',
     };

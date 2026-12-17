@@ -40,7 +40,8 @@ export const closes = (body: string | null): number[] =>
 interface ApiIssue { number: number; title: string; labels: { name: string }[]; assignees: unknown[]; pull_request?: unknown }
 interface ApiPull { number: number; body: string | null }
 
-async function read<T>(url: string, fetcher: typeof fetch): Promise<T[]> {
+/** One page of a list, and whether GitHub said there are more pages. */
+async function read<T>(url: string, fetcher: typeof fetch): Promise<{ items: T[]; more: boolean }> {
   let res: Response;
   try {
     res = await fetcher(url, { headers: { accept: 'application/vnd.github+json', 'user-agent': 'chitanion-mcp' }, signal: AbortSignal.timeout(TIMEOUT_MS) });
@@ -51,7 +52,7 @@ async function read<T>(url: string, fetcher: typeof fetch): Promise<T[]> {
   if (!res.ok) throw new Error(`GitHub answered ${res.status}`);
   const found: unknown = await res.json().catch(() => null);
   if (!Array.isArray(found)) throw new Error('GitHub sent an unexpected answer');
-  return found as T[];
+  return { items: found as T[], more: /rel="next"/.test(res.headers.get('link') ?? '') };
 }
 
 async function lookUp(fetcher: typeof fetch, now: () => number): Promise<Lookup> {
@@ -61,12 +62,13 @@ async function lookUp(fetcher: typeof fetch, now: () => number): Promise<Lookup>
       // Worth having, but the list is still useful without it.
       read<ApiPull>(REQUESTS[1], fetcher).catch(() => null),
     ]);
-    const covered = new Map((pulls ?? []).flatMap((p) => closes(p.body).map((n) => [n, p.number] as const)));
+    const covered = new Map((pulls?.items ?? []).flatMap((p) => closes(p.body).map((n) => [n, p.number] as const)));
     return {
       ok: true,
       checkedAt: new Date(now()).toISOString(),
-      pullRequestsChecked: pulls !== null,
-      issues: issues
+      // Past one page, a pull request that covers an issue may be on the next: two requests, no more.
+      pullRequestsChecked: pulls !== null && !pulls.more,
+      issues: issues.items
         .filter((i) => !i.pull_request && Number.isInteger(i.number))
         .map((i): Issue => {
           const labels = i.labels.map((l) => l.name).filter((l) => l !== 'opportunity');
@@ -88,7 +90,9 @@ export function issueFinder(fetcher: typeof fetch = fetch, now: () => number = D
     if (!last || now() - last.at >= last.keep) {
       const entry = { at: now(), answer: lookUp(fetcher, now), keep: KEEP_MS };
       last = entry;
-      if (!(await entry.answer).ok) entry.keep = RETRY_MS;
+      const answer = await entry.answer;
+      // An answer that missed the pull requests is tried again as soon as a failure is.
+      if (!answer.ok || !answer.pullRequestsChecked) entry.keep = RETRY_MS;
     }
     return last.answer;
   };

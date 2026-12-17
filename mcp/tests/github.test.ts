@@ -17,13 +17,14 @@ const ISSUES = [
 const PULLS = [{ number: 40, body: 'Closes #4. Unlike #2, this is small.' }, { number: 41, body: null }];
 
 /** Stands in for GitHub and records what it was asked. */
-function github({ issues = ISSUES, pulls = PULLS, status = 200, pullStatus = status, down = false }: { issues?: unknown; pulls?: unknown; status?: number; pullStatus?: number; down?: boolean } = {}) {
+function github({ issues = ISSUES, pulls = PULLS, status = 200, pullStatus = status, down = false, morePulls = false }: { issues?: unknown; pulls?: unknown; status?: number; pullStatus?: number; down?: boolean; morePulls?: boolean } = {}) {
   const asked: { url: string; init: RequestInit | undefined }[] = [];
   const fetcher = (async (url: string, init?: RequestInit) => {
     asked.push({ url, init });
     if (down) throw new TypeError('fetch failed');
     const isPulls = url === REQUESTS[1];
-    return new Response(JSON.stringify(isPulls ? pulls : issues), { status: isPulls ? pullStatus : status });
+    const link = isPulls && morePulls ? { link: `<${REQUESTS[1]}&page=2>; rel="next"` } : undefined;
+    return new Response(JSON.stringify(isPulls ? pulls : issues), { status: isPulls ? pullStatus : status, headers: link });
   }) as typeof fetch;
   return { asked, fetcher };
 }
@@ -39,6 +40,20 @@ test('issues are read with their state: free, waiting for a decision, or in prog
   assert.match(issues[3]!.note!, /Pull request #40/);
   assert.equal(issues[1]!.url, 'https://github.com/chitva-ai/chitva-ai/issues/2');
   assert.ok(!issues[1]!.labels.includes('opportunity'), 'every issue here has that label, so it says nothing');
+});
+
+test('an incomplete check of pull requests is said so, retried after a minute, and suggests nothing to a person', async () => {
+  assert.equal((await found({ morePulls: true })).pullRequestsChecked, false, 'a second page could hold the pull request that covers an issue');
+  let time = 0;
+  const flaky = github({ pullStatus: 500 });
+  const find = issueFinder(flaky.fetcher, () => time);
+  await find();
+  time = 60_000;
+  await find();
+  assert.equal(flaky.asked.length, 4, 'asked again after one minute, not ten');
+  const person: JourneyInput = { intention: 'contribute', skills: ['React', 'accessibility'], experience: 'experienced' };
+  const { openWork: _, ...links } = personalize(person);
+  assert.deepEqual(withOpenIssues(personalize(person), await issueFinder(github({ pullStatus: 500 }).fetcher)()), links);
 });
 
 test('only a pull request that closes an issue counts as work on it', () => {
@@ -115,7 +130,7 @@ const journey = async (input: JourneyInput, options = {}) => withOpenIssues(pers
 test('a person gets one specific issue to start with, and never one that is taken', async () => {
   const j = await journey({ intention: 'contribute', skills: ['React', 'accessibility'], experience: 'experienced' });
   assert.deepEqual(j.openIssues!.map((i) => i.number), [2]);
-  assert.match(j.nextAction!.do, /Read issue #2, .*how you would approach it/);
+  assert.match(j.nextAction!.do, /Read issue #2, check that nobody has claimed it or opened a pull request for it, .*how you would approach it/);
   assert.equal(j.nextAction!.where, j.openIssues![0]!.url);
   assert.ok(j.guidance.includes(USE_THE_LIST) && !j.guidance.includes(READ_THE_LIST));
   assert.match((await journey({ intention: 'contribute', skills: ['React'], experience: 'new_to_open_source' })).nextAction!.do, /the part you could take on/);
