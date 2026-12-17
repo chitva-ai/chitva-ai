@@ -3,14 +3,19 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { CLAUDE_CODE, DESKTOP_CONFIG, FIRST_MESSAGE, INSTALL } from '../src/lib/chitanion.ts';
+import { CLAUDE_CODE, CLAUDE_CODE_REMOTE, DESKTOP_CONFIG, FIRST_MESSAGE, INSTALL, REMOTE_URL } from '../src/lib/chitanion.ts';
 
 const repo = new URL('../../', import.meta.url);
 const read = (path) => readFileSync(new URL(path, repo), 'utf8');
 
 test('the page and mcp/README.md give the same setup', () => {
   const readme = read('mcp/README.md');
-  for (const text of [INSTALL, CLAUDE_CODE, DESKTOP_CONFIG, FIRST_MESSAGE]) assert.ok(readme.includes(text), text);
+  for (const text of [REMOTE_URL, CLAUDE_CODE_REMOTE, INSTALL, CLAUDE_CODE, DESKTOP_CONFIG, FIRST_MESSAGE]) assert.ok(readme.includes(text), text);
+});
+
+test('the hosted address is the one the server advertises in its card', () => {
+  assert.ok(read('mcp/src/http.ts').includes(`export const REMOTE_URL = '${REMOTE_URL}';`));
+  assert.match(CLAUDE_CODE_REMOTE, /^claude mcp add --transport http /);
 });
 
 test('the first message is the one the server offers as its start prompt', () => {
