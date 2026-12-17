@@ -87,11 +87,12 @@ test('standing ways in point at Discussions categories the collaboration guide n
   }
 });
 
-test('the server writes nothing and starts nothing, and only github.ts uses the network', () => {
+test('the server writes nothing and starts nothing, and only github.ts makes requests', () => {
   for (const file of readdirSync(new URL('../src/', import.meta.url))) {
     const source = readFileSync(new URL(`../src/${file}`, import.meta.url), 'utf8');
     assert.doesNotMatch(source, /node:(https?|net|child_process|dgram)|writeFile|appendFile|process\.env/, file);
-    if (file !== 'github.ts') assert.doesNotMatch(source, /\bfetch\b/, file);
+    // http.ts answers requests (mcp.fetch is the SDK's request handler); it never makes one.
+    if (file !== 'github.ts') assert.doesNotMatch(source.replaceAll('mcp.fetch(', ''), /\bfetch\b/, file);
   }
   assert.ok(existsSync(new URL('docs/MANIFESTO.md', repo)));
 });

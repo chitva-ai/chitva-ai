@@ -1,0 +1,8 @@
+# What `gcloud run deploy --source mcp` uploads: only what the Dockerfile copies.
+# Unlike .gitignore, it keeps .deploy/, the staged documents.
+.gcloudignore
+node_modules/
+tests/
+scripts/
+*.log
+.env*

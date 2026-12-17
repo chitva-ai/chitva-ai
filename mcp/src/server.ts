@@ -19,7 +19,7 @@ import { shellCommands } from './markdown.ts';
 import { AREAS, PATHWAYS, READ_THE_LIST, labelsFor, opportunityLinks, tagsIn } from './opportunities.ts';
 import { DEPTHS, EXPERIENCE, FAMILIARITY, GOALS, STYLES, personalize, withOpenIssues, type Journey } from './journey.ts';
 
-const { version } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as { version: string };
+export const { version } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as { version: string };
 
 /** Loaded by clients at connection. Kept short: some clients cut it at about 2,000 characters. */
 export const INSTRUCTIONS = `Chitanion helps a person understand Chitváài, find where they fit and take one meaningful step. You stay the person's agent; Chitanion gives you reviewed, cited context.
@@ -43,6 +43,9 @@ export const FIRST_MESSAGE =
 
 /** Reads the public list of issues from GitHub. */
 const READS_GITHUB = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true } as const;
+/** Replaces the journey's privacy line when the person's app reached Chitanion over the internet. */
+const REMOTE_PRIVACY =
+  'Your app sent this to Chitanion on chitvaai.com. It is used for this answer only: not saved, not logged and not passed on. All Chitanion asks GitHub for is the public list of open work.';
 const READ_ONLY = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false } as const;
 
 // ── Shared schemas ──────────────────────────────────────────────────────────
@@ -133,18 +136,23 @@ function journeyText(j: Journey): string {
 
 // ── The server ──────────────────────────────────────────────────────────────
 
-export function createServer(findIssues: FindIssues = issueFinder()): McpServer {
+export interface ServerOptions {
+  /** Served over HTTP from chitvaai.com (src/http.ts) rather than on the person's computer. */
+  remote?: boolean;
+}
+
+export function createServer(findIssues: FindIssues = issueFinder(), { remote = false }: ServerOptions = {}): McpServer {
   const server = new McpServer(
     { name: 'chitanion', title: 'Chitanion', version, websiteUrl: SITE_URL },
     { instructions: INSTRUCTIONS },
   );
-  registerTools(server, findIssues);
+  registerTools(server, findIssues, remote);
   registerResources(server);
   registerPrompts(server);
   return server;
 }
 
-function registerTools(server: McpServer, findIssues: FindIssues) {
+function registerTools(server: McpServer, findIssues: FindIssues, remote: boolean) {
   server.registerTool(
     'discover_chitvaai',
     {
@@ -384,6 +392,7 @@ function registerTools(server: McpServer, findIssues: FindIssues) {
     async (input) => {
       const draft = personalize(input);
       const journey = withOpenIssues(draft, draft.openWork && (await findIssues()));
+      if (remote) journey.privacy = REMOTE_PRIVACY;
       return reply(journey, journeyText(journey));
     },
   );

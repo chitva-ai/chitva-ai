@@ -3,13 +3,16 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "Chitanion MCP: understand, explore and contribute to Chitváài through your own AI agent. Local, read-only.",
+  "description": "Chitanion MCP: understand, explore and contribute to Chitváài through your own AI agent. Read-only; local over stdio or hosted over HTTP.",
   "license": "Apache-2.0",
   "bin": {
-    "chitanion-mcp": "bin/chitanion-mcp.mjs"
+    "chitanion-mcp": "bin/chitanion-mcp.mjs",
+    "chitanion-mcp-http": "bin/chitanion-http.mjs"
   },
   "scripts": {
     "start": "node bin/chitanion-mcp.mjs",
+    "serve": "node bin/chitanion-http.mjs",
+    "stage": "node scripts/stage.ts",
     "connect": "node scripts/connect.mjs",
     "demo": "node scripts/demo.mjs",
     "lint": "tsc --noEmit",
