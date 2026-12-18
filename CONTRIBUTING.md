@@ -45,7 +45,7 @@ It runs, and reports each step separately:
 
 ## Branch and PR flow
 
-1. Find or open an issue (`npm run chit -- task` lists open opportunities). Scoped work packages carry the [`opportunity`](https://github.com/chitva-ai/chitva-ai/issues?q=is%3Aopen+label%3Aopportunity) label, and smaller starting points the [`good first issue`](https://github.com/chitva-ai/chitva-ai/issues?q=is%3Aopen+label%3A%22good+first+issue%22) label; the [roadmap](docs/ROADMAP.md) shows how they fit together. For anything larger than a typo, comment on the issue first so work is not duplicated.
+1. Find or open an issue (`npm run chit -- task` lists open opportunities). Scoped work packages carry the [`opportunity`](https://github.com/chitva-ai/chitva-ai/issues?q=is%3Aopen+label%3Aopportunity) label, and smaller starting points the [`good first issue`](https://github.com/chitva-ai/chitva-ai/issues?q=is%3Aopen+label%3A%22good+first+issue%22) label; the [roadmap board](https://github.com/orgs/chitva-ai/projects/1) shows how they fit together and who is working on what ([how to read it](docs/ROADMAP.md)). For anything larger than a typo, comment on the issue first so work is not duplicated.
 2. Fork, then branch from `main` (for example `feat/keyboard-traversal`, `fix/...`, `docs/...`).
 3. Make the smallest change that meets the issue's acceptance criteria. Add or update tests where practical. Aim for one concern per PR that a reviewer can read in about 15 minutes: usually under about 400 changed lines, not counting lockfiles.
 4. Run the quality gate: `npm run check`.

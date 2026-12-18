@@ -4,7 +4,7 @@ Chitváài (Chitva AI) is an open-source, AI-native thinking environment. Its fi
 
 We are looking for a small founding group of 3–5 people to help shape it. This page explains what exists, what is open, what we look for, and what you can and cannot expect from contributing.
 
-*Last reviewed: 3 December 2026. Strategy and principles: [`../STRATEGY.md`](../STRATEGY.md). What is live and what comes next: [`../ROADMAP.md`](../ROADMAP.md). How we build with people and AI: the [Agentic Agile Product Development Manifesto](../MANIFESTO.md). The open collaboration model this project tests: [RFC-0001, the Open Collaboration Community Exchange (OCCE)](../rfcs/0001-open-collaboration-community-exchange.md).*
+*Last reviewed: 3 December 2026. Strategy and principles: [`../STRATEGY.md`](../STRATEGY.md). What is being worked on and what comes next: the [roadmap board](https://github.com/orgs/chitva-ai/projects/1) ([how to read it](../ROADMAP.md)). How we build with people and AI: the [Agentic Agile Product Development Manifesto](../MANIFESTO.md). The open collaboration model this project tests: [RFC-0001, the Open Collaboration Community Exchange (OCCE)](../rfcs/0001-open-collaboration-community-exchange.md).*
 
 ---
 
@@ -16,7 +16,7 @@ Chitváài takes a different position. AI should make the shape of a conversatio
 
 ## What exists today (verified)
 
-Everything below has evidence in this repository. See the [roadmap](../ROADMAP.md) for details.
+Everything below has evidence in this repository. See the [changelog](../../CHANGELOG.md) for details.
 
 - **A live product:** [app.chitvaai.com](https://app.chitvaai.com). You type turns, or speak them where the browser supports speech recognition. Gemini proposes typed nodes and relations on a spatial canvas. AI drafts look different until a person accepts them. Maps are stored in your browser and export to Markdown or JSON.
 - **A guided first run (Chitanion):** on a sample map, three structural moves (park a tangent, surface a tension, lock a decision) are offered one at a time. Each is previewed on hover, applied only when you click, and undone in one step.

@@ -10,6 +10,11 @@ export const APP_URL = 'https://app.chitvaai.com';
 export const REPO_URL = 'https://github.com/chitva-ai/chitva-ai';
 export const LINKEDIN_URL = 'https://www.linkedin.com/company/chitvaai';
 export const DISCUSSIONS_URL = `${REPO_URL}/discussions`;
+/**
+ * The live roadmap: a GitHub Project board. Link to it; never copy its items
+ * or statuses into the site, where they would go stale (docs/ROADMAP.md).
+ */
+export const ROADMAP_URL = 'https://github.com/orgs/chitva-ai/projects/1';
 
 /** A GitHub Discussions category, by slug (governance, ideas, introductions, q-a, knowledge, show-and-tell…). */
 export const discussions = (category: string) => `${DISCUSSIONS_URL}/categories/${category}`;

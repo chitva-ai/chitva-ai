@@ -3,7 +3,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import ContributorOffer from '../components/ContributorOffer.astro';
 import Foundations from '../components/Foundations.astro';
 import Status from '../components/Status.astro';
-import { APP_URL, MANIFESTO, OCCE_RFC, REPO_URL, discussions, repoFile } from '../lib/site';
+import { APP_URL, MANIFESTO, OCCE_RFC, REPO_URL, ROADMAP_URL, discussions, repoFile } from '../lib/site';
 
 const OPPORTUNITIES = `${REPO_URL}/issues?q=is%3Aopen+label%3Aopportunity`;
 
@@ -30,7 +30,7 @@ const steps = [
     actions: [
       { href: '/chitanion', label: 'Ask your own AI agent', note: 'Connect Chitanion to Claude or another AI app. It asks what you want and suggests a first step that fits you.' },
       { href: OPPORTUNITIES, label: 'Browse open opportunities', note: 'Scoped work packages with acceptance criteria, including good first issues.' },
-      { href: repoFile('docs/ROADMAP.md'), label: 'See what is live and what is next', note: 'The roadmap separates Live, In progress, Next and Exploring.' },
+      { href: ROADMAP_URL, label: 'See what is in flight', note: 'The roadmap board is live: Ready items are open to claim, and In progress and In review show who is working on what.' },
       { href: discussions('ideas'), label: 'Explore ideas', note: 'Half-formed ideas are welcome. Nothing there is a commitment yet.' },
       { href: `${repoFile('CONTRIBUTING.md')}#setup`, label: 'Run it locally', note: 'With Node 22 or later: npm run setup, then npm run dev.' },
     ],

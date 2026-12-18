@@ -3,7 +3,7 @@
 The canonical strategic foundation for Chitváài (Chitva AI): why it exists, what it is, where it is going and how we build it.
 
 - **Status:** current · **Last reviewed:** 3 December 2026 · **Owner:** the founder
-- **Scope:** public. What is live and what comes next is in the [roadmap](./ROADMAP.md); shipped changes are in the [changelog](../CHANGELOG.md); engineering decisions live in [`decisions/`](./decisions/).
+- **Scope:** public. What is being worked on and what comes next is on the [roadmap board](https://github.com/orgs/chitva-ai/projects/1) ([how to read it](./ROADMAP.md)); shipped changes are in the [changelog](../CHANGELOG.md); engineering decisions live in [`decisions/`](./decisions/).
 - **Labels used here:** **Live** = running in production today, with evidence · **In progress** = being built now · **Exploring** = direction we intend to test, not a commitment.
 
 ---
@@ -72,7 +72,7 @@ Every product and interface decision is also checked against these four:
 
 ### Chitváài Map
 
-**Live** (verified 3 December 2026; details in the [roadmap](./ROADMAP.md)):
+**Live** (verified 3 December 2026; shipped changes in the [changelog](../CHANGELOG.md)):
 
 - Typed turns, or spoken turns through the browser's speech recognition where supported, are mapped onto a spatial canvas by Gemini as typed graph changes.
 - Node kinds (concept, decision, insight, evidence, action and others) and relations (for example *supports* and *contradicts*) surface tensions and open questions.
@@ -86,11 +86,12 @@ Every product and interface decision is also checked against these four:
 
 - The website on its own domain, chitvaai.com (the site itself is live at [chitva-ai.web.app](https://chitva-ai.web.app)).
 - Opening the repository: licence, contribution guide, issue templates, first work packages ([issues #16–#21](https://github.com/chitva-ai/chitva-ai/issues?q=label%3Aopportunity)).
-- Engineering backlog (see the [roadmap](./ROADMAP.md)): a compiled server bundle in production, code-splitting the main bundle, aligning naming between code and documentation.
+- Engineering backlog (see the [roadmap board](https://github.com/orgs/chitva-ai/projects/1)): a compiled server bundle in production, code-splitting the main bundle, aligning naming between code and documentation.
 
 **Exploring:**
 
 - Sessions shared between several people.
+- Chitcodes on a person's own maps, not only the sample map, with the same consent, preview and undo guarantees.
 - Inputs beyond live speech, such as documents and existing notes.
 - A production environment we own, with CI-driven releases ([ADR-0002](./decisions/0002-own-the-gcp-project.md) is deferred, not rejected).
 
@@ -161,4 +162,4 @@ Contributor details: [`community/BUILD-WITH-US.md`](./community/BUILD-WITH-US.md
 
 ## Appendix: sources
 
-This document consolidates the project's founding notes (brand, naming, product context and the founding sprint record) with the verified state of the repository: the [roadmap](./ROADMAP.md), [decision records](./decisions/) and [eval reports](../evals/reports/). Where an earlier note and the repository disagree, the repository wins. For example, the code is a single Vite, React and Express app rather than the monorepo some early notes describe, and the licences are Apache-2.0 for code and CC-BY-4.0 for documentation (an early draft carried an MIT badge).
+This document consolidates the project's founding notes (brand, naming, product context and the founding sprint record) with the verified state of the repository: the [changelog](../CHANGELOG.md), [decision records](./decisions/) and [eval reports](../evals/reports/). Where an earlier note and the repository disagree, the repository wins. For example, the code is a single Vite, React and Express app rather than the monorepo some early notes describe, and the licences are Apache-2.0 for code and CC-BY-4.0 for documentation (an early draft carried an MIT badge).

@@ -1,72 +1,72 @@
 # Roadmap
 
-What Chitváài Map does today, what is being worked on, and where we intend to go. Strategy and principles live in [`STRATEGY.md`](./STRATEGY.md); the record of shipped changes is the [changelog](../CHANGELOG.md).
+The roadmap is a live GitHub Project: **[Chitváài Roadmap](https://github.com/orgs/chitva-ai/projects/1)**. It is the one place that says what is being worked on, what is ready to pick up and what is waiting on a decision.
 
-*Last reviewed: 16 December 2026.*
+This page explains how to read and use the board. It deliberately lists no work items and no statuses, so it can't fall out of date. If anything here seems to disagree with the board, the board is right.
 
-**Labels** (the same ones used on the website and in the strategy):
+Related: [`STRATEGY.md`](./STRATEGY.md) explains why Chitváài exists and where it is heading. The [changelog](../CHANGELOG.md) records what has shipped, and the [decision records](./decisions/) explain significant technical choices.
 
-- **Live**: in the code on `main` and usable at [app.chitvaai.com](https://app.chitvaai.com) today.
-- **In progress**: being worked on now.
-- **Next**: scoped and published as an issue with acceptance criteria, open for a contributor to pick up.
-- **Exploring**: a direction we intend to test. Not a commitment, and no dates.
+## Views
 
-## Live
-
-### Chitváài Map
-
-- **Conversation to map.** Type a turn, or speak it where the browser supports speech recognition. A server-side Gemini pipeline (`packages/ai/`) proposes typed graph changes: nodes (`concept`, `decision`, `question`, `evidence`, `action`, `insight`) and relations (`supports`, `contradicts`, `branches_from`, `resolves`, `depends_on`, `relates_to`).
-- **Human-owned map.** AI output arrives as a visibly different draft. AI never overwrites nodes a person wrote, accepted or pinned; accepting or dragging a draft makes it the person's and pins it; dismissed titles are never re-proposed. These rules are enforced in `packages/core` and covered by tests.
-- **Insights across the map.** On request, the AI looks for cross-connections and tensions. Results are drafts too.
-- **Chitanion, a guided first run.** New visitors start on a small sample map. Chitanion offers three structural moves, called *Chitcodes*, one at a time:
-  - `/park-tangent` folds an off-topic branch into a collapsible Parking Lot;
-  - `/surface-tension` places two conflicting priorities side by side with a trade-off node;
-  - `/lock-decision` captures a Decision Card with the decision, an owner and an open question.
-
-  Hovering a move highlights the nodes it will touch. Nothing changes until the person clicks. Each move is one atomic Yjs transaction, so `Cmd/Ctrl+Z` restores the previous state exactly. The moves are deterministic and run in the browser (no AI call). The walkthrough can be skipped at any time and replayed from the session menu. Today the moves apply to the sample map only. Code: `packages/core/chitanion.ts`, `src/hooks/useChitanion.ts`, `src/components/Chitanion*.tsx`.
-- **Keyboard first.** `Cmd/Ctrl+K` opens a command palette; undo/redo, quick node creation and tidy layout are a keystroke away.
-- **Local-first storage and open export.** The map is a Yjs CRDT document saved in the browser's localStorage, exportable to Markdown and JSON. Text submitted for mapping is sent to the server and to Gemini.
-- **Bounded latency and visible failures.** Every model call has a deadline and a fallback model; failures return typed errors and structured JSON logs ([ADR-0001](./decisions/0001-bounded-gemini-latency.md)).
-
-### Engineering foundation
-
-- **Quality gate in CI** on every pull request: type-check, unit tests (core invariants, AI pipeline, design system, contributor CLI), production build, a design-token guard and a smoke test of the compiled production server, plus the website's check and build ([`ci.yml`](../.github/workflows/ci.yml)). Contributors run the same gate locally with `npm run check`.
-- **AI-native contributor workflow.** [`AGENTS.md`](../AGENTS.md) gives any AI agent the project's commands, invariants and boundaries; `npm run setup`, `npm run doctor` and `npm run chit -- task <n>` take a newcomer from clone to a scoped task ([ADR-0004](./decisions/0004-agents-md-and-chit-cli.md)).
-- **Synthesis eval.** An 8-case black-box eval (`npm run eval`) measures invariant violations, tension and question recall, summary coverage and latency against any running server. Recorded runs are in [`evals/reports/`](../evals/reports/).
-- **Design system v1.1.** Tokens, components and a Tailwind bridge in [`packages/ui`](../packages/ui/README.md), specified in [`docs/design/DESIGN.md`](./design/DESIGN.md), with tests that keep the spec and the tokens in step and check contrast.
-- **Open repository.** Public, with licences (Apache-2.0 for code, CC-BY-4.0 for documentation), DCO sign-off, a contribution guide, issue templates and the first scoped work packages.
-- **Website.** A static site that works without JavaScript, at [chitvaai.com](https://chitvaai.com), with an Origins explorer and an optional 3D experience ([creative direction](design/WEBSITE-EXPERIENCE.md)). Source in [`site/`](../site/README.md). Merges to `main` deploy it automatically, and pull requests get a preview URL ([runbook](./runbooks/website-deploy.md)).
-
-## In progress
-
-- **Chitanion MCP.** A read-only server that lets a person's own AI agent explain Chitváài, the Manifesto and OCCE, and suggest a first step that fits them from the open opportunities on GitHub. Version 0.1 is hosted at `https://mcp.chitvaai.com/mcp`, so Claude, ChatGPT and other MCP apps connect with nothing to install. It also runs from a clone of this repository, for people who want everything on their own computer. It is ready for community testing ([setup](https://chitvaai.com/chitanion), [guide](../mcp/README.md), [ADR-0006](./decisions/0006-chitanion-mcp.md), [ADR-0007](./decisions/0007-read-opportunities-from-github.md), [ADR-0008](./decisions/0008-hosted-chitanion-mcp.md)).
-- **A founding group of contributors.** This is the initial experiment of the Open Collaboration Community Exchange (OCCE), proposed in [RFC-0001](./rfcs/0001-open-collaboration-community-exchange.md) (section 11). See [Build with us](./community/BUILD-WITH-US.md).
-
-## Next (open for contribution)
-
-Each item is a GitHub issue with context, acceptance criteria and pointers into the code. Comment on the issue before starting.
-
-| Issue | Work package | Size |
+| View | Shows | Use it to |
 |---|---|---|
-| [#16](https://github.com/chitva-ai/chitva-ai/issues/16) | Code-split the main JavaScript bundle (about 530 kB today) | S, good first issue |
-| [#17](https://github.com/chitva-ai/chitva-ai/issues/17) | Expand the synthesis eval: edge cases and multi-run variance | M |
-| [#18](https://github.com/chitva-ai/chitva-ai/issues/18) | Rename `GEMINI_API_KEY` to `CHITVA_AI_GEMINI_API_KEY` with a fallback | S, good first issue |
-| [#19](https://github.com/chitva-ai/chitva-ai/issues/19) | Keyboard graph traversal and an ARIA tree for the canvas | L |
-| [#20](https://github.com/chitva-ai/chitva-ai/issues/20) | Resolve the provenance label mismatch (needs a decision first) | M |
-| [#21](https://github.com/chitva-ai/chitva-ai/issues/21) | Architecture diagram and data-flow document | S, good first issue |
+| [Board](https://github.com/orgs/chitva-ai/projects/1/views/2) | Every item, one column per status | See the whole picture at a glance |
+| [All items](https://github.com/orgs/chitva-ai/projects/1/views/1) | Every item as a table with all its fields | Sort, filter and search |
+| [Ready for agents](https://github.com/orgs/chitva-ai/projects/1/views/3) | `Ready` items that an AI agent can do, directed and reviewed by a person | Pick up agent-sized work |
+| [Needs founder](https://github.com/orgs/chitva-ai/projects/1/views/4) | Decisions and reviews waiting on the founder | See what is blocked, and on what |
+| [By area](https://github.com/orgs/chitva-ai/projects/1/views/5) | Items grouped by area | Find work in the part of the project you know |
 
-Other known gaps, not yet written up as issues:
+## Status
 
-- `npm run build` produces a compiled server bundle (`build/server.mjs`), and CI now proves that it starts and serves. The current release path has not been verified to use it, so production may still compile TypeScript at start-up ([#29](https://github.com/chitva-ai/chitva-ai/issues/29)).
-- The canvas has not had an accessibility or first-run usability review beyond the items in #19.
+**Status** is the source of truth for where an item stands. The right-hand column shows how it maps to the labels used on the website and in the strategy.
 
-## Exploring
+| Status | Meaning | Public label |
+|---|---|---|
+| Backlog | Known, but not yet scoped well enough to start | Not shown |
+| Ready | Scoped, with acceptance criteria, and open for someone to claim | Next |
+| In progress | Claimed by a named person, who is working on it with or without an agent | In progress |
+| In review | A pull request is open and waiting for review | In progress |
+| Needs founder | Waiting on a decision or an action only the founder can take | Not shown |
+| Done | Merged, or closed as finished | Live, once released |
 
-- **The wider OCCE exchange.** Opportunities beyond Chitváài, contribution evidence from more sources, and participation or financial mechanisms only with documented agreements, as [RFC-0001](./rfcs/0001-open-collaboration-community-exchange.md) proposes (sections 6 and 8). Its open questions are for discussion in Governance.
-- **Chitcodes beyond the sample map.** Offering structural moves on a person's own maps, with the same consent, preview and undo guarantees.
-- **Shared sessions.** Several people mapping one conversation in real time. The CRDT foundation is in place; the collaborative experience is not built.
-- **Inputs beyond live dialogue,** such as documents and existing notes.
-- **Integrations** that connect maps to other tools through MCP and open APIs, starting with a short design note. (Chitanion MCP shares knowledge about the project; it does not read or write maps.)
-- **Chitváài Graph:** knowledge connected across sessions, for a person and then a team.
-- **Chitváài Studio:** a deeper workspace for systems thinking and complex problems.
-- **An owned production environment with CI-driven releases.** Designed and deferred, not rejected ([ADR-0002](./decisions/0002-own-the-gcp-project.md), [deploy runbook](./runbooks/deploy.md)).
+Merged app changes reach [app.chitvaai.com](https://app.chitvaai.com) only when they are released ([runbook](./runbooks/release-ai-studio.md)). The website deploys on every merge to `main`.
+
+*Exploring* directions are not on the board. They are ideas, not commitments: they live in [Discussions › Ideas](https://github.com/chitva-ai/chitva-ai/discussions/categories/ideas) and in the product direction section of the [strategy](./STRATEGY.md) until someone scopes one into an issue.
+
+## Fields
+
+- **Area:** the part of the project an item belongs to, such as the app, the AI pipeline, the website, infrastructure and CI, documentation or community.
+- **Size:** rough effort (S, M or L). Items carry no dates.
+- **Owner type:** who can do it. *Founder* means a decision or access only the founder has. *Agent* means an AI agent can do it, directed and reviewed by a person. *Contributor* means it is open to anyone, with or without an agent.
+- **Conflicts with:** pull requests or files the item overlaps. If one of them changes, rebase on `main` before asking for review.
+
+GitHub's own fields (assignees, labels, linked pull requests, parent issue and sub-issue progress) work as usual.
+
+## How an item moves
+
+1. **Added.** New issues and pull requests in this repository are added to the board automatically. Founder decisions and operational tasks can start as draft cards, with generic titles only: private operational details stay outside GitHub.
+2. **Scoped.** A maintainer makes sure the issue has acceptance criteria, sets Area, Size and Owner type, and moves it to `Ready`.
+3. **Claimed.** Comment on the issue or assign yourself before you start, then move it to `In progress`. Take one item at a time, on its own branch (and, for agents, its own git worktree).
+4. **Reviewed.** Open a pull request that links the issue (`Closes #n`) and move the item to `In review`.
+5. **Done.** When the pull request merges or the issue closes, the board marks the item `Done` automatically.
+
+Anything that only the founder can decide or do goes to `Needs founder`, with the question stated on the item. Agents never merge pull requests or deploy.
+
+## Proposing work
+
+- **An idea:** start a thread in [Discussions › Ideas](https://github.com/chitva-ai/chitva-ai/discussions/categories/ideas). Nothing there is a commitment.
+- **A concrete piece of work:** open an issue with the [Contribution opportunity form](https://github.com/chitva-ai/chitva-ai/issues/new?template=opportunity.yml). It lands on the board in `Backlog`.
+- **A larger initiative:** one thread in Discussions › Initiatives, with its tasks as issues on the board ([collaboration guide](./community/COLLABORATION.md)).
+
+## From the terminal
+
+- `npm run chit -- task` lists open opportunities, and `npm run chit -- task <n>` prints an agent-ready brief for issue `n`.
+- `gh project item-list 1 --owner chitva-ai --format json` reads the board itself. It needs the `read:project` scope: `gh auth refresh -s read:project`.
+
+Agents read an item's status from the board, never from a copy in a file.
+
+## Keeping it true
+
+- When work starts, moves, stalls or finishes, update the item on the board. Don't copy status into documents or the website: link to the board instead.
+- Record user-visible changes in the [changelog](../CHANGELOG.md) under *Unreleased*.
+- Change this page only when the way the board works changes, such as a new status, field or view.
