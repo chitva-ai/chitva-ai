@@ -1,7 +1,7 @@
 // Copy the documents Chitanion reads into .deploy/, laid out as in the repository,
 // so the container image answers from the same text as this commit. Run it before
 // building the image (docs/runbooks/chitanion-remote.md). .deploy/ is git-ignored.
-import { cpSync, mkdirSync, rmSync } from 'node:fs';
+import { cpSync, mkdirSync, realpathSync, rmSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DOCS } from '../src/knowledge.ts';
@@ -20,7 +20,8 @@ export function stage(out: URL = new URL('../.deploy/', import.meta.url)): strin
   return paths;
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+// Compared as real file paths, so a space, a Windows path or a symlink in the checkout still counts.
+if (process.argv[1] && fileURLToPath(import.meta.url) === realpathSync(process.argv[1])) {
   const paths = stage();
   console.log(`Staged ${paths.length} documents in mcp/.deploy/:\n${paths.map((p) => `  ${p}`).join('\n')}`);
 }

@@ -108,7 +108,7 @@ Answer as much or as little as you like. "I'd rather not say" works too.
 | Claude Desktop doesn't list it | Check that the JSON is valid, quit the app completely and reopen it. Logs on macOS: `~/Library/Logs/Claude/mcp-server-chitanion.log` |
 | "already exists" in Claude Code | `claude mcp remove chitanion --scope user`, then add it again |
 | It stopped after you moved the folder | The configuration holds the old path. Run `npm run connect` and replace it |
-| The answers look out of date | `git pull`, then `npm ci` in `mcp/`, and restart your client |
+| The answers look out of date | Hosted: they change when the maintainers redeploy, so say so in [Q&A](https://github.com/chitva-ai/chitva-ai/discussions/categories/q-a). On your computer: `git pull`, then `npm ci` in `mcp/`, and restart your client |
 
 To disconnect: remove the connector in your app's settings, run `claude mcp remove chitanion --scope user`, or delete the `chitanion` entry from the Claude Desktop configuration. Still stuck? Ask in [Q&A](https://github.com/chitva-ai/chitva-ai/discussions/categories/q-a) with the output of `npm run connect`.
 

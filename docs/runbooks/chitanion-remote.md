@@ -12,7 +12,7 @@ The hosted server is the same code as `mcp/`, run on Cloud Run in the `chitva-ai
 
 ## First deploy (once)
 
-1. **Billing.** Cloud Run needs billing on the project. Link a billing account (Firebase: upgrade to Blaze) and **set a budget alert** at a small amount, such as 5 USD a month. The one-instance limit below caps the worst case.
+1. **Billing.** Cloud Run needs billing on the project. Link a billing account (Firebase: upgrade to Blaze) and **set a budget alert** at a small amount, such as 5 USD a month. The one-instance limit below keeps the cost of abuse low, but it is a scaling limit, not a hard cap, so the alert is the backstop.
 
 2. **APIs and a runtime identity with no permissions:**
 

@@ -47,7 +47,7 @@ const fixes = [
   { q: 'It works in the terminal but not in Claude Desktop', a: 'Desktop apps often can’t find <code>node</code> by name. Use the full path that <code>npm run connect</code> prints.' },
   { q: 'Claude Desktop doesn’t show Chitanion', a: 'Check that the file is valid JSON: a missing comma is the usual cause. Then quit the app completely, not just the window, and open it again.' },
   { q: 'It stopped working after I moved the folder', a: 'Your app still has the old location. Run <code>npm run connect</code> again and replace the entry.' },
-  { q: 'The answers look out of date', a: 'Run <code>git pull</code> and <code>npm ci</code> in the <code>mcp</code> folder, then restart your AI app.' },
+  { q: 'The answers look out of date', a: `On the hosted address, answers change when the maintainers redeploy it, so tell them in <a href="${discussions('q-a')}">Q&amp;A on GitHub</a>. On your computer, run <code>git pull</code> and <code>npm ci</code> in the <code>mcp</code> folder, then restart your AI app.` },
   { q: 'I want to remove it', a: 'Remove the connector in your app’s settings. On your computer: in Claude Code, run <code>claude mcp remove chitanion --scope user</code>. In Claude Desktop, delete the <code>chitanion</code> entry. Then delete the folder.' },
 ];
 ---

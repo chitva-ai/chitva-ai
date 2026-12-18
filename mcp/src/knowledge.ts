@@ -3,7 +3,8 @@
  *
  * The text is never copied here: every topic points at sections of the
  * reviewed documents in docs/, read from this clone when a tool is called. So
- * `git pull` is the update mechanism, an answer can always cite its source, and
+ * `git pull` (or, for the hosted server, a redeploy) is the update mechanism, an
+ * answer can always cite its source, and
  * a renamed heading fails a test instead of going quietly stale.
  */
 import { readFileSync } from 'node:fs';
