@@ -20,8 +20,9 @@ export function stage(out: URL = new URL('../.deploy/', import.meta.url)): strin
   return paths;
 }
 
-// Compared as real file paths, so a space, a Windows path or a symlink in the checkout still counts.
-if (process.argv[1] && fileURLToPath(import.meta.url) === realpathSync(process.argv[1])) {
+// Both sides as real file paths, so a space, a Windows path or a symlink in the checkout still
+// counts, with or without --preserve-symlinks-main.
+if (process.argv[1] && realpathSync(fileURLToPath(import.meta.url)) === realpathSync(process.argv[1])) {
   const paths = stage();
   console.log(`Staged ${paths.length} documents in mcp/.deploy/:\n${paths.map((p) => `  ${p}`).join('\n')}`);
 }
