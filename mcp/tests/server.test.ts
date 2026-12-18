@@ -97,17 +97,29 @@ test('opportunities are read from GitHub, with links beside them', async () => {
   assert.equal(person.data.openWork, undefined, 'internal detail');
 });
 
-test('when GitHub has more than one page of opportunities, discovery says these are the first 100', async () => {
+/** What discovery says when GitHub's answer differs from the usual one. */
+async function discoveryMessage(change: object, args: Json = {}) {
   const [a, b] = InMemoryTransport.createLinkedPair();
-  const firstPage: FindIssues = async () => ({ ...(await findIssues()), allIssues: false } as Awaited<ReturnType<FindIssues>>);
-  const partial = new Client({ name: 'test', version: '0' });
-  await Promise.all([createServer(firstPage).connect(b), partial.connect(a)]);
-  const res = await partial.callTool({ name: 'discover_opportunities', arguments: { skills: ['underwater welding'] } });
-  const { message } = res.structuredContent as { message: string };
-  assert.match(message, /these are the first 100/);
-  assert.match(message, /give them the link to all open opportunities/);
-  assert.doesNotMatch(message, /this is everything/);
-  await partial.close();
+  const changed: FindIssues = async () => ({ ...(await findIssues()), ...change } as Awaited<ReturnType<FindIssues>>);
+  const other = new Client({ name: 'test', version: '0' });
+  await Promise.all([createServer(changed).connect(b), other.connect(a)]);
+  const res = await other.callTool({ name: 'discover_opportunities', arguments: args });
+  await other.close();
+  return (res.structuredContent as { message: string }).message;
+}
+
+test('when GitHub has more than one page of opportunities, discovery says only the first 100 were read', async () => {
+  const unmatched = await discoveryMessage({ allIssues: false }, { skills: ['underwater welding'] });
+  assert.match(unmatched, /only the first 100 were read/);
+  assert.match(unmatched, /give them the link to all open opportunities/);
+  assert.doesNotMatch(unmatched, /this is everything/);
+  const empty = await discoveryMessage({ allIssues: false, issues: [] });
+  assert.match(empty, /only the first 100 were read/, 'a first page of pull requests alone is not an empty list');
+  assert.doesNotMatch(empty, /Nothing is open/);
+});
+
+test('when pull requests were not all checked, discovery tells the agent what to leave out', async () => {
+  assert.match(await discoveryMessage({ pullRequestsChecked: false }), /leave it out if it has an assignee or a linked pull request/);
 });
 
 test('when GitHub does not answer, the same tools give links and name no issue', async () => {

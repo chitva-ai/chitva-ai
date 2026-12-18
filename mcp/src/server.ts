@@ -279,12 +279,12 @@ function registerTools(server: McpServer, findIssues: FindIssues) {
       const live = found.ok && issues.length > 0;
       const messages = [
         !found.ok && `${found.reason}, so here are links instead.`,
-        found.ok && !issues.length && 'Nothing is open on GitHub right now. Suggest a way in that needs no issue.',
+        found.ok && !issues.length && found.allIssues && 'Nothing is open on GitHub right now. Suggest a way in that needs no issue.',
         live && (!matched || (!!skills?.length && !wanted.size)) && (found.allIssues
           ? 'Nothing open clearly matches what they shared, so this is everything. Say so rather than force a fit.'
           : 'Nothing here clearly matches what they shared. Say so, and give them the link to all open opportunities.'),
-        live && !found.allIssues && 'GitHub has more open opportunities than one page holds, so these are the first 100. The rest are behind the link to all open opportunities.',
-        live && !found.pullRequestsChecked && 'Open pull requests could not be checked, so some of these may be in progress.',
+        found.ok && !found.allIssues && 'GitHub has more open opportunities than one page holds, so only the first 100 were read. Name only issues listed here; the rest are behind the link to all open opportunities.',
+        live && !found.pullRequestsChecked && 'Open pull requests could not be checked, so some of these may be in progress. Open an issue before suggesting it, and leave it out if it has an assignee or a linked pull request.',
       ].filter((m) => m !== false);
       const howToUse = live ? USE_THE_LIST : READ_THE_LIST;
       // Nothing recognised in their skills is no reason to show less.
