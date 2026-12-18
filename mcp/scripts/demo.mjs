@@ -16,7 +16,7 @@ const call = async (why, name, args) => {
   return result.structuredContent;
 };
 
-console.log(`Connected to ${client.getServerVersion().title} ${client.getServerVersion().version} over stdio (MCP ${client.getNegotiatedProtocolVersion()})`);
+console.log(`Connected to ${client.getServerVersion().title} ${client.getServerVersion().version} over ${process.env.CHITANION_URL ?? 'stdio'} (MCP ${client.getNegotiatedProtocolVersion()})`);
 await call('Explain Chitváài', 'discover_chitvaai', { depth: 'brief' });
 await call('Explore the Manifesto', 'explore_manifesto', { principle: 2 });
 await call('Explore OCCE, and the opportunity behind it', 'explore_occe', { depth: 'brief' });

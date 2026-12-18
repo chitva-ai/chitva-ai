@@ -39,7 +39,7 @@ What Chitváài Map does today, what is being worked on, and where we intend to 
 
 ## In progress
 
-- **Chitanion MCP.** A local, read-only server that lets a person's own AI agent explain Chitváài, the Manifesto and OCCE, and suggest a first step that fits them. Version 0.1 runs from a clone of this repository and is ready for community testing ([guide](../mcp/README.md), [ADR-0006](./decisions/0006-chitanion-mcp.md)).
+- **Chitanion MCP.** A read-only server that lets a person's own AI agent explain Chitváài, the Manifesto and OCCE, and suggest a first step that fits them from the open opportunities on GitHub. Version 0.1 is hosted at `https://mcp.chitvaai.com/mcp`, so Claude, ChatGPT and other MCP apps connect with nothing to install. It also runs from a clone of this repository, for people who want everything on their own computer. It is ready for community testing ([setup](https://chitvaai.com/chitanion), [guide](../mcp/README.md), [ADR-0006](./decisions/0006-chitanion-mcp.md), [ADR-0007](./decisions/0007-read-opportunities-from-github.md), [ADR-0008](./decisions/0008-hosted-chitanion-mcp.md)).
 - **A founding group of contributors.** This is the initial experiment of the Open Collaboration Community Exchange (OCCE), proposed in [RFC-0001](./rfcs/0001-open-collaboration-community-exchange.md) (section 11). See [Build with us](./community/BUILD-WITH-US.md).
 
 ## Next (open for contribution)

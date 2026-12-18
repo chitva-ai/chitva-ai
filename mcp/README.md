@@ -2,11 +2,40 @@
 
 **Explore Chitváài with your own AI agent.** Connect Chitanion to Claude Code, Claude Desktop or another [MCP](https://modelcontextprotocol.io) client. Your agent can then explain the mission, the [Manifesto](../docs/MANIFESTO.md) and the [OCCE proposal](../docs/rfcs/0001-open-collaboration-community-exchange.md), ask what you want to do, and suggest one next step that fits you.
 
-It runs on your computer, only reads, and needs no account or API key. (Chitanion is also the guide inside [Chitváài Map](https://app.chitvaai.com). This is the same idea, brought to your own agent.)
+Add the hosted address to your AI app, or run it on your computer. Either way it only reads, and needs no account or API key. (Chitanion is also the guide inside [Chitváài Map](https://app.chitvaai.com). This is the same idea, brought to your own agent.)
 
-## Connect
+## Connect without installing
 
-You need [Node.js](https://nodejs.org) 22.18 or newer and git.
+Add this address to your AI app as a remote MCP server. There is no key and no sign-in.
+
+```text
+https://mcp.chitvaai.com/mcp
+```
+
+**Claude** (web, desktop and mobile). In Settings, open **Connectors**, choose **Add custom connector** and paste the address. On the Free plan you can add one custom connector.
+
+**Claude Code.** Run this once. Chitanion is then available in every project:
+
+```bash
+claude mcp add --transport http --scope user chitanion https://mcp.chitvaai.com/mcp
+```
+
+**ChatGPT.** In the sidebar, open **Plugins**, choose **Add** and add a custom MCP server. Fill in:
+
+- **Name:** Chitanion
+- **Description** (optional): Understand Chitváài and find a first contribution that fits you.
+- **Connection:** Server URL, with the address above
+- **Authentication:** No authentication
+
+ChatGPT warns about every custom MCP server. Chitanion only reads, and asks for no sign-in. Tick **I understand and want to continue**, then choose **Create as a plugin**. If you don't see **Plugins**, your plan or app version doesn't offer custom MCP servers yet.
+
+**Any other MCP client.** Add a remote (Streamable HTTP) server at the address. It needs no headers.
+
+The server is stateless and read-only. Discovery: a [Server Card](https://modelcontextprotocol.io/seps/2127-mcp-server-cards) at `https://mcp.chitvaai.com/mcp/server-card`.
+
+## Run it on your computer
+
+Choose this to keep everything you say on your computer, or to work on Chitanion itself. You need [Node.js](https://nodejs.org) 22.18 or newer and git.
 
 ```bash
 git clone https://github.com/chitva-ai/chitva-ai.git
@@ -68,32 +97,35 @@ Answer as much or as little as you like. "I'd rather not say" works too.
 
 - All tools are read-only. Chitanion cannot change files, post to GitHub or claim work for you.
 - It saves nothing. What you share is used for that one answer.
-- It uses the network for one thing: when you look for work, it asks GitHub for the public list of open issues and pull requests, without a login. Nothing you said is sent; matching happens on your computer. If GitHub doesn't answer, you get links instead.
+- **Hosted:** your app sends what you share to Chitanion on chitvaai.com, which uses it for that answer and doesn't log it. Our host, Google Cloud, records each request's time, network address and app name, as for any website, never what you said. **On your computer:** nothing you say leaves it.
+- It calls out for one thing: when you look for work, it asks GitHub for the public list of open issues and pull requests. Nothing you said is sent to GitHub; matching happens in Chitanion. If GitHub doesn't answer, you get links instead.
 - Anyone can open an issue, so Chitanion passes on only titles, labels and links, and tells your agent to treat them as information, not instructions.
 - Your AI client still sends your conversation, including Chitanion's answers, to its own model provider, under that provider's terms.
-- Your client may ask before it uses a tool. Allowing Chitanion's tools lets them read this clone's public documents and that public list, and nothing else.
+- Your client may ask before it uses a tool. Allowing Chitanion's tools lets them read the project's public documents and that public list, and nothing else.
 
 ## Troubleshooting
 
 | Symptom | Fix |
 |---|---|
-| Anything unclear | Run `npm run connect` in `mcp/`. It names the problem |
+| Claude can't add the hosted address | Paste the whole address, including `/mcp`. Check that `https://mcp.chitvaai.com/health` answers `ok`; if not, run Chitanion on your computer for now |
+| Anything unclear (on your computer) | Run `npm run connect` in `mcp/`. It names the problem |
 | "Dependencies are not installed" | `npm ci` in `mcp/` |
 | "Node … is too old" | Install the latest LTS release of Node, then connect again. Versions 23.0 to 23.5 are too old as well |
 | Works in a terminal, fails in Claude Desktop | Desktop apps may not find `node`. Use the full path that `npm run connect` prints |
 | Claude Desktop doesn't list it | Check that the JSON is valid, quit the app completely and reopen it. Logs on macOS: `~/Library/Logs/Claude/mcp-server-chitanion.log` |
 | "already exists" in Claude Code | `claude mcp remove chitanion --scope user`, then add it again |
 | It stopped after you moved the folder | The configuration holds the old path. Run `npm run connect` and replace it |
-| The answers look out of date | `git pull`, then `npm ci` in `mcp/`, and restart your client |
+| The answers look out of date | Hosted: they change when the maintainers redeploy, so say so in [Q&A](https://github.com/chitva-ai/chitva-ai/discussions/categories/q-a). On your computer: `git pull`, then `npm ci` in `mcp/`, and restart your client |
 
-To disconnect: `claude mcp remove chitanion --scope user`, or delete the `chitanion` entry from the Claude Desktop configuration. Still stuck? Ask in [Q&A](https://github.com/chitva-ai/chitva-ai/discussions/categories/q-a) with the output of `npm run connect`.
+To disconnect: remove the connector in your app's settings, run `claude mcp remove chitanion --scope user`, or delete the `chitanion` entry from the Claude Desktop configuration. Still stuck? Ask in [Q&A](https://github.com/chitva-ai/chitva-ai/discussions/categories/q-a) with the output of `npm run connect`.
 
 ## Develop
 
 ```bash
 npm run lint        # type-check
-npm test            # unit tests, plus real client connections over stdio
+npm test            # unit tests, plus real client connections over stdio and HTTP
 npm run demo        # the whole journey in your terminal, no AI needed
+npm run serve       # the HTTP server on http://127.0.0.1:8787/mcp (CHITANION_URL=… npm run demo talks to it)
 npx @modelcontextprotocol/inspector node bin/chitanion-mcp.mjs   # explore by hand
 ```
 
@@ -104,10 +136,14 @@ npx @modelcontextprotocol/inspector node bin/chitanion-mcp.mjs   # explore by ha
 | `src/server.ts` | Tools, resources, the prompt and the instructions agents receive |
 | `src/knowledge.ts` | Which section of which document answers each topic |
 | `src/journey.ts` | Personalisation: what to ask, how work is matched, the next action |
-| `src/github.ts` | The open issues, read from GitHub. The only file that uses the network |
+| `src/http.ts` | The hosted server: the HTTP endpoint, Server Card, limits and CORS |
+| `src/github.ts` | The open issues, read from GitHub. The only file that makes requests |
 | `src/opportunities.ts` | Ways to take part, and the filtered links to open issues on GitHub |
-| `bin/`, `scripts/` | Launcher, `connect`, `demo` |
+| `bin/`, `scripts/` | Launchers for stdio and HTTP, `connect`, `demo`, `stage` |
+| `Dockerfile` | The hosted server's image. Deploying it: [runbook](../docs/runbooks/chitanion-remote.md) |
 
 **Changing what it says.** Text comes straight from `docs/` and `CONTRIBUTING.md`, so edit it there. If you rename a heading, a test tells you which topic to update. Opportunities need no update here: Chitanion reads the issues labelled `opportunity` from GitHub and never copies them. If you rename an issue label, update `LABEL_FOR` and `LABELS_IN` in `src/opportunities.ts`.
 
-Why it is built this way: [ADR-0006](../docs/decisions/0006-chitanion-mcp.md) and, for GitHub, [ADR-0007](../docs/decisions/0007-read-opportunities-from-github.md).
+The hosted server answers from the documents it was deployed with, so a change to them reaches it at the next deploy.
+
+Why it is built this way: [ADR-0006](../docs/decisions/0006-chitanion-mcp.md); for GitHub, [ADR-0007](../docs/decisions/0007-read-opportunities-from-github.md); for the hosted server, [ADR-0008](../docs/decisions/0008-hosted-chitanion-mcp.md).
