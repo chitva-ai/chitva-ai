@@ -56,13 +56,13 @@ test('marks the section being read in the header and the tab bar, and moves with
   page.move({ origins: false, map: false, approach: false, direction: false, build: false });
   assert.deepEqual(page.marked(), ['', ''], 'nothing over the hero');
   page.move({ origins: true });
-  assert.deepEqual(page.marked(), ['Origins', 'Origins']);
+  assert.deepEqual(page.marked(), ['', ''], 'Origins has no link of its own');
   page.move({ origins: false, map: true });
   assert.deepEqual(page.marked(), ['Product', 'Product']);
 });
 
 test('clears the mark in a section with no link of its own', () => {
-  for (const id of ['approach', 'direction', 'build']) {
+  for (const id of ['origins', 'approach', 'direction', 'build']) {
     const page = setUp();
     page.move({ map: true });
     page.move({ map: false, [id]: true });
@@ -70,7 +70,7 @@ test('clears the mark in a section with no link of its own', () => {
   }
 });
 
-test('marks one link where two sections meet in the band: the later section, in either scroll direction', () => {
+test('where two sections meet in the band, the later one decides, in either scroll direction', () => {
   const page = setUp();
   page.move({ origins: true });
   page.move({ map: true });
@@ -79,7 +79,7 @@ test('marks one link where two sections meet in the band: the later section, in 
   page.move({ origins: true });
   assert.deepEqual(page.marked(), ['Product', 'Product'], 'scrolling up');
   page.move({ map: false });
-  assert.deepEqual(page.marked(), ['Origins', 'Origins']);
+  assert.deepEqual(page.marked(), ['', ''], 'back in Origins, which has no link');
 });
 
 test('leaves links to other pages alone', () => {

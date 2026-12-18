@@ -4,6 +4,10 @@ Notable changes to Chitváài Map and this repository. The format follows [Keep 
 
 ## [Unreleased]
 
+### Changed
+
+- **Website: MCP in the navigation, and Explore with your AI in the hero.** The header and the phone tab bar now lead to Product, Manifesto, OCCE, MCP and Contribute. MCP opens `/chitanion` and has a plug icon. Origins, which sits right after the hero, stays on the home page and in the command palette. On the home page, the second button is now **Explore with your AI**, also leading to `/chitanion`. It replaces Build with us, which is still on the home page and one tap away under Contribute.
+
 ### Added
 
 - **Chitanion MCP without installing.** Add `https://mcp.chitvaai.com/mcp` to Claude (a custom connector), ChatGPT (a custom MCP server under Plugins) or another MCP app: no Node.js, git or key, and it works in web and phone apps. The hosted server is the same read-only code, stateless, and doesn't save or log what you share. chitvaai.com/chitanion shows the steps for each app; running it on your computer is still supported. [ADR-0008](docs/decisions/0008-hosted-chitanion-mcp.md), [runbook](docs/runbooks/chitanion-remote.md). ([#68](https://github.com/chitva-ai/chitva-ai/pull/68))

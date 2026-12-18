@@ -2,10 +2,10 @@
  * Primary navigation, shared by the header (wide screens) and the tab bar
  * (phones and tablets), so the two can't drift.
  *
- * Two sections of the home page, then the pages a contributor needs: the
- * foundations (why and how) and the journey into the work. Approach,
- * Direction and Build with us stay reachable from the home page and the
- * command palette.
+ * The product on the home page, the foundations (why and how), Chitanion MCP,
+ * where a visitor explores all of it with their own AI app, and the journey
+ * into the work. Origins sits right after the hero; it, Approach, Direction
+ * and Build with us stay reachable from the home page and the command palette.
  *
  * `icon` is the tab's drawing: the children of a 24×24 SVG, stroked. The tab bar
  * has room for five links at 320px (tests/nav.test.mjs); Search stays in the header.
@@ -17,12 +17,6 @@ export interface NavLink {
 }
 
 export const NAV_LINKS: NavLink[] = [
-  {
-    href: '/#origins',
-    label: 'Origins',
-    // A sprout.
-    icon: '<path d="M12 21v-8M8 21h8"/><path d="M12 13c0-4-2.5-6.5-7-6.5 0 4 2.5 6.5 7 6.5Z"/><path d="M12 11c0-3.6 2.4-6 6.5-6 0 3.6-2.4 6-6.5 6Z"/>',
-  },
   {
     href: '/#map',
     label: 'Product',
@@ -40,6 +34,12 @@ export const NAV_LINKS: NavLink[] = [
     label: 'OCCE',
     // People: the open community.
     icon: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M15.5 4.8a3.5 3.5 0 0 1 0 6.4M18 14.6c2.1.9 3.5 2.8 3.5 5.4"/>',
+  },
+  {
+    href: '/chitanion',
+    label: 'MCP',
+    // A plug: connect your own AI app.
+    icon: '<path d="M9 3v5M15 3v5"/><path d="M6.5 8h11v3a5.5 5.5 0 0 1-11 0Z"/><path d="M12 16.5V21"/>',
   },
   {
     href: '/contribute',

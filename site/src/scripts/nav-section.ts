@@ -3,8 +3,8 @@
  * (aria-current="location" on its link, in the header and the tab bar).
  *
  * The section being read is the one crossing a thin band 40% down the screen.
- * Over the hero, or a section with no link of its own (Approach, Direction,
- * Build with us), nothing is marked. Without this script nothing is either.
+ * Over the hero, or a section with no link of its own (Origins, Approach,
+ * Direction, Build with us), nothing is marked. Without this script nothing is either.
  */
 export function initNavSection() {
   const links = [...document.querySelectorAll<HTMLAnchorElement>('nav[aria-label="Primary"] a[href^="/#"]')];
