@@ -20,7 +20,7 @@ const onGitHub = (number: number, title: string, labels: string[], taken?: strin
   number, title, labels, url: `https://github.com/chitva-ai/chitva-ai/issues/${number}`, status: taken ? 'in_progress' : 'open', ...(taken && { note: taken }),
 });
 const findIssues: FindIssues = async () => ({
-  ok: true, checkedAt: '2026-12-16T00:00:00.000Z', pullRequestsChecked: true,
+  ok: true, checkedAt: '2026-12-16T00:00:00.000Z', pullRequestsChecked: true, allIssues: true,
   issues: [onGitHub(21, 'Overview', ['documentation'], 'Pull request #49 already covers it.'), onGitHub(19, 'Keyboard support', ['accessibility', 'frontend']), onGitHub(16, 'Split the bundle', ['performance'])],
 });
 
@@ -95,6 +95,19 @@ test('opportunities are read from GitHub, with links beside them', async () => {
   const person = await call('personalize_journey', { intention: 'contribute', skills: ['accessibility'] });
   assert.match(person.data.nextAction.do, /#19/);
   assert.equal(person.data.openWork, undefined, 'internal detail');
+});
+
+test('when GitHub has more than one page of opportunities, discovery says these are the first 100', async () => {
+  const [a, b] = InMemoryTransport.createLinkedPair();
+  const firstPage: FindIssues = async () => ({ ...(await findIssues()), allIssues: false } as Awaited<ReturnType<FindIssues>>);
+  const partial = new Client({ name: 'test', version: '0' });
+  await Promise.all([createServer(firstPage).connect(b), partial.connect(a)]);
+  const res = await partial.callTool({ name: 'discover_opportunities', arguments: { skills: ['underwater welding'] } });
+  const { message } = res.structuredContent as { message: string };
+  assert.match(message, /these are the first 100/);
+  assert.match(message, /give them the link to all open opportunities/);
+  assert.doesNotMatch(message, /this is everything/);
+  await partial.close();
 });
 
 test('when GitHub does not answer, the same tools give links and name no issue', async () => {

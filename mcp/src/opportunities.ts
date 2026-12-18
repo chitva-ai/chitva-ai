@@ -51,7 +51,7 @@ export function opportunityLinks(labels: string[], startSmall = false): Link[] {
 
 /** Sent with every link to issues: an agent without a list must not fill the gap itself. */
 export const READ_THE_LIST =
-  'Chitanion links to the live list on GitHub and holds no copy. If you can open web pages, read the first link and suggest one issue that fits, or at most three; if it is empty, use the next link. If you cannot, give the person the link and say what to look for. Never name, number or describe an issue you have not read there.';
+  'Chitanion links to the live list on GitHub and holds no copy. If you can open web pages, read the first link and suggest one issue that fits, or at most three, leaving out any with an assignee or a linked pull request; if it is empty, use the next link. If you cannot, give the person the link and say what to look for. Never name, number or describe an issue you have not read there.';
 
 /** A way to take part that is always open. Each one is described in `doc`. */
 export interface Pathway {

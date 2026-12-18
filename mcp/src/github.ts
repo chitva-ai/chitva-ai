@@ -24,7 +24,8 @@ export interface Issue {
   /** Why it is in progress. */
   note?: string;
 }
-export type Lookup = { ok: true; checkedAt: string; issues: Issue[]; pullRequestsChecked: boolean } | { ok: false; reason: string };
+/** `allIssues` is false when GitHub has more open opportunities than one page holds (100). */
+export type Lookup = { ok: true; checkedAt: string; issues: Issue[]; pullRequestsChecked: boolean; allIssues: boolean } | { ok: false; reason: string };
 export type FindIssues = () => Promise<Lookup>;
 
 /** Anyone can open an issue with the opportunity form, so a title is untrusted: one short line, nothing hidden. */
@@ -55,7 +56,8 @@ async function read<T>(url: string, fetcher: typeof fetch): Promise<{ items: T[]
   return { items: found as T[], more: /rel="next"/.test(res.headers.get('link') ?? '') };
 }
 
-async function lookUp(fetcher: typeof fetch, now: () => number): Promise<Lookup> {
+/** The answer, and whether a request failed, so that it is worth asking again soon. */
+async function lookUp(fetcher: typeof fetch, now: () => number): Promise<{ answer: Lookup; retry: boolean }> {
   try {
     const [issues, pulls] = await Promise.all([
       read<ApiIssue>(REQUESTS[0], fetcher),
@@ -63,11 +65,12 @@ async function lookUp(fetcher: typeof fetch, now: () => number): Promise<Lookup>
       read<ApiPull>(REQUESTS[1], fetcher).catch(() => null),
     ]);
     const covered = new Map((pulls?.items ?? []).flatMap((p) => closes(p.body).map((n) => [n, p.number] as const)));
-    return {
+    const answer: Lookup = {
       ok: true,
       checkedAt: new Date(now()).toISOString(),
       // Past one page, a pull request that covers an issue may be on the next: two requests, no more.
       pullRequestsChecked: pulls !== null && !pulls.more,
+      allIssues: !issues.more,
       issues: issues.items
         .filter((i) => !i.pull_request && Number.isInteger(i.number))
         .map((i): Issue => {
@@ -78,8 +81,9 @@ async function lookUp(fetcher: typeof fetch, now: () => number): Promise<Lookup>
           return { number: i.number, title: plainTitle(i.title), url: `${REPO_URL}/issues/${i.number}`, labels, status, ...(note && { note }) };
         }),
     };
+    return { answer, retry: pulls === null };
   } catch (err) {
-    return { ok: false, reason: err instanceof Error ? err.message : 'GitHub did not answer' };
+    return { answer: { ok: false, reason: err instanceof Error ? err.message : 'GitHub did not answer' }, retry: true };
   }
 }
 
@@ -88,11 +92,12 @@ export function issueFinder(fetcher: typeof fetch = fetch, now: () => number = D
   let last: { at: number; answer: Promise<Lookup>; keep: number } | undefined;
   return async () => {
     if (!last || now() - last.at >= last.keep) {
-      const entry = { at: now(), answer: lookUp(fetcher, now), keep: KEEP_MS };
+      const looked = lookUp(fetcher, now);
+      const entry = { at: now(), answer: looked.then((l) => l.answer), keep: KEEP_MS };
       last = entry;
-      const answer = await entry.answer;
-      // An answer that missed the pull requests is tried again as soon as a failure is.
-      if (!answer.ok || !answer.pullRequestsChecked) entry.keep = RETRY_MS;
+      // A failed request is tried again after a minute. A list longer than one page would come back
+      // the same, and asking every minute would be 120 requests an hour, twice what GitHub allows.
+      if ((await looked).retry) entry.keep = RETRY_MS;
     }
     return last.answer;
   };

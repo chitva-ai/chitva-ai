@@ -17,13 +17,13 @@ const ISSUES = [
 const PULLS = [{ number: 40, body: 'Closes #4. Unlike #2, this is small.' }, { number: 41, body: null }];
 
 /** Stands in for GitHub and records what it was asked. */
-function github({ issues = ISSUES, pulls = PULLS, status = 200, pullStatus = status, down = false, morePulls = false }: { issues?: unknown; pulls?: unknown; status?: number; pullStatus?: number; down?: boolean; morePulls?: boolean } = {}) {
+function github({ issues = ISSUES, pulls = PULLS, status = 200, pullStatus = status, down = false, morePulls = false, moreIssues = false }: { issues?: unknown; pulls?: unknown; status?: number; pullStatus?: number; down?: boolean; morePulls?: boolean; moreIssues?: boolean } = {}) {
   const asked: { url: string; init: RequestInit | undefined }[] = [];
   const fetcher = (async (url: string, init?: RequestInit) => {
     asked.push({ url, init });
     if (down) throw new TypeError('fetch failed');
     const isPulls = url === REQUESTS[1];
-    const link = isPulls && morePulls ? { link: `<${REQUESTS[1]}&page=2>; rel="next"` } : undefined;
+    const link = (isPulls ? morePulls : moreIssues) ? { link: `<${url}&page=2>; rel="next"` } : undefined;
     return new Response(JSON.stringify(isPulls ? pulls : issues), { status: isPulls ? pullStatus : status, headers: link });
   }) as typeof fetch;
   return { asked, fetcher };
@@ -42,18 +42,29 @@ test('issues are read with their state: free, waiting for a decision, or in prog
   assert.ok(!issues[1]!.labels.includes('opportunity'), 'every issue here has that label, so it says nothing');
 });
 
-test('an incomplete check of pull requests is said so, retried after a minute, and suggests nothing to a person', async () => {
+test('an incomplete check of pull requests is said so, and suggests nothing to a person', async () => {
   assert.equal((await found({ morePulls: true })).pullRequestsChecked, false, 'a second page could hold the pull request that covers an issue');
-  let time = 0;
-  const flaky = github({ pullStatus: 500 });
-  const find = issueFinder(flaky.fetcher, () => time);
-  await find();
-  time = 60_000;
-  await find();
-  assert.equal(flaky.asked.length, 4, 'asked again after one minute, not ten');
   const person: JourneyInput = { intention: 'contribute', skills: ['React', 'accessibility'], experience: 'experienced' };
   const { openWork: _, ...links } = personalize(person);
   assert.deepEqual(withOpenIssues(personalize(person), await issueFinder(github({ pullStatus: 500 }).fetcher)()), links);
+  assert.match(READ_THE_LIST, /leaving out any with an assignee or a linked pull request/, 'the agent reading the list checks instead');
+});
+
+test('a failed request is retried after a minute; a list longer than one page is kept, and said so', async () => {
+  const askedAfterAMinute = async (options = {}) => {
+    let time = 0;
+    const gh = github(options);
+    const find = issueFinder(gh.fetcher, () => time);
+    await find();
+    time = 60_000;
+    await find();
+    return gh.asked.length;
+  };
+  assert.equal(await askedAfterAMinute({ pullStatus: 500 }), 4, 'asked again after one minute, not ten');
+  assert.equal(await askedAfterAMinute({ morePulls: true }), 2, 'the same page would come back');
+  assert.equal(await askedAfterAMinute({ moreIssues: true }), 2);
+  assert.equal((await found({ moreIssues: true })).allIssues, false);
+  assert.equal((await found()).allIssues, true);
 });
 
 test('only a pull request that closes an issue counts as work on it', () => {
