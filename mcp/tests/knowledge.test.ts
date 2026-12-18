@@ -2,7 +2,7 @@
 // document changes in a way the server depends on, instead of at a user's desk.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { CHITVAAI_TOPICS, DOCS, GUIDE_TOPICS, MANIFESTO_TOPICS, OCCE_TOPICS, TERMS, explain, findSection, loadDoc, openQuestions, principles, type DocId } from '../src/knowledge.ts';
 import { absoluteLinks, lead, parseSections, shellCommands, slugify } from '../src/markdown.ts';
 import { PATHWAYS } from '../src/opportunities.ts';
@@ -87,10 +87,11 @@ test('standing ways in point at Discussions categories the collaboration guide n
   }
 });
 
-test('version 0.1 is read-only and offline: the server sources use no network, process or write APIs', () => {
-  for (const file of ['server.ts', 'journey.ts', 'knowledge.ts', 'markdown.ts', 'opportunities.ts']) {
+test('the server writes nothing and starts nothing, and only github.ts uses the network', () => {
+  for (const file of readdirSync(new URL('../src/', import.meta.url))) {
     const source = readFileSync(new URL(`../src/${file}`, import.meta.url), 'utf8');
-    assert.doesNotMatch(source, /\bfetch\(|node:(https?|net|child_process|dgram)|writeFile|appendFile|process\.env/, file);
+    assert.doesNotMatch(source, /node:(https?|net|child_process|dgram)|writeFile|appendFile|process\.env/, file);
+    if (file !== 'github.ts') assert.doesNotMatch(source, /\bfetch\b/, file);
   }
   assert.ok(existsSync(new URL('docs/MANIFESTO.md', repo)));
 });
