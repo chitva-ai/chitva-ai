@@ -117,7 +117,7 @@ The site's honesty rule applies to metaphors too.
 | Rendering loop | **On demand** (frames only while something changes) | Continuous `requestAnimationFrame` | No idle CPU or battery cost; pauses off-screen. |
 | Scope attributes | The two generated SVGs are style-less components styled by `.gx`-prefixed global rules | Scoped styles | Avoids ~500 `data-astro-cid-*` attributes in the HTML. |
 
-**Budget** (`npm run budget` in `site/`, enforced in CI): home page HTML ≤ 34 KB gz (now ~32.7 KB; raised from 32 KB for the phone tab bar, about 0.8 KB, which is primary navigation on every page), inline scripts ≤ 5 KB gz, JavaScript loaded on page load ≤ 4 KB gz (now ~3 KB, the Origins controller and the section marker), any lazy chunk ≤ 12 KB gz (3D: ~6.5 KB), all JavaScript ≤ 16 KB gz. This replaces a blanket "zero JS files" guard: the principle stays (nothing needs JavaScript to read or use), and the one opt-in chunk is capped instead.
+**Budget** (`npm run budget` in `site/`, enforced in CI): home page HTML ≤ 34 KB gz (now ~34.0 KB, about 50 bytes under, so the next change to the home page needs trimming or a decision on the budget; raised from 32 KB for the phone tab bar, about 0.8 KB, which is primary navigation on every page; measure with Node 22, as CI does, because newer Node compresses smaller), inline scripts ≤ 5 KB gz, JavaScript loaded on page load ≤ 4 KB gz (now ~3 KB, the Origins controller and the section marker), any lazy chunk ≤ 12 KB gz (3D: ~6.5 KB), all JavaScript ≤ 16 KB gz. This replaces a blanket "zero JS files" guard: the principle stays (nothing needs JavaScript to read or use), and the one opt-in chunk is capped instead.
 
 ## 9. Next (hypotheses, not commitments)
 

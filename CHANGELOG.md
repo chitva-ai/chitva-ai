@@ -6,7 +6,7 @@ Notable changes to Chitváài Map and this repository. The format follows [Keep 
 
 ### Changed
 
-- **Website: MCP in the navigation, and Explore with your AI in the hero.** The header and the phone tab bar now lead to Product, Manifesto, OCCE, MCP and Contribute. MCP opens `/chitanion` and has a plug icon. Origins, which sits right after the hero, stays on the home page and in the command palette. On the home page, the second button is now **Explore with your AI**, also leading to `/chitanion`. It replaces Build with us, which is still on the home page and one tap away under Contribute.
+- **Website: MCP in the navigation, and Explore with your AI in the hero.** The header and the phone tab bar now lead to Product, Manifesto, OCCE, MCP and Contribute. MCP opens `/chitanion` and has a plug icon. Origins, which sits right after the hero, stays on the home page and in the command palette. On the home page, the second button is now **Explore with your AI**, also leading to `/chitanion`. It replaces Build with us, which is still on the home page and one tap away under Contribute. ([#70](https://github.com/chitva-ai/chitva-ai/pull/70))
 
 ### Added
 
