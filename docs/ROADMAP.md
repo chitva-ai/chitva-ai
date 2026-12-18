@@ -47,22 +47,22 @@ GitHub's own fields (assignees, labels, linked pull requests, parent issue and s
 
 1. **Added.** New issues and pull requests in this repository are added to the board automatically. Every card is an issue or a pull request, so anyone can open it, discuss it and link to it. Private operational work is not tracked on this public board.
 2. **Scoped.** A maintainer makes sure the issue has acceptance criteria, sets Area, Size and Owner type, and moves it to `Ready`. A pull request that closes an issue doesn't get a card of its own: it shows on the issue's card as a linked pull request.
-3. **Claimed.** Comment on the issue or assign yourself before you start, then move it to `In progress`. Take one item at a time, on its own branch (and, for agents, its own git worktree).
-4. **Reviewed.** Open a pull request that links the issue (`Closes #n`) and move the item to `In review`.
-5. **Done.** When the pull request merges or the issue closes, the board marks the item `Done` automatically. Done items are archived after about a week; the [changelog](../CHANGELOG.md) is the permanent record.
+3. **Claimed.** Comment on the issue or assign yourself before you start, then move it to `In progress`. Take one item at a time, on its own branch (and, for agents, its own git worktree). Only maintainers can edit the board, so if you can't move the item, your comment is enough: a maintainer moves it for you.
+4. **Reviewed.** Open a pull request that links the issue (`Closes #n`) and move the item to `In review`, or leave the move to a maintainer.
+5. **Done.** When the pull request merges or the issue closes, the board marks the item `Done` automatically. Done items are archived after about a week; the [changelog](../CHANGELOG.md) is the permanent record. An issue closed as *not planned* also lands in `Done`, so a maintainer archives it straight away: `Done` only shows finished work.
 
 Anything that only the founder can decide or do goes to `Needs founder`, with the question stated on the item. Agents never merge pull requests or deploy.
 
 ## Proposing work
 
 - **An idea:** start a thread in [Discussions › Ideas](https://github.com/chitva-ai/chitva-ai/discussions/categories/ideas). Nothing there is a commitment.
-- **A concrete piece of work:** open an issue with the [Contribution opportunity form](https://github.com/chitva-ai/chitva-ai/issues/new?template=opportunity.yml). It lands on the board in `Backlog`.
+- **A concrete piece of work:** open an issue with the [Contribution opportunity form](https://github.com/chitva-ai/chitva-ai/issues/new?template=opportunity.yml). It lands on the board in `Backlog` as a proposal, and is open to claim only once a maintainer has scoped it and moved it to `Ready`.
 - **A larger initiative:** one thread in Discussions › Initiatives, with its tasks as issues on the board ([collaboration guide](./community/COLLABORATION.md)).
 
 ## From the terminal
 
 - `npm run chit -- task` lists open opportunities, and `npm run chit -- task <n>` prints an agent-ready brief for issue `n`.
-- `gh project item-list 1 --owner chitva-ai --format json` reads the board itself. It needs the `read:project` scope: `gh auth refresh -s read:project`.
+- `gh project item-list 1 --owner chitva-ai --limit 500 --format json` reads the board itself. Without `--limit` it stops at 30 items; if the output's `totalCount` is larger than the number of items returned, raise the limit. It needs the `read:project` scope: `gh auth refresh -s read:project`.
 
 Agents read an item's status from the board, never from a copy in a file.
 
