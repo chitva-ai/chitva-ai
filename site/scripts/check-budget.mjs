@@ -17,7 +17,7 @@ const KB = 1024;
 
 /** Budgets in gzipped bytes unless noted. */
 const BUDGET = {
-  // Inline CSS + markup of one page (home: ~32.7 KB). Raised from 32 KB for the phone tab bar
+  // Inline CSS + markup of one page (home: ~34.0 KB with Node 22, as CI measures it; almost full). Raised from 32 KB for the phone tab bar
   // (#40, ~0.8 KB): primary navigation on every page, inlined so it never waits on a request.
   htmlPerPage: 34 * KB,
   inlineScriptsPerPage: 5 * KB, // pre-paint theme/experience, theme menu (~1.6 KB); room for the palette (PR #27, ~1.6 KB)
