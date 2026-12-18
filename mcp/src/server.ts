@@ -1,6 +1,7 @@
 /**
  * Chitanion MCP: the server definition. Transport-free, so tests can connect
- * in memory; bin/chitanion-mcp.mjs serves it over stdio.
+ * in memory. bin/chitanion-mcp.mjs serves it over stdio, and src/http.ts (run by
+ * bin/chitanion-http.mjs) over HTTP for the hosted server.
  *
  * Six read-only tools, six resources and one prompt. Every tool returns the
  * same answer twice: structuredContent for the agent, and readable text for

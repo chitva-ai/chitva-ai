@@ -33,6 +33,8 @@ The hosted server is the same code as `mcp/`, run on Cloud Run in the `chitva-ai
 
    The account must have verified `chitvaai.com` (Search Console). It already did for `app.chitvaai.com`.
 
+   Google then issues the TLS certificate. That took about 20 minutes on 18 December 2026, and Google allows up to 24 hours. Until then the name resolves but `https://mcp.chitvaai.com` fails to connect. While you wait, don't proxy the record (orange cloud) or recreate the mapping: either sets the certificate back.
+
 5. **Check it end to end**, then merge the pull request that shows the address on chitvaai.com/chitanion.
 
 ## Deploy (each release)

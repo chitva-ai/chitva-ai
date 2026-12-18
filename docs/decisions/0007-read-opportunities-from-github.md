@@ -18,7 +18,7 @@ Chitanion links to the open issues on GitHub. An agent that can't open web pages
 ## 3. Decision
 
 1. `mcp/src/github.ts` is the only file that uses the network. `discover_opportunities` and `personalize_journey` use it, and declare it to the client (`openWorldHint`).
-2. It sends two fixed requests: open issues labelled `opportunity`, and open pull requests. **Nothing the person said is sent.** Matching happens on their computer.
+2. It sends two fixed requests: open issues labelled `opportunity`, and open pull requests. **Nothing the person said is sent to GitHub.** Matching happens inside Chitanion: on the person's computer, or on the hosted server ([ADR-0008](0008-hosted-chitanion-mcp.md)).
 3. An issue counts as in progress when someone is assigned or an open pull request says it closes it. Such issues are listed last, with the reason, and never suggested to a particular person. If the pull requests could not all be read (an error, or more than one page), the list says so and Chitanion suggests no specific issue to a person. They get the links, as in item 5, and an agent that reads the list is told to leave out issues with an assignee or a linked pull request.
 4. Answers are kept in memory for ten minutes, and failed requests for one, because GitHub allows 60 requests an hour for each network address. A list longer than one page (100) is kept like any answer, since asking again returns the same page; discovery says it shows only the first 100. Requests stop after five seconds.
 5. If GitHub does not answer, people get the links, as before.
