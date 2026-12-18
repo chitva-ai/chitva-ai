@@ -20,7 +20,14 @@ https://mcp.chitvaai.com/mcp
 claude mcp add --transport http --scope user chitanion https://mcp.chitvaai.com/mcp
 ```
 
-**ChatGPT.** Where your plan offers it, turn on developer mode (Settings, then Apps & Connectors, then Advanced), create a connector with the address, and choose no authentication.
+**ChatGPT.** In the sidebar, open **Plugins**, choose **Add** and add a custom MCP server. Fill in:
+
+- **Name:** Chitanion
+- **Description** (optional): Understand Chitváài and find a first contribution that fits you.
+- **Connection:** Server URL, with the address above
+- **Authentication:** No authentication
+
+ChatGPT warns about every custom MCP server. Chitanion only reads, and asks for no sign-in. Tick **I understand and want to continue**, then choose **Create as a plugin**. If you don't see **Plugins**, your plan or app version doesn't offer custom MCP servers yet.
 
 **Any other MCP client.** Add a remote (Streamable HTTP) server at the address. It needs no headers.
 
