@@ -41,8 +41,9 @@ From a clean checkout of the commit to release, usually `main`:
 
 ```sh
 cd mcp
-npm ci && npm test
-npm run stage      # copies the documents the server reads into mcp/.deploy (git-ignored)
+# One chain: if the tests or staging fail, nothing is deployed.
+# npm run stage copies the documents the server reads into mcp/.deploy (git-ignored).
+npm ci && npm test && npm run stage && \
 gcloud run deploy chitanion-mcp --source . --project chitva-ai --region us-central1 \
   --service-account chitanion-mcp-runtime@chitva-ai.iam.gserviceaccount.com \
   --allow-unauthenticated --max-instances 1 --concurrency 80 --cpu 1 --memory 256Mi --timeout 30 \
