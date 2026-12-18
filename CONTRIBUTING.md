@@ -39,6 +39,7 @@ It runs, and reports each step separately:
 | `tokens` | No raw colours: no hex in `src/` or the `packages/ui` components, and no raw colour values at all in `site/src`. Values live only in `packages/ui/tokens.css` |
 | `smoke` | Starts the production build on a free port and checks `/api/health`, `/` and input validation on `/api/synthesize`. No AI tokens are spent |
 | `site` | `astro check`, the site tests, build and the performance budget (`npm run budget`), when your branch changes `site/`, `packages/ui/`, `docs/MANIFESTO.md` or `docs/rfcs/` (`--all` forces it). CI always runs it in a separate job |
+| `mcp` | Type-check and tests for Chitanion MCP, when your branch changes `mcp/` or a document it answers from (the Manifesto, RFCs, strategy, roadmap, `docs/community/` or this guide), or when there is no base branch to compare with, as in CI. Needs Node 22.18 |
 
 `npm run check` also warns about commits without a DCO sign-off, and it ends with an **Evidence** block to paste into your PR. On failure it prints the failing step's log and exits non-zero. The steps are also available individually (`npm run lint`, `npm test`, `npm run build`).
 
@@ -130,6 +131,7 @@ Found a trap that cost you time? Add a row here in your PR.
 | Vite warns about `__dirname` and `configLoader: 'native'` at start-up | Vite deprecation notice for `vite.config.ts` | Harmless. Don't edit the AI Studio sections of that file to silence it |
 | `npm start` fails on Windows `cmd` | The `start` script uses POSIX shell syntax (it is also the AI Studio release entry point) | Use `npm run dev`. For `npm start`, use WSL, or point npm at Bash: `npm config set script-shell "C:\\Program Files\\Git\\bin\\bash.exe"` |
 | Site commands fail at the repo root | `site/` has its own `package.json` | `npm run setup -- --site`, then run site commands inside `site/` |
+| `npm run check` fails on `mcp test` after a docs change | Chitanion MCP finds its answers by heading | The message names the section. Update `mcp/src/knowledge.ts` in the same PR |
 
 ## Questions
 

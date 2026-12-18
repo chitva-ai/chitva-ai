@@ -2,7 +2,7 @@
 
 What Chitváài Map does today, what is being worked on, and where we intend to go. Strategy and principles live in [`STRATEGY.md`](./STRATEGY.md); the record of shipped changes is the [changelog](../CHANGELOG.md).
 
-*Last reviewed: 3 December 2026.*
+*Last reviewed: 16 December 2026.*
 
 **Labels** (the same ones used on the website and in the strategy):
 
@@ -34,12 +34,12 @@ What Chitváài Map does today, what is being worked on, and where we intend to 
 - **AI-native contributor workflow.** [`AGENTS.md`](../AGENTS.md) gives any AI agent the project's commands, invariants and boundaries; `npm run setup`, `npm run doctor` and `npm run chit -- task <n>` take a newcomer from clone to a scoped task ([ADR-0004](./decisions/0004-agents-md-and-chit-cli.md)).
 - **Synthesis eval.** An 8-case black-box eval (`npm run eval`) measures invariant violations, tension and question recall, summary coverage and latency against any running server. Recorded runs are in [`evals/reports/`](../evals/reports/).
 - **Design system v1.1.** Tokens, components and a Tailwind bridge in [`packages/ui`](../packages/ui/README.md), specified in [`docs/design/DESIGN.md`](./design/DESIGN.md), with tests that keep the spec and the tokens in step and check contrast.
-- **Website.** A static site that works without JavaScript, at [chitva-ai.web.app](https://chitva-ai.web.app), with an Origins explorer and an optional 3D experience ([creative direction](design/WEBSITE-EXPERIENCE.md)). Source in [`site/`](../site/README.md). Merges to `main` deploy it automatically, and pull requests get a preview URL ([runbook](./runbooks/website-deploy.md)).
+- **Open repository.** Public, with licences (Apache-2.0 for code, CC-BY-4.0 for documentation), DCO sign-off, a contribution guide, issue templates and the first scoped work packages.
+- **Website.** A static site that works without JavaScript, at [chitvaai.com](https://chitvaai.com), with an Origins explorer and an optional 3D experience ([creative direction](design/WEBSITE-EXPERIENCE.md)). Source in [`site/`](../site/README.md). Merges to `main` deploy it automatically, and pull requests get a preview URL ([runbook](./runbooks/website-deploy.md)).
 
 ## In progress
 
-- **Opening the project.** Making the repository public with licences (Apache-2.0 for code, CC-BY-4.0 for documentation), DCO sign-off, contribution guide, issue templates and the first scoped work packages.
-- **Website on its own domain.** Connecting [chitvaai.com](https://chitvaai.com) to the hosted site.
+- **Chitanion MCP.** A local, read-only server that lets a person's own AI agent explain Chitváài, the Manifesto and OCCE, and suggest a first step that fits them. Version 0.1 runs from a clone of this repository and is ready for community testing ([guide](../mcp/README.md), [ADR-0006](./decisions/0006-chitanion-mcp.md)).
 - **A founding group of contributors.** This is the initial experiment of the Open Collaboration Community Exchange (OCCE), proposed in [RFC-0001](./rfcs/0001-open-collaboration-community-exchange.md) (section 11). See [Build with us](./community/BUILD-WITH-US.md).
 
 ## Next (open for contribution)
@@ -66,7 +66,7 @@ Other known gaps, not yet written up as issues:
 - **Chitcodes beyond the sample map.** Offering structural moves on a person's own maps, with the same consent, preview and undo guarantees.
 - **Shared sessions.** Several people mapping one conversation in real time. The CRDT foundation is in place; the collaborative experience is not built.
 - **Inputs beyond live dialogue,** such as documents and existing notes.
-- **Integrations** through MCP and open APIs, starting with a short design note.
+- **Integrations** that connect maps to other tools through MCP and open APIs, starting with a short design note. (Chitanion MCP shares knowledge about the project; it does not read or write maps.)
 - **Chitváài Graph:** knowledge connected across sessions, for a person and then a team.
 - **Chitváài Studio:** a deeper workspace for systems thinking and complex problems.
 - **An owned production environment with CI-driven releases.** Designed and deferred, not rejected ([ADR-0002](./decisions/0002-own-the-gcp-project.md), [deploy runbook](./runbooks/deploy.md)).

@@ -15,9 +15,11 @@ import fs from 'node:fs';
 import net from 'node:net';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { nodeIsSupported as nodeRunsMcp } from '../mcp/bin/preflight.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SITE = path.join(ROOT, 'site');
+const MCP = path.join(ROOT, 'mcp');
 const REPO = 'chitva-ai/chitva-ai';
 const IS_WIN = process.platform === 'win32';
 const PLACEHOLDER_KEY = 'MY_GEMINI_API_KEY';
@@ -76,7 +78,14 @@ export function classifyChanges(files) {
   // The site imports packages/ui/tokens.css and components.css, and renders
   // docs/MANIFESTO.md and docs/rfcs/ at build time (ADR-0005).
   const SITE_INPUTS = ['site/', 'packages/ui/', 'docs/rfcs/'];
-  return { site: norm.some((f) => SITE_INPUTS.some((p) => f.startsWith(p)) || f === 'docs/MANIFESTO.md') };
+  // Chitanion MCP answers from these documents, and its tests check the parts
+  // it relies on, so editing one can break it (ADR-0006).
+  const MCP_INPUTS = ['mcp/', 'docs/rfcs/', 'docs/community/'];
+  const MCP_DOCS = ['docs/MANIFESTO.md', 'docs/STRATEGY.md', 'docs/ROADMAP.md', 'CONTRIBUTING.md'];
+  return {
+    site: norm.some((f) => SITE_INPUTS.some((p) => f.startsWith(p)) || f === 'docs/MANIFESTO.md'),
+    mcp: norm.some((f) => MCP_INPUTS.some((p) => f.startsWith(p)) || MCP_DOCS.includes(f)),
+  };
 }
 
 const HEX = /#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})\b/;
@@ -516,6 +525,10 @@ async function check(flags) {
   const { files, mergeBase } = changedFiles(base);
   const affected = classifyChanges(files);
   const runSite = !flags.has('--no-site') && (flags.has('--all') || affected.site);
+  // No base to compare with (CI's shallow checkout) means the changes are unknown,
+  // not absent, so check. mcp/ runs its TypeScript directly, which needs Node 22.18.
+  const wantMcp = flags.has('--all') || affected.mcp || !mergeBase;
+  const runMcp = wantMcp && nodeRunsMcp(process.version);
   const head = git('rev-parse', '--short', 'HEAD').out.trim() || 'unknown';
   const dirty = git('status', '--porcelain').out.trim().split('\n').filter(Boolean).length;
 
@@ -545,16 +558,24 @@ async function check(flags) {
     const n = note(r.out);
     return { ok: r.code === 0, detail: `${secs(r.ms)}${n ? ` · ${n}` : ''}`, note: n, log: r.out };
   };
+  const testNote = (out) => {
+    const { pass, fail } = testCounts(out);
+    return pass === undefined ? '' : `${pass} passed${fail ? `, ${fail} failed` : ''}`;
+  };
+  /** site/ and mcp/ have their own package.json: install on first use. */
+  const ready = (name, dir) => {
+    if (depsStatus(dir).state === 'ok') return true;
+    line('info', `${name} deps`, `installing (npm ci in ${name}/) …`);
+    const r = run('npm', ['ci', '--no-audit', '--no-fund'], { cwd: dir });
+    if (r.code === 0) return true;
+    results.push({ name, ok: false, detail: `npm ci in ${name}/ failed`, log: r.out });
+    line('fail', name, `npm ci in ${name}/ failed`);
+    console.log(dim(r.out.trim().split('\n').slice(-40).map((l) => `    ${l}`).join('\n')));
+    return false;
+  };
 
   step('lint', npmStep('lint', ['run', 'lint']));
-  step(
-    'test',
-    npmStep('test', ['test'], ROOT, (out) => {
-      const { pass, fail } = testCounts(out);
-      if (pass === undefined) return '';
-      return `${pass} passed${fail ? `, ${fail} failed` : ''}`;
-    })
-  );
+  step('test', npmStep('test', ['test'], ROOT, testNote));
   step('build', npmStep('build', ['run', 'build']));
   step('tokens', () => {
     const hits = colourGuard();
@@ -579,26 +600,10 @@ async function check(flags) {
   }
 
   if (runSite) {
-    if (depsStatus(SITE).state !== 'ok') {
-      line('info', 'site deps', 'installing (npm ci in site/) …');
-      const r = run('npm', ['ci', '--no-audit', '--no-fund'], { cwd: SITE });
-      if (r.code !== 0) {
-        results.push({ name: 'site', ok: false, detail: 'npm ci in site/ failed', log: r.out });
-        line('fail', 'site', 'npm ci in site/ failed');
-        console.log(dim(r.out.trim().split('\n').slice(-40).map((l) => `    ${l}`).join('\n')));
-      }
-    }
-    if (!results.some((r) => r.name === 'site')) {
+    if (ready('site', SITE)) {
       // Same steps as the site CI job and the deploy workflow.
       step('site check', npmStep('site check', ['run', 'check'], SITE));
-      step(
-        'site test',
-        npmStep('site test', ['test'], SITE, (out) => {
-          const { pass, fail } = testCounts(out);
-          if (pass === undefined) return '';
-          return `${pass} passed${fail ? `, ${fail} failed` : ''}`;
-        })
-      );
+      step('site test', npmStep('site test', ['test'], SITE, testNote));
       step('site build', npmStep('site build', ['run', 'build'], SITE));
       if (results.find((r) => r.name === 'site build')?.ok) {
         step('site budget', npmStep('site budget', ['run', 'budget'], SITE));
@@ -611,6 +616,19 @@ async function check(flags) {
     const why = flags.has('--no-site') ? '--no-site' : 'no site/, packages/ui/ or foundation doc changes; --all to force';
     results.push({ name: 'site', ok: true, skipped: true, detail: `skipped (${why})` });
     line('skip', 'site', `skipped (${why})`);
+  }
+
+  if (runMcp) {
+    if (ready('mcp', MCP)) {
+      step('mcp lint', npmStep('mcp lint', ['run', 'lint'], MCP));
+      step('mcp test', npmStep('mcp test', ['test'], MCP, testNote));
+    }
+  } else {
+    const why = wantMcp
+      ? `needs Node 22.18 or newer, this is ${process.version}; CI runs it`
+      : 'no mcp/ change, nor to the docs it answers from; --all to force';
+    results.push({ name: 'mcp', ok: true, skipped: true, detail: `skipped (${why})` });
+    line('skip', 'mcp', `skipped (${why})`);
   }
 
   // Advisory only: maintainers' release-tool commits cannot always be signed.
@@ -741,8 +759,9 @@ Commands
   task [number]              List open contribution opportunities, or print an agent-ready brief for one
   check [--all] [--no-site] [--verbose]
                              The CI gate: lint, test, build, token guard, production smoke test,
-                             and the website (check, test, build, budget) when site/ or packages/ui/
-                             changed. Prints an Evidence block.
+                             the website (check, test, build, budget) when site/ or packages/ui/
+                             changed, and Chitanion MCP (lint, test) when mcp/ or a document it
+                             reads changed. Prints an Evidence block.
   smoke                      Start the production build on a free port and probe it (needs npm run build)
   help                       Show this help
 

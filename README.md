@@ -65,6 +65,7 @@ It ends with an Evidence block to paste into your PR. `npm run chit -- task` lis
 | `evals/` | Black-box quality eval for the synthesis endpoint, with recorded reports. |
 | `scripts/` | `chit`, the zero-dependency contributor CLI behind `npm run setup`, `doctor`, `check` and `chit -- task`. |
 | `site/` | The chitvaai.com website (static Astro; its own `package.json`, see [`site/README.md`](site/README.md)). |
+| `mcp/` | Chitanion MCP: explore Chitváài and find a first contribution with your own AI agent (its own `package.json`, see [`mcp/README.md`](mcp/README.md)). |
 | `docs/` | Strategy, roadmap, the manifesto (`docs/MANIFESTO.md`), RFCs (`docs/rfcs/`), decision records (`docs/decisions/`), runbooks, design spec and the contributor guide. |
 | `infra/`, `.github/workflows/` | CI, plus tooling for a future owned production environment ([ADR-0002](docs/decisions/0002-own-the-gcp-project.md), not in use yet). |
 
