@@ -1,7 +1,7 @@
 ---
 import Emblem from './Emblem.astro';
 import Wordmark from './Wordmark.astro';
-import { APP_URL, LINKEDIN_URL, MANIFESTO, OCCE_RFC, REPO_URL } from '../lib/site';
+import { APP_URL, LINKEDIN_URL, MANIFESTO, OCCE_RFC, REPO_URL, ROADMAP_URL } from '../lib/site';
 
 const year = new Date().getFullYear();
 ---
@@ -22,7 +22,7 @@ const year = new Date().getFullYear();
         <li><a href={OCCE_RFC.href}>OCCE (RFC-0001)</a></li>
         <li><a href="/contribute">Contribute</a></li>
         <li><a href="/chitanion">Chitanion MCP</a></li>
-        <li><a href={`${REPO_URL}/blob/main/docs/ROADMAP.md`}>Roadmap</a></li>
+        <li><a href={ROADMAP_URL}>Roadmap</a></li>
         <li><a href={REPO_URL}>GitHub</a></li>
         <li><a href={LINKEDIN_URL}>LinkedIn</a></li>
       </ul>

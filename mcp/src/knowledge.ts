@@ -85,7 +85,8 @@ export const CHITVAAI_TOPICS = {
   overview: [['strategy', '1. Vision'], ['strategy', '2. Mission'], ['strategy', 'What Chitváài is'], ['buildWithUs', 'Why Chitváài should exist']],
   mission: [['strategy', '1. Vision'], ['strategy', '2. Mission'], ['buildWithUs', 'Why Chitváài should exist']],
   product_today: [['buildWithUs', 'What exists today (verified)'], ['buildWithUs', 'What remains open']],
-  roadmap: [['roadmap', 'In progress'], ['roadmap', 'Exploring']],
+  // Live status is on the project board, which the roadmap guide links to and never copies.
+  roadmap: [['roadmap', 'Roadmap'], ['strategy', '5. Product direction']],
   principles: [['strategy', '4. Founding principles']],
   how_we_build: [['strategy', '6. How we build']],
   what_it_is_not: [['strategy', 'What Chitváài is not']],

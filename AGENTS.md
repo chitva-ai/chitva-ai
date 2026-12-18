@@ -6,7 +6,7 @@ Context and rules for AI coding agents, and for the people directing them. Any a
 
 ## What this is
 
-**Chitváài Map**: an open-source canvas that turns a live conversation into a map of ideas, decisions, questions and tensions. AI proposes typed nodes and relations, and people accept, edit, pin or dismiss them. Vision and principles: [`docs/STRATEGY.md`](docs/STRATEGY.md). What is live and what is next: [`docs/ROADMAP.md`](docs/ROADMAP.md).
+**Chitváài Map**: an open-source canvas that turns a live conversation into a map of ideas, decisions, questions and tensions. AI proposes typed nodes and relations, and people accept, edit, pin or dismiss them. Vision and principles: [`docs/STRATEGY.md`](docs/STRATEGY.md). What is in flight and what is next: the [roadmap board](https://github.com/orgs/chitva-ai/projects/1) ([how to read it](docs/ROADMAP.md)).
 
 It is a single-app Vite + React 19 + Express project, originally created in Google AI Studio. It is not a monorepo: `packages/*` are plain directories.
 
@@ -26,7 +26,7 @@ The CLI is `scripts/chit.mjs` (zero dependencies). `node scripts/chit.mjs help` 
 
 AI is optional. Without `GEMINI_API_KEY` the canvas, the Chitanion guided moves and export all work; `/api/synthesize*` returns 503. With a key, per-client and daily call limits return 429 ([ADR-0003](docs/decisions/0003-ai-cost-controls.md)).
 
-Known gaps and open work are GitHub issues (bundle size, eval coverage, env var prefix, keyboard/ARIA traversal, provenance labels, architecture doc and more): `npm run chit -- task` lists them, and the roadmap's *Next* section shows how they fit together.
+Known gaps and open work are GitHub issues (bundle size, eval coverage, env var prefix, keyboard/ARIA traversal, provenance labels, architecture doc and more): `npm run chit -- task` lists them, and the [roadmap board](https://github.com/orgs/chitva-ai/projects/1) shows their status (`Ready` means open to pick up).
 
 ## Layout
 
@@ -81,7 +81,7 @@ Write down what the next person (or agent session) would otherwise have to redis
 | A proposed change to shared principles or the collaboration model | A Governance discussion first, then a pull request to [`docs/MANIFESTO.md`](docs/MANIFESTO.md) or an RFC in [`docs/rfcs/`](docs/rfcs/README.md). These are versioned, community-reviewed documents: don't edit them as a side effect of other work |
 | Why a significant technical choice was made | A decision record in [`docs/decisions/`](docs/decisions/) (next free number; problem, alternatives, trade-offs, consequences) |
 | A user-visible change | [`CHANGELOG.md`](CHANGELOG.md) under *Unreleased* |
-| Something moved between Live / In progress / Next / Exploring | [`docs/ROADMAP.md`](docs/ROADMAP.md) |
+| Work started, moved, stalled or finished | The item's Status on the [roadmap board](https://github.com/orgs/chitva-ai/projects/1), never a copy in a document. [`docs/ROADMAP.md`](docs/ROADMAP.md) only explains how the board works |
 | A setup or tooling trap and its fix | The Troubleshooting table in [`CONTRIBUTING.md`](CONTRIBUTING.md#troubleshooting) |
 | A non-obvious constraint in the code | A short comment next to that code, saying why |
 | Follow-up work you found but did not do | A new issue with context and acceptance criteria. Don't widen your PR |

@@ -122,7 +122,7 @@ export const PATHWAYS: Pathway[] = [
     title: 'Propose how a map could connect to other tools',
     areas: ['integrations'],
     summary: 'Write a short design note on reading a map from, or feeding it into, other tools through MCP or an API. This area is exploratory: a note comes before code.',
-    why: 'Integrations are on the roadmap as a direction to explore, starting with a short design note.',
+    why: 'Integrations are a direction the strategy explores, starting with a short design note.',
     url: discussions('ideas'),
     tags: ['mcp', 'api', 'backend', 'architecture', 'ai'],
     action: 'Post a one-page design note in Ideas: one tool, one direction (read or write), and who decides what enters the map.',

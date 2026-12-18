@@ -10,10 +10,10 @@
 
 - **Try it:** [app.chitvaai.com](https://app.chitvaai.com)
 - **Website:** [chitvaai.com](https://chitvaai.com) (also at [chitva-ai.web.app](https://chitva-ai.web.app))
-- **Roadmap:** [`docs/ROADMAP.md`](docs/ROADMAP.md) · **Changelog:** [`CHANGELOG.md`](CHANGELOG.md) · **Strategy:** [`docs/STRATEGY.md`](docs/STRATEGY.md)
+- **Roadmap:** [project board](https://github.com/orgs/chitva-ai/projects/1) ([how it works](docs/ROADMAP.md)) · **Changelog:** [`CHANGELOG.md`](CHANGELOG.md) · **Strategy:** [`docs/STRATEGY.md`](docs/STRATEGY.md)
 - **Foundations:** [The Agentic Agile Product Development Manifesto](docs/MANIFESTO.md) · [RFC-0001: Open Collaboration Community Exchange (OCCE)](docs/rfcs/0001-open-collaboration-community-exchange.md). Both are versioned and open for discussion.
 
-> **Status: early and experimental.** One product (Map) is live for one person in one browser. Expect rough edges and breaking changes. Everything beyond Map is labelled *In progress* or *Exploring* in the [roadmap](docs/ROADMAP.md).
+> **Status: early and experimental.** One product (Map) is live for one person in one browser. Expect rough edges and breaking changes. Everything beyond Map is *In progress* on the [roadmap board](https://github.com/orgs/chitva-ai/projects/1) or *Exploring* in the [strategy](docs/STRATEGY.md).
 
 ## How it works: who authors what
 
