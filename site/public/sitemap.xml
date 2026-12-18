@@ -16,4 +16,8 @@
     <loc>https://chitvaai.com/contribute</loc>
     <changefreq>monthly</changefreq>
   </url>
+  <url>
+    <loc>https://chitvaai.com/chitanion</loc>
+    <changefreq>monthly</changefreq>
+  </url>
 </urlset>

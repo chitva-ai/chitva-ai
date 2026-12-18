@@ -1,0 +1,93 @@
+---
+/**
+ * Text to copy: a command, a configuration or a message. Long lines wrap, so
+ * nothing is cut off on a phone and no scroll area needs a tab stop.
+ */
+interface Props {
+  id: string;
+  text: string;
+  /** Where it goes, shown above the text: "Terminal", "Your first message". */
+  label: string;
+  /** Completes the button's name for screen readers: "Copy the install commands". */
+  what: string;
+  /** Prose rather than code. */
+  prose?: boolean;
+}
+const { id, text, label, what, prose = false } = Astro.props;
+// Browsers may break a line after any hyphen; "--scope" and "--" must stay whole.
+const parts = text.split(/((?<!\S)--\S*)/);
+---
+<div class:list={['copy cv-surface cv-surface--node', { 'copy--prose': prose }]}>
+  <div class="copy__bar">
+    <p class="copy__label">{label}</p>
+    <span class="copy__status" role="status"></span>
+    <button type="button" class="cv-button cv-button--secondary copy__button" data-copy={id} hidden>Copy<span class="visually-hidden"> {what}</span></button>
+  </div>
+  {prose ? <p class="copy__text" id={id}>{text}</p> : <pre class="copy__text"><code id={id}>{parts.map((p, i) => (i % 2 ? <span class="copy__option">{p}</span> : p))}</code></pre>}
+</div>
+
+<script>
+  import { initCopyButtons } from '../scripts/copy';
+  initCopyButtons();
+</script>
+
+<style>
+  .copy {
+    overflow: hidden;
+  }
+
+  .copy__bar {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-block-size: 3rem;
+    padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+    border-block-end: 1px solid var(--border-hairline);
+  }
+
+  .copy__label {
+    margin-inline-end: auto;
+    color: var(--ink-secondary);
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+
+  .copy__status {
+    color: var(--ink-secondary);
+    font-size: 0.875rem;
+  }
+
+  .copy__button {
+    min-block-size: 2.25rem;
+    font-size: 0.875rem;
+  }
+
+  @media (pointer: coarse) {
+    .copy__button {
+      min-block-size: 2.75rem;
+    }
+  }
+
+  .copy__text {
+    margin: 0;
+    padding: var(--space-4);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .copy__text code {
+    font-family: var(--font-mono);
+    font-size: 0.875rem;
+    /* "--" must look like two dashes to someone typing it. */
+    font-variant-ligatures: none;
+    line-height: 1.7;
+  }
+
+  .copy__option {
+    white-space: nowrap;
+  }
+
+  .copy--prose .copy__text {
+    font-size: 1.0625rem;
+  }
+</style>
