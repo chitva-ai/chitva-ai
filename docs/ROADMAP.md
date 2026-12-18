@@ -10,6 +10,7 @@ Related: [`STRATEGY.md`](./STRATEGY.md) explains why Chitváài exists and where
 
 | View | Shows | Use it to |
 |---|---|---|
+| [Start here](https://github.com/orgs/chitva-ai/projects/1/views/6) | `Ready` items open to contributors and agents, with labels such as `good first issue` | Find your first or next task |
 | [Board](https://github.com/orgs/chitva-ai/projects/1/views/2) | Every item, one column per status | See the whole picture at a glance |
 | [All items](https://github.com/orgs/chitva-ai/projects/1/views/1) | Every item as a table with all its fields | Sort, filter and search |
 | [Ready for agents](https://github.com/orgs/chitva-ai/projects/1/views/3) | `Ready` items that an AI agent can do, directed and reviewed by a person | Pick up agent-sized work |
@@ -44,11 +45,11 @@ GitHub's own fields (assignees, labels, linked pull requests, parent issue and s
 
 ## How an item moves
 
-1. **Added.** New issues and pull requests in this repository are added to the board automatically. Founder decisions and operational tasks can start as draft cards, with generic titles only: private operational details stay outside GitHub.
-2. **Scoped.** A maintainer makes sure the issue has acceptance criteria, sets Area, Size and Owner type, and moves it to `Ready`.
+1. **Added.** New issues and pull requests in this repository are added to the board automatically. Every card is an issue or a pull request, so anyone can open it, discuss it and link to it. Private operational work is not tracked on this public board.
+2. **Scoped.** A maintainer makes sure the issue has acceptance criteria, sets Area, Size and Owner type, and moves it to `Ready`. A pull request that closes an issue doesn't get a card of its own: it shows on the issue's card as a linked pull request.
 3. **Claimed.** Comment on the issue or assign yourself before you start, then move it to `In progress`. Take one item at a time, on its own branch (and, for agents, its own git worktree).
 4. **Reviewed.** Open a pull request that links the issue (`Closes #n`) and move the item to `In review`.
-5. **Done.** When the pull request merges or the issue closes, the board marks the item `Done` automatically.
+5. **Done.** When the pull request merges or the issue closes, the board marks the item `Done` automatically. Done items are archived after about a week; the [changelog](../CHANGELOG.md) is the permanent record.
 
 Anything that only the founder can decide or do goes to `Needs founder`, with the question stated on the item. Agents never merge pull requests or deploy.
 
