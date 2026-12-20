@@ -119,6 +119,15 @@ function logSynthesisOk(route: string, result: SynthesizeTurnResponse, inputChar
   });
 }
 
+/** index.html with the stage's link preview, or undefined when there is no build to read. */
+function readStagePage(indexPath: string): string | undefined {
+  try {
+    return withStageLinkPreview(readFileSync(indexPath, 'utf8'));
+  } catch {
+    return undefined;
+  }
+}
+
 async function startServer() {
   const app = express();
   app.disable('x-powered-by');
@@ -224,14 +233,11 @@ async function startServer() {
     const distPath = path.resolve(process.cwd(), 'dist');
     const indexPath = path.join(distPath, 'index.html');
     // Link previews: apps that unfurl links don't run JavaScript, so /stage is sent
-    // with its own title, description and image (read once, on the first request).
-    let stagePage: string | undefined;
+    // with its own title, description and image. Built once at start-up, so a
+    // request never touches the disk; without a build, /stage falls through below.
+    const stagePage = readStagePage(indexPath);
     app.get('/stage', (_req, res, next) => {
-      try {
-        stagePage ??= withStageLinkPreview(readFileSync(indexPath, 'utf8'));
-      } catch {
-        return next();
-      }
+      if (!stagePage) return next();
       res.type('html').send(stagePage);
     });
     app.use(express.static(distPath));

@@ -19,7 +19,7 @@ test('/stage gets its own link preview in the real index.html', () => {
   assert.equal(content(html, 'property', 'og:site_name'), P.siteName);
   assert.equal(content(html, 'property', 'og:image'), P.image);
   assert.equal(content(html, 'property', 'og:image:alt'), escaped(P.imageAlt));
-  assert.match(html, new RegExp(`<link\\s+rel="canonical"\\s+href="${P.url}"`));
+  assert.equal(html.match(/<link\s+rel="canonical"\s+href="([^"]*)"/)?.[1], P.url);
 });
 
 test('only the preview tags change', () => {
