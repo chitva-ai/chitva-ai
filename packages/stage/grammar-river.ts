@@ -314,7 +314,8 @@ export const riverGrammar: Grammar = {
       return { skeleton: riverSkeleton(Math.min(REACH_MAX, reach + REACH_STEP * amount)), width: (el.width ?? 34) + 10 * amount };
     }
     const extra = polylineLength(el.skeleton) * 0.35 * amount;
-    return { skeleton: growFromTip(el.skeleton, extra, 15) };
+    const skeleton = growFromTip(el.skeleton, extra, 15);
+    return skeleton === el.skeleton ? null : { skeleton };
   },
 
   connection: connectionPath,

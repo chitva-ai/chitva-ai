@@ -93,7 +93,7 @@ export function connectionPath(from: SceneElement, to: SceneElement, kind: Conne
     // Bow away from the composition's centre, so connections read as garlands, not a web.
     const m = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
     const n = { x: -(b.y - a.y), y: b.x - a.x };
-    sign = (m.x - centre.x) * n.x + (m.y - centre.y) * n.y >= 0 ? -1 : 1;
+    sign = (m.x - centre.x) * n.x + (m.y - centre.y) * n.y >= 0 ? 1 : -1;
   }
   const bend = kind === 'light' ? 0.03 * sign : kind === 'vine' ? (0.18 + ctx.rng() * 0.1) * sign : 0.1 * sign;
   // Start and end just outside each element so lines meet shapes, not cover them.
@@ -130,9 +130,14 @@ export function embracingHull(points: Point[], pad: number): { centre: Point; ou
   return { centre, outline };
 }
 
-/** Lengthens a skeleton from its tip, curling gently by `curl` degrees. */
-export function growFromTip(skeleton: Point[], extra: number, curl: number): Point[] {
-  if (skeleton.length < 2 || extra <= 0) return skeleton;
+/**
+ * Lengthens a skeleton from its tip, curling gently by `curl` degrees, never
+ * past `maxLength`: repeated extends would otherwise grow it (and its point
+ * count) without bound. Returns the skeleton unchanged at the cap.
+ */
+export function growFromTip(skeleton: Point[], extra: number, curl: number, maxLength = MAX_LIMB_LENGTH): Point[] {
+  extra = Math.min(extra, maxLength - polylineLength(skeleton));
+  if (skeleton.length < 2 || extra <= 1) return skeleton;
   const { point, tangent } = pointAlong(skeleton, 1);
   const start = (Math.atan2(tangent.y, tangent.x) * 180) / Math.PI;
   const steps = Math.max(2, Math.round(extra / 35));
@@ -144,6 +149,9 @@ export function growFromTip(skeleton: Point[], extra: number, curl: number): Poi
   }
   return out;
 }
+
+/** The longest a branch or stream may grow: about the trunk's full height. */
+export const MAX_LIMB_LENGTH = 700;
 
 /** Direction (degrees) from a to b. */
 export const angleTo = (a: Point, b: Point) => Math.atan2(b.y - a.y, b.x - a.x) / DEG;

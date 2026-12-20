@@ -25,6 +25,7 @@ import type {
   SceneGraph,
   StageTurn,
 } from './schema';
+import { LIMITS } from './schema';
 import { validateOps } from './validate';
 
 const GRAMMARS: Record<MetaphorId, Grammar> = {
@@ -173,6 +174,13 @@ export function applyInterpretation(
           if (op.ref) refs.set(op.ref, coerced.target);
           break;
         }
+        const canopy = coerced.req.role === 'canopy' ? byRole(draft.scene, 'canopy')[0] : undefined;
+        if (canopy) {
+          // There is only ever one canopy: redraw it round the new growth.
+          ensureCanopy(draft, grammar, ctx);
+          if (op.ref) refs.set(op.ref, canopy.id);
+          break;
+        }
         const el = draft.create(grammar.place(coerced.req, ctx));
         if (op.ref) refs.set(op.ref, el.id);
         break;
@@ -268,7 +276,7 @@ function ensureCanopy(draft: SceneDraft, grammar: Grammar, ctx: GrammarContext) 
   const existing = byRole(draft.scene, 'canopy')[0];
   if (existing) {
     draft.update(existing.id, { skeleton: shape.skeleton, position: shape.position, labelAt: shape.labelAt }, { action: 'transformed', note: 'embraced the whole story' }, true);
-  } else {
+  } else if (draft.scene.order.length < LIMITS.elements) {
     draft.create(shape, 'created', 'embraced the whole story');
   }
 }

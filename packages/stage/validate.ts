@@ -158,6 +158,7 @@ export function validateOps(ops: readonly VisualOp[], scene: SceneGraph): { ops:
   let dropped = 0;
   const elementCount = scene.order.length;
   let added = 0;
+  let connected = 0;
 
   for (const op of ops) {
     switch (op.op) {
@@ -176,8 +177,11 @@ export function validateOps(ops: readonly VisualOp[], scene: SceneGraph): { ops:
         break;
       }
       case 'connect': {
-        if (!roleOf(op.from) || !roleOf(op.to) || scene.connections.length >= LIMITS.connections) dropped++;
-        else out.push(op);
+        if (!roleOf(op.from) || !roleOf(op.to) || scene.connections.length + connected >= LIMITS.connections) dropped++;
+        else {
+          out.push(op);
+          connected++;
+        }
         break;
       }
       case 'extend': {
@@ -187,10 +191,13 @@ export function validateOps(ops: readonly VisualOp[], scene: SceneGraph): { ops:
         break;
       }
       case 'detail': {
-        if (!roleOf(op.target) || elementCount + added >= LIMITS.elements) dropped++;
+        const room = LIMITS.elements - elementCount - added;
+        if (!roleOf(op.target) || room <= 0) dropped++;
         else {
-          out.push(op);
-          added += op.count;
+          // Fewer leaves rather than none, but never past the element limit.
+          const count = Math.min(op.count, room);
+          out.push({ ...op, count });
+          added += count;
         }
         break;
       }

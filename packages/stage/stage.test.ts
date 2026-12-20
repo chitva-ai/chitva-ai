@@ -375,6 +375,74 @@ test('a line about roots grows roots from what the speaker names', () => {
   assert.ok(roots.includes('empathy') && roots.includes('patience'), roots.join(', '));
 });
 
+/* ── limits and robustness (review findings) ─────────────────────────────── */
+
+const apply = (scene: SceneGraph, ops: VisualOp[], caption = 'x') =>
+  applyInterpretation(scene, { caption, ops, themes: [] }, { text: caption, source: 'ai', at: scene.turns.length });
+
+function treeWithLimb() {
+  let scene = play(DEMO_BRIEF, DEMO_SCRIPT.slice(0, 4)).scene;
+  const limb = scene.order.map((id) => scene.elements[id]).find((e) => e.role === 'limb');
+  assert.ok(limb, 'the demo has a branch by line 4');
+  return { scene, limb: limb! };
+}
+
+test('a branch stops growing at its cap, however often it is extended', () => {
+  let { scene, limb } = treeWithLimb();
+  const length = (pts: { x: number; y: number }[]) => pts.slice(1).reduce((s, p, i) => s + Math.hypot(p.x - pts[i].x, p.y - pts[i].y), 0);
+  let refusedLater = 0;
+  for (let turn = 0; turn < 6; turn++) {
+    const r = apply(scene, Array.from({ length: LIMITS.opsPerTurn }, () => ({ op: 'extend' as const, target: limb.id, amount: 1 })));
+    scene = r.scene;
+    if (turn > 2) refusedLater += r.turn.dropped;
+  }
+  const grown = scene.elements[limb.id];
+  assert.ok(length(grown.skeleton!) <= 701, `length ${Math.round(length(grown.skeleton!))}`);
+  assert.ok(grown.skeleton!.length < 60, `${grown.skeleton!.length} points`);
+  assert.ok(refusedLater > 0, 'extends past the cap are refused and counted');
+});
+
+test('limits hold within one batch: details are trimmed and connections capped', () => {
+  const scene = createScene(DEMO_BRIEF);
+  const origin = scene.order.map((id) => scene.elements[id]).find((e) => e.role === 'ground')!;
+  const full = { ...scene, order: Array.from({ length: LIMITS.elements - 2 }, (_, i) => scene.order[i % scene.order.length]) };
+  const details = validateOps([{ op: 'detail', target: origin.id, symbol: 'leaf', count: 5 }], full as SceneGraph);
+  assert.equal(details.ops.length, 1);
+  assert.equal((details.ops[0] as Extract<VisualOp, { op: 'detail' }>).count, 2);
+
+  const { scene: tree } = play(DEMO_BRIEF, DEMO_SCRIPT.slice(0, 5));
+  const ids = tree.order.filter((id) => tree.elements[id].role !== 'ground');
+  const nearlyFull = { ...tree, connections: Array.from({ length: LIMITS.connections - 1 }, () => tree.connections[0]) };
+  const connects: VisualOp[] = [
+    { op: 'connect', from: ids[0], to: ids[1], kind: 'thread' },
+    { op: 'connect', from: ids[1], to: ids[2], kind: 'thread' },
+  ];
+  const checked = validateOps(connects, nearlyFull as SceneGraph);
+  assert.equal(checked.ops.length, 1);
+  assert.equal(checked.dropped, 1);
+});
+
+test('a second canopy redraws the first instead of adding another', () => {
+  let { scene } = play(DEMO_BRIEF, DEMO_SCRIPT);
+  assert.equal(scene.order.filter((id) => scene.elements[id].role === 'canopy').length, 1);
+  scene = apply(scene, [{ op: 'add', role: 'canopy', concept: 'the whole story', label: 'again' }]).scene;
+  assert.equal(scene.order.filter((id) => scene.elements[id].role === 'canopy').length, 1);
+});
+
+test('the longest phrase wins: "artificial intelligence" is the AI, not plain intelligence', () => {
+  const found = findConcepts('Artificial intelligence amplifies us.');
+  assert.ok(found.some((c) => c.family === 'amplifier' && c.label === 'AI'), JSON.stringify(found));
+  assert.ok(!found.some((c) => c.label === 'intelligence'));
+});
+
+test('light comes from the sun, even when a cloud came first', () => {
+  const { scene } = play(DEMO_BRIEF, ['It starts with a question.', 'There is risk and fear and doubt.', 'Then AI arrives and amplifies our ideas.', 'AI amplifies the engineers and the artists.']);
+  const lights = scene.connections.filter((c) => c.kind === 'light');
+  assert.ok(scene.order.some((id) => scene.elements[id].motif === 'cloud'), 'the risk drew a cloud first');
+  assert.ok(lights.length > 0, 'the AI lines cast light');
+  for (const c of lights) assert.equal(scene.elements[c.from].motif, 'sun', `light from ${scene.elements[c.from].motif}`);
+});
+
 /* ── other metaphors ────────────────────────────────────────────────────── */
 
 for (const metaphor of ['A river flowing to the sea', 'A constellation of stars']) {

@@ -27,24 +27,25 @@ export interface FoundConcept {
 /** Concepts in the order the speaker said them; longer phrases win over their parts. */
 export function findConcepts(text: string): FoundConcept[] {
   const lower = text.toLowerCase();
-  const taken: Array<[number, number]> = [];
-  const found: FoundConcept[] = [];
-  for (const entry of LEXICON) {
-    const re = new RegExp(entry.pattern.source, 'g');
-    for (const m of lower.matchAll(re)) {
+  // Every match of every entry, then the longest first, so "artificial
+  // intelligence" is the AI and not plain "intelligence". One match per entry.
+  const candidates: Array<{ entry: number; start: number; end: number; text: string }> = [];
+  LEXICON.forEach((entry, i) => {
+    for (const m of lower.matchAll(new RegExp(entry.pattern.source, 'g'))) {
       const start = m.index ?? 0;
-      const end = start + m[0].length;
-      if (taken.some(([a, b]) => start < b && a < end)) continue;
-      taken.push([start, end]);
-      found.push({
-        label: entry.label ?? m[0],
-        family: entry.family,
-        symbol: entry.symbol,
-        weight: entry.weight ?? 1,
-        index: start,
-      });
-      break;
+      candidates.push({ entry: i, start, end: start + m[0].length, text: m[0] });
     }
+  });
+  candidates.sort((a, b) => b.end - b.start - (a.end - a.start) || a.entry - b.entry || a.start - b.start);
+  const taken: Array<[number, number]> = [];
+  const used = new Set<number>();
+  const found: FoundConcept[] = [];
+  for (const c of candidates) {
+    if (used.has(c.entry) || taken.some(([a, b]) => c.start < b && a < c.end)) continue;
+    used.add(c.entry);
+    taken.push([c.start, c.end]);
+    const entry = LEXICON[c.entry];
+    found.push({ label: entry.label ?? c.text, family: entry.family, symbol: entry.symbol, weight: entry.weight ?? 1, index: c.start });
   }
   const seen = new Set<string>();
   return found
@@ -110,7 +111,7 @@ function existing(scene: SceneGraph) {
     spine: of('spine')[0],
     limbs: of('limb'),
     roots: of('foundation'),
-    sun: of('sky')[0],
+    sun: of('sky').find((e) => e.motif === 'sun' || e.motif === 'moon'),
     canopy: of('canopy')[0],
     find,
     connected,

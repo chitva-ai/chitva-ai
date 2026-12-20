@@ -126,6 +126,9 @@ function wobble(points: Point[], o: WobbleOpts): Point[] {
     return { x: p.x + nx * off + drift.x, y: p.y + ny * off + drift.y };
   });
   if (o.closed && out.length > 3) {
+    // A sharp outline (star, spark) has no repeated first vertex: close through
+    // it, or the last edge cuts the first corner.
+    if (o.sharp) out.push({ ...out[0] });
     // Overshoot: carry on past the start a little, slightly off the line.
     const extra = Math.max(2, Math.round(out.length * 0.12));
     for (let i = 1; i <= extra; i++) {

@@ -127,18 +127,20 @@ export function clearance(scene: SceneGraph, at: Point, radius: number, ignore?:
 /**
  * First spot around `base` with room for `radius`, trying preferred angles
  * (degrees, screen space: -90 is up) at growing distances. Falls back to the
- * spot with the most room.
+ * spot with the most room. Spots outside `within` never count: when none of
+ * the rings reaches the allowed region, the search widens (twice at most).
  */
 export function findFreeSpot(
   scene: SceneGraph,
   base: Point,
   radius: number,
-  opts: { angles?: number[]; distances?: number[]; minGap?: number; ignore?: string; within?: (p: Point) => boolean } = {}
+  opts: { angles?: number[]; distances?: number[]; minGap?: number; ignore?: string; within?: (p: Point) => boolean } = {},
+  widen = 0
 ): Point {
   const angles = opts.angles ?? [-90, -60, -120, -30, -150, 0, 180, 30, 150, 60, 120, 90];
   const distances = opts.distances ?? [radius * 2.2, radius * 3.2, radius * 4.4, radius * 6];
   const minGap = opts.minGap ?? 6;
-  let fallback = polar(base, angles[0], distances[0]);
+  let fallback: Point | undefined;
   let fallbackRoom = -Infinity;
   for (const d of distances) {
     for (const a of angles) {
@@ -152,7 +154,9 @@ export function findFreeSpot(
       }
     }
   }
-  return fallback;
+  if (fallback) return fallback;
+  if (widen < 2) return findFreeSpot(scene, base, radius, { ...opts, distances: distances.map((d) => d * 2) }, widen + 1);
+  return polar(base, angles[0], distances[0]);
 }
 
 /** Where growth attaches to an element (a skeleton's tip, or the element itself). */

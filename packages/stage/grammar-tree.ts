@@ -590,7 +590,8 @@ export const treeGrammar: Grammar = {
     const length = polylineLength(el.skeleton);
     const extra = length * 0.35 * amount;
     const curl = el.role === 'limb' ? (tipOf(el).angle > -90 ? -18 : 18) : 12;
-    return { skeleton: growFromTip(el.skeleton, extra, curl) };
+    const skeleton = growFromTip(el.skeleton, extra, curl);
+    return skeleton === el.skeleton ? null : { skeleton };
   },
 
   connection: treeConnection,
