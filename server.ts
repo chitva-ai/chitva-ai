@@ -231,18 +231,17 @@ async function startServer() {
   } else {
     // Resolve from the app root (cwd), not this file: the compiled server lives in build/.
     const distPath = path.resolve(process.cwd(), 'dist');
-    const indexPath = path.join(distPath, 'index.html');
     // Link previews: apps that unfurl links don't run JavaScript, so /stage is sent
     // with its own title, description and image. Built once at start-up, so a
     // request never touches the disk; without a build, /stage falls through below.
-    const stagePage = readStagePage(indexPath);
+    const stagePage = readStagePage(path.join(distPath, 'index.html'));
     app.get('/stage', (_req, res, next) => {
       if (!stagePage) return next();
       res.type('html').send(stagePage);
     });
     app.use(express.static(distPath));
     app.get('*', (_req, res) => {
-      res.sendFile(indexPath);
+      res.sendFile(path.join(distPath, 'index.html'));
     });
   }
 
