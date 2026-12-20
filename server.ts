@@ -12,6 +12,9 @@ import {
   type CompactGraphContext,
   type SynthesizeTurnResponse,
 } from './packages/ai/synthesis';
+import { interpretStageTurn } from './packages/ai/stage';
+import { LIMITS as STAGE_LIMITS, normalizeBrief } from './packages/stage';
+import { sanitizeSceneSummary } from './packages/stage/summary';
 
 const PORT = Number(process.env.PORT || 3000);
 
@@ -159,6 +162,37 @@ async function startServer() {
       res.json(result);
     } catch (err) {
       sendSynthesisError(res, '/api/synthesize/insights', startedAt, err);
+    }
+  });
+
+  // Live Art Stage: one input → structured visual ops (never code, never coordinates).
+  app.use('/api/stage/interpret', aiBudgetGuard);
+
+  app.post('/api/stage/interpret', async (req, res) => {
+    const startedAt = Date.now();
+    try {
+      const { text, brief, scene } = req.body ?? {};
+      if (typeof text !== 'string' || text.trim().length < 2) {
+        res.status(400).json({ error: 'Type a line of your talk (at least 2 characters).' });
+        return;
+      }
+      const result = await interpretStageTurn(
+        { brief: normalizeBrief(brief), text: text.trim().slice(0, STAGE_LIMITS.inputText), scene: sanitizeSceneSummary(scene) },
+        undefined,
+        limiter
+      );
+      // Metadata only: never the speaker's words or the caption.
+      logEvent('INFO', 'stage_interpret_ok', {
+        model: result.model,
+        latencyMs: result.latencyMs,
+        opCount: result.interpretation.ops.length,
+        dropped: result.dropped,
+        inputChars: text.length,
+        ...result.usage,
+      });
+      res.json(result);
+    } catch (err) {
+      sendSynthesisError(res, '/api/stage/interpret', startedAt, err);
     }
   });
 

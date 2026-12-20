@@ -186,7 +186,7 @@ export const DELTA_RESPONSE_SCHEMA: Schema = {
   required: ['deltas'],
 };
 
-function createGeminiClient(): GoogleGenAI {
+export function createGeminiClient(): GoogleGenAI {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey || apiKey === 'MY_GEMINI_API_KEY') {
     throw new SynthesisError(
@@ -425,7 +425,9 @@ export async function generateStructuredDeltas(
   prompt: string,
   attempts: SynthesisAttempt[] = DEFAULT_ATTEMPTS,
   op = 'synthesize',
-  gate: ProviderCallGate = UNLIMITED_GATE
+  gate: ProviderCallGate = UNLIMITED_GATE,
+  /** Structured-output schema; the map's delta schema unless a caller (the stage) needs its own. */
+  responseSchema: Schema = DELTA_RESPONSE_SCHEMA
 ): Promise<{ text: string; model: string; attempt: number; usage?: TokenUsage }> {
   let lastError: unknown;
   let timedOutModel: string | undefined;
@@ -450,7 +452,7 @@ export async function generateStructuredDeltas(
         config: {
           systemInstruction,
           responseMimeType: 'application/json',
-          responseSchema: DELTA_RESPONSE_SCHEMA,
+          responseSchema,
           thinkingConfig: { thinkingLevel: attempt.thinkingLevel },
           abortSignal: AbortSignal.timeout(attempt.timeoutMs),
         },
