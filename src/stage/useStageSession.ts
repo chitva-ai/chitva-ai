@@ -61,7 +61,8 @@ type Action =
   | { type: 'reveal' }
   | { type: 'mode'; mode: InterpreterMode }
   | { type: 'notify'; text: string }
-  | { type: 'dismissNotice' };
+  | { type: 'dismissNotice' }
+  | { type: 'adopt'; brief: CreativeBrief; scene: SceneGraph; mode: InterpreterMode };
 
 let noticeId = 0;
 const notice = (text: string, tone: StageNotice['tone'] = 'info'): StageNotice => ({ id: ++noticeId, tone, text });
@@ -83,6 +84,17 @@ function reducer(state: StageSession | null, action: Action): StageSession | nul
   if (action.type === 'close') return null;
   if (!state) return state;
   switch (action.type) {
+    case 'adopt':
+      // Another tab saved this session: follow it, so neither tab overwrites the other's work.
+      return {
+        ...state,
+        brief: action.brief,
+        scene: action.scene,
+        mode: action.mode,
+        past: [],
+        motion: 'instant',
+        notice: notice('This session changed in another tab, so this tab now shows the latest artwork.'),
+      };
     case 'phase':
       return { ...state, phase: action.phase };
     case 'submit': {
@@ -136,7 +148,14 @@ interface Persisted {
 
 function load(): StageSession | null {
   try {
-    const raw = localStorage.getItem(STAGE_STORAGE_KEY);
+    return parse(localStorage.getItem(STAGE_STORAGE_KEY));
+  } catch {
+    return null;
+  }
+}
+
+function parse(raw: string | null): StageSession | null {
+  try {
     if (!raw) return null;
     const data = JSON.parse(raw) as Partial<Persisted>;
     if (data.v !== 1 || !data.scene || data.scene.version !== 1 || !Array.isArray(data.scene.order)) return null;
@@ -164,6 +183,8 @@ function save(state: StageSession | null) {
     }
     const data: Persisted = { v: 1, brief: state.brief, scene: state.scene, mode: state.mode };
     const json = JSON.stringify(data);
+    // Unchanged (for example, just adopted from another tab): nothing to write.
+    if (localStorage.getItem(STAGE_STORAGE_KEY) === json) return;
     // This origin's storage is shared with the map. A very long session stops
     // being saved rather than crowd out the map's own save.
     if (json.length > MAX_SAVED_CHARS) {
@@ -182,6 +203,18 @@ export function useStageSession() {
   latest.current = state;
 
   useEffect(() => save(state), [state?.brief, state?.scene, state?.mode, state === null]);
+
+  // Two stage tabs share one saved session: each follows the other's saves.
+  // (A removal is ignored: the other tab started over, this one carries on.)
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (e.key !== STAGE_STORAGE_KEY || !e.newValue) return;
+      const next = parse(e.newValue);
+      if (next) dispatch({ type: 'adopt', brief: next.brief, scene: next.scene, mode: next.mode });
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, []);
 
   // The interpreter loop: one input at a time, in order, only while live.
   useEffect(() => {
