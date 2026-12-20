@@ -3,6 +3,7 @@ import {
   Check,
   ChevronDown,
   Download,
+  ExternalLink,
   MessageSquareText,
   Monitor,
   Moon,
@@ -343,16 +344,22 @@ export function TopBar({
                 className="my-1 border-t"
                 style={{ borderColor: 'var(--border-hairline)' }}
               />
+              {/* A new tab, so the map session (live voice, unsaved edits) carries on. */}
               <a
                 role="menuitem"
                 href="/stage"
+                target="_blank"
+                rel="noopener"
+                onClick={() => setMenuOpen(false)}
                 className="flex w-full flex-col rounded-lg px-3 py-2 text-left no-underline transition-colors hover:bg-[var(--bg-subtle)]"
               >
                 <span
-                  className="text-xs font-medium"
+                  className="flex items-center gap-1 text-xs font-medium"
                   style={{ color: 'var(--ink-primary)' }}
                 >
                   Live Art Stage
+                  <ExternalLink size={11} aria-hidden="true" />
+                  <span className="sr-only"> (opens in a new tab)</span>
                 </span>
                 <span
                   className="text-[11px]"

@@ -152,7 +152,8 @@ export function CommandPalette({
       'theme-system': () => onChangeTheme('system'),
       export: onOpenExport,
       shortcuts: onOpenShortcuts,
-      stage: () => window.location.assign('/stage'),
+      // A new tab, so the map session (live voice, unsaved edits) carries on.
+      stage: () => window.open('/stage', '_blank', 'noopener'),
     };
     const activeTheme: Partial<Record<QuickActionId, boolean>> = {
       'theme-light': theme === 'light',
