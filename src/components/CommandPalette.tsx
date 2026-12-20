@@ -17,6 +17,7 @@ import { type NodeKind, type ThoughtNode } from '../../packages/core';
 import { Kbd, KindTag } from '../../packages/ui';
 import type { ResolvedTheme, ThemeMode } from '../hooks/useChitvaStore';
 import { commandKeyLabel, currentPlatform } from '../lib/keyboard';
+import { openStageTab } from '../lib/stageTab';
 import { QUICK_ACTIONS, type QuickActionId } from '../lib/shortcuts';
 import {
   actionShortcut,
@@ -152,8 +153,7 @@ export function CommandPalette({
       'theme-system': () => onChangeTheme('system'),
       export: onOpenExport,
       shortcuts: onOpenShortcuts,
-      // A new tab, so the map session (live voice, unsaved edits) carries on.
-      stage: () => window.open('/stage', '_blank', 'noopener'),
+      stage: openStageTab,
     };
     const activeTheme: Partial<Record<QuickActionId, boolean>> = {
       'theme-light': theme === 'light',
