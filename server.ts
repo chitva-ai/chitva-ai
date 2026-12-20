@@ -1,5 +1,6 @@
 import 'dotenv/config';
 import { createHash, randomBytes } from 'crypto';
+import { readFileSync } from 'fs';
 import express from 'express';
 import path from 'path';
 import { readCostConfig } from './packages/ai/cost';
@@ -15,6 +16,7 @@ import {
 import { interpretStageTurn } from './packages/ai/stage';
 import { LIMITS as STAGE_LIMITS, normalizeBrief } from './packages/stage';
 import { sanitizeSceneSummary } from './packages/stage/summary';
+import { withStageLinkPreview } from './packages/stage/link-preview';
 
 const PORT = Number(process.env.PORT || 3000);
 
@@ -115,6 +117,15 @@ function logSynthesisOk(route: string, result: SynthesizeTurnResponse, inputChar
     ...result.diagnostics,
     ...result.usage,
   });
+}
+
+/** index.html with the stage's link preview, or undefined when there is no build to read. */
+function readStagePage(indexPath: string): string | undefined {
+  try {
+    return withStageLinkPreview(readFileSync(indexPath, 'utf8'));
+  } catch {
+    return undefined;
+  }
 }
 
 async function startServer() {
@@ -220,6 +231,14 @@ async function startServer() {
   } else {
     // Resolve from the app root (cwd), not this file: the compiled server lives in build/.
     const distPath = path.resolve(process.cwd(), 'dist');
+    // Link previews: apps that unfurl links don't run JavaScript, so /stage is sent
+    // with its own title, description and image. Built once at start-up, so a
+    // request never touches the disk; without a build, /stage falls through below.
+    const stagePage = readStagePage(path.join(distPath, 'index.html'));
+    app.get('/stage', (_req, res, next) => {
+      if (!stagePage) return next();
+      res.type('html').send(stagePage);
+    });
     app.use(express.static(distPath));
     app.get('*', (_req, res) => {
       res.sendFile(path.join(distPath, 'index.html'));
