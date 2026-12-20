@@ -3,7 +3,7 @@ import { createHash, randomBytes } from 'crypto';
 import express from 'express';
 import path from 'path';
 import { readCostConfig } from './packages/ai/cost';
-import { readLimitConfig, RequestLimiter } from './packages/ai/limits';
+import { allGates, readLimitConfig, readStageLimitConfig, RequestLimiter } from './packages/ai/limits';
 import { logEvent } from './packages/ai/log';
 import {
   SynthesisError,
@@ -12,6 +12,9 @@ import {
   type CompactGraphContext,
   type SynthesizeTurnResponse,
 } from './packages/ai/synthesis';
+import { interpretStageTurn } from './packages/ai/stage';
+import { LIMITS as STAGE_LIMITS, normalizeBrief } from './packages/stage';
+import { sanitizeSceneSummary } from './packages/stage/summary';
 
 const PORT = Number(process.env.PORT || 3000);
 
@@ -37,7 +40,13 @@ const STATUS_BY_KIND = { config: 503, budget: 503, limited: 429, timeout: 504, u
 
 /* ── Budget protection (ADR-0003) ─────────────────────────────────────── */
 
-const limiter = new RequestLimiter(readLimitConfig());
+const limitConfig = readLimitConfig();
+const limiter = new RequestLimiter(limitConfig);
+// The stage counts its own requests and may spend only its share of the daily
+// budget; each of its calls also reserves a slot of the shared budget, so total
+// spend stays under CHITVA_AI_DAILY_BUDGET (ADR-0009).
+const stageLimiter = new RequestLimiter(readStageLimitConfig(limitConfig));
+const stageGate = allGates(stageLimiter, limiter);
 // Per-process salt: client keys are unlinkable to IPs and across restarts.
 const CLIENT_KEY_SALT = randomBytes(16);
 
@@ -52,27 +61,34 @@ const LIMIT_MESSAGES = {
 } as const;
 
 /** Rejects requests over the per-client limits, or when today's call budget is spent. Each Gemini call then reserves its own budget slot (see limits.ts). */
-function aiBudgetGuard(req: express.Request, res: express.Response, next: express.NextFunction): void {
-  const key = clientKey(req);
-  const decision = limiter.check(key);
-  if (decision.allowed) return next();
-  logEvent('WARNING', 'rate_limited', { route: req.originalUrl.split('?')[0], reason: decision.reason, client: key, retryAfterSec: decision.retryAfterSec });
-  res.setHeader('Retry-After', String(decision.retryAfterSec));
-  res.status(429).json({ error: LIMIT_MESSAGES[decision.reason], kind: 'rate_limited' });
+function budgetGuard(requests: RequestLimiter) {
+  return (req: express.Request, res: express.Response, next: express.NextFunction): void => {
+    const key = clientKey(req);
+    const decision = requests.check(key);
+    if (decision.allowed) return next();
+    logEvent('WARNING', 'rate_limited', { route: req.originalUrl.split('?')[0], reason: decision.reason, client: key, retryAfterSec: decision.retryAfterSec });
+    res.setHeader('Retry-After', String(decision.retryAfterSec));
+    res.status(429).json({ error: LIMIT_MESSAGES[decision.reason], kind: 'rate_limited' });
+  };
 }
+
+const aiBudgetGuard = budgetGuard(limiter);
+const stageBudgetGuard = budgetGuard(stageLimiter);
 
 /** Maps a synthesis failure to an HTTP response and one structured log line. */
 function sendSynthesisError(
   res: express.Response,
   route: string,
   startedAt: number,
-  err: unknown
+  err: unknown,
+  /** The stage logs under its own name, so map monitoring of synthesis_failed stays clean. */
+  event = 'synthesis_failed'
 ): void {
   const kind = err instanceof SynthesisError ? err.kind : 'upstream';
   const status = STATUS_BY_KIND[kind];
   const message =
     err instanceof Error ? err.message : 'Unexpected error during Gemini synthesis.';
-  logEvent(status === 503 || status === 429 ? 'WARNING' : 'ERROR', 'synthesis_failed', {
+  logEvent(status === 503 || status === 429 ? 'WARNING' : 'ERROR', event, {
     route,
     status,
     kind,
@@ -159,6 +175,37 @@ async function startServer() {
       res.json(result);
     } catch (err) {
       sendSynthesisError(res, '/api/synthesize/insights', startedAt, err);
+    }
+  });
+
+  // Live Art Stage: one input → structured visual ops (never code, never coordinates).
+  app.use('/api/stage/interpret', stageBudgetGuard);
+
+  app.post('/api/stage/interpret', async (req, res) => {
+    const startedAt = Date.now();
+    try {
+      const { text, brief, scene } = req.body ?? {};
+      if (typeof text !== 'string' || text.trim().length < 2) {
+        res.status(400).json({ error: 'Type a line of your talk (at least 2 characters).' });
+        return;
+      }
+      const result = await interpretStageTurn(
+        { brief: normalizeBrief(brief), text: text.trim().slice(0, STAGE_LIMITS.inputText), scene: sanitizeSceneSummary(scene) },
+        undefined,
+        stageGate
+      );
+      // Metadata only: never the speaker's words or the caption.
+      logEvent('INFO', 'stage_interpret_ok', {
+        model: result.model,
+        latencyMs: result.latencyMs,
+        opCount: result.interpretation.ops.length,
+        dropped: result.dropped,
+        inputChars: text.length,
+        ...result.usage,
+      });
+      res.json(result);
+    } catch (err) {
+      sendSynthesisError(res, '/api/stage/interpret', startedAt, err, 'stage_interpret_failed');
     }
   });
 

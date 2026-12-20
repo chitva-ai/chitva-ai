@@ -52,9 +52,49 @@ export function readLimitConfig(env: NodeJS.ProcessEnv = process.env): LimitConf
   };
 }
 
+/**
+ * The Live Art Stage's limits (ADR-0009): the same per-client limits, counted
+ * apart from the map's, and at most a share of the daily budget, so stage
+ * traffic can never use up the map's AI for the day.
+ *   CHITVA_AI_STAGE_DAILY_BUDGET   stage calls per day, default a quarter of
+ *                                  CHITVA_AI_DAILY_BUDGET, never more than it
+ */
+export function readStageLimitConfig(base: LimitConfig, env: NodeJS.ProcessEnv = process.env): LimitConfig {
+  const share = positiveInt(env.CHITVA_AI_STAGE_DAILY_BUDGET, Math.max(1, Math.floor(base.globalPerDay / 4)));
+  return { ...base, globalPerDay: Math.min(share, base.globalPerDay) };
+}
+
+/**
+ * Admits a provider call only when every gate has room: a sub-budget inside the
+ * shared one. All or nothing: when a later gate refuses, the earlier ones get
+ * their slot back, so a refused call never spends a budget. (The gates are
+ * synchronous, so nothing can run between reserving and releasing.)
+ */
+export function allGates(...gates: ReleasableGate[]): ProviderCallGate {
+  return {
+    reserveProviderCall(): LimitDecision {
+      const reserved: ReleasableGate[] = [];
+      for (const gate of gates) {
+        const decision = gate.reserveProviderCall();
+        if (!decision.allowed) {
+          for (const earlier of reserved) earlier.releaseProviderCall();
+          return decision;
+        }
+        reserved.push(gate);
+      }
+      return { allowed: true };
+    },
+  };
+}
+
 /** Reserves one slot of the global daily budget right before each provider call. */
 export interface ProviderCallGate {
   reserveProviderCall(): LimitDecision;
+}
+
+/** A gate that can hand back the slot it has just reserved (see `allGates`). */
+export interface ReleasableGate extends ProviderCallGate {
+  releaseProviderCall(): void;
 }
 
 /** No budget (tests, scripts). */
@@ -65,7 +105,7 @@ interface Window {
   count: number;
 }
 
-export class RequestLimiter implements ProviderCallGate {
+export class RequestLimiter implements ReleasableGate {
   private readonly minute = new Map<string, Window>();
   private readonly day = new Map<string, Window>();
   private global: Window = { start: 0, count: 0 };
@@ -115,6 +155,11 @@ export class RequestLimiter implements ProviderCallGate {
     }
     g.count++;
     return { allowed: true };
+  }
+
+  /** Hands back the slot `reserveProviderCall` just took, when a combined reservation is refused. */
+  releaseProviderCall(): void {
+    if (this.global.count > 0) this.global.count--;
   }
 
   private roll(w: Window | undefined, t: number, span: number): Window {
