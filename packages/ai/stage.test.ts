@@ -109,6 +109,29 @@ test('the stage spends only its share of the daily budget, and counts against th
   assert.equal(map.check('client').allowed, true, 'the map is unaffected');
 });
 
+test('a stage call the shared budget refuses spends none of the stage share', () => {
+  const DAY = 86_400_000;
+  const start = 10 * DAY;
+  let now = start;
+  const base = readLimitConfig({ CHITVA_AI_DAILY_BUDGET: '8' });
+  const shared = new RequestLimiter(base, () => now);
+  const stage = new RequestLimiter(readStageLimitConfig(base, {}), () => now);
+  const gate = allGates(stage, shared);
+  // The map spends the whole day's budget first; the stage's own day starts a second later.
+  while (shared.reserveProviderCall().allowed);
+  now = start + 1_000;
+  for (let i = 0; i < 10; i++) {
+    const refused = gate.reserveProviderCall();
+    assert.equal(refused.allowed, false);
+    assert.equal(refused.allowed === false && refused.reason, 'global_day');
+  }
+  // The shared day resets before the stage's does: the stage still has its full share.
+  now = start + DAY;
+  let stageCalls = 0;
+  while (gate.reserveProviderCall().allowed) stageCalls++;
+  assert.equal(stageCalls, 2, 'a quarter of 8, untouched by the refused calls');
+});
+
 test('invalid JSON from the model is a parse error, not a crash', async () => {
   const { client } = fakeClient('not json at all');
   await assert.rejects(

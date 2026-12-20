@@ -64,13 +64,23 @@ export function readStageLimitConfig(base: LimitConfig, env: NodeJS.ProcessEnv =
   return { ...base, globalPerDay: Math.min(share, base.globalPerDay) };
 }
 
-/** Admits a provider call only when every gate has room: a sub-budget inside the shared one. */
-export function allGates(...gates: ProviderCallGate[]): ProviderCallGate {
+/**
+ * Admits a provider call only when every gate has room: a sub-budget inside the
+ * shared one. All or nothing: when a later gate refuses, the earlier ones get
+ * their slot back, so a refused call never spends a budget. (The gates are
+ * synchronous, so nothing can run between reserving and releasing.)
+ */
+export function allGates(...gates: ReleasableGate[]): ProviderCallGate {
   return {
     reserveProviderCall(): LimitDecision {
+      const reserved: ReleasableGate[] = [];
       for (const gate of gates) {
         const decision = gate.reserveProviderCall();
-        if (!decision.allowed) return decision;
+        if (!decision.allowed) {
+          for (const earlier of reserved) earlier.releaseProviderCall();
+          return decision;
+        }
+        reserved.push(gate);
       }
       return { allowed: true };
     },
@@ -82,6 +92,11 @@ export interface ProviderCallGate {
   reserveProviderCall(): LimitDecision;
 }
 
+/** A gate that can hand back the slot it has just reserved (see `allGates`). */
+export interface ReleasableGate extends ProviderCallGate {
+  releaseProviderCall(): void;
+}
+
 /** No budget (tests, scripts). */
 export const UNLIMITED_GATE: ProviderCallGate = { reserveProviderCall: () => ({ allowed: true }) };
 
@@ -90,7 +105,7 @@ interface Window {
   count: number;
 }
 
-export class RequestLimiter implements ProviderCallGate {
+export class RequestLimiter implements ReleasableGate {
   private readonly minute = new Map<string, Window>();
   private readonly day = new Map<string, Window>();
   private global: Window = { start: 0, count: 0 };
@@ -140,6 +155,11 @@ export class RequestLimiter implements ProviderCallGate {
     }
     g.count++;
     return { allowed: true };
+  }
+
+  /** Hands back the slot `reserveProviderCall` just took, when a combined reservation is refused. */
+  releaseProviderCall(): void {
+    if (this.global.count > 0) this.global.count--;
   }
 
   private roll(w: Window | undefined, t: number, span: number): Window {
