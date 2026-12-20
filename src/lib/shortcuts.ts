@@ -16,7 +16,8 @@ export type QuickActionId =
   | 'theme-dark'
   | 'theme-system'
   | 'export'
-  | 'shortcuts';
+  | 'shortcuts'
+  | 'stage';
 
 export interface QuickActionSpec {
   id: QuickActionId;
@@ -35,6 +36,7 @@ export const QUICK_ACTIONS: readonly QuickActionSpec[] = [
   { id: 'theme-system', shortcut: 6, label: 'Use System theme', keywords: 'theme appearance system auto os mode' },
   { id: 'export', shortcut: 7, label: 'Export Markdown brief or JSON graph', keywords: 'export download save markdown json brief' },
   { id: 'shortcuts', shortcut: 8, label: 'Show keyboard shortcuts', keywords: 'help keyboard shortcuts keys hotkeys cheatsheet' },
+  { id: 'stage', shortcut: 9, label: 'Open the Live Art Stage in a new tab', keywords: 'live art stage draw drawing artwork visual story talk presentation tree' },
 ];
 
 export interface ShortcutItem {
@@ -104,7 +106,7 @@ export const SHORTCUT_GROUPS: readonly ShortcutGroup[] = [
   },
 ];
 
-/** The palette's quick actions as a help group (⌘1–8). */
+/** The palette's quick actions as a help group (⌘1–9). */
 export const QUICK_ACTION_GROUP: ShortcutGroup = {
   title: 'Quick actions (in search)',
   items: QUICK_ACTIONS.map((a) => ({ label: a.label, keys: [`Mod+${a.shortcut}`], keywords: a.keywords })),

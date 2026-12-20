@@ -7,6 +7,7 @@ import {
   Maximize2,
   Monitor,
   Moon,
+  Palette,
   Plus,
   Search,
   Sun,
@@ -16,6 +17,7 @@ import { type NodeKind, type ThoughtNode } from '../../packages/core';
 import { Kbd, KindTag } from '../../packages/ui';
 import type { ResolvedTheme, ThemeMode } from '../hooks/useChitvaStore';
 import { commandKeyLabel, currentPlatform } from '../lib/keyboard';
+import { openStageTab } from '../lib/stageTab';
 import { QUICK_ACTIONS, type QuickActionId } from '../lib/shortcuts';
 import {
   actionShortcut,
@@ -52,6 +54,7 @@ const ICONS: Record<QuickActionId, LucideIcon> = {
   'theme-system': Monitor,
   export: Download,
   shortcuts: Keyboard,
+  stage: Palette,
 };
 
 interface QuickAction {
@@ -150,6 +153,7 @@ export function CommandPalette({
       'theme-system': () => onChangeTheme('system'),
       export: onOpenExport,
       shortcuts: onOpenShortcuts,
+      stage: openStageTab,
     };
     const activeTheme: Partial<Record<QuickActionId, boolean>> = {
       'theme-light': theme === 'light',

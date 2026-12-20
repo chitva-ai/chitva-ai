@@ -3,6 +3,7 @@ import {
   Check,
   ChevronDown,
   Download,
+  ExternalLink,
   MessageSquareText,
   Monitor,
   Moon,
@@ -11,6 +12,7 @@ import {
 } from 'lucide-react';
 import type { CanvasSnapshot } from '../../packages/core';
 import { IconButton, Kbd, Wordmark } from '../../packages/ui';
+import { openStageTab } from '../lib/stageTab';
 import type {
   PresetKey,
   ResolvedTheme,
@@ -55,6 +57,7 @@ export function TopBar({
   const [editingTitle, setEditingTitle] = useState(false);
   const [draftTitle, setDraftTitle] = useState(snapshot.session.title);
   const menuRef = useRef<HTMLDivElement>(null);
+  const sessionTriggerRef = useRef<HTMLButtonElement>(null);
   const themeMenuRef = useRef<HTMLDivElement>(null);
   const themeTriggerRef = useRef<HTMLButtonElement>(null);
   const themeItemRefs = useRef<Array<HTMLButtonElement | null>>([]);
@@ -198,6 +201,7 @@ export function TopBar({
             />
           ) : (
             <button
+              ref={sessionTriggerRef}
               type="button"
               onClick={() => setMenuOpen((o) => !o)}
               aria-expanded={menuOpen}
@@ -338,6 +342,42 @@ export function TopBar({
                   Start fresh from live speech or thought
                 </span>
               </button>
+
+              <div
+                className="my-1 border-t"
+                style={{ borderColor: 'var(--border-hairline)' }}
+              />
+              {/* A new tab, so the map session (live voice, unsaved edits) carries on. */}
+              <a
+                role="menuitem"
+                href="/stage"
+                target="_blank"
+                onClick={(e) => {
+                  // Modified clicks keep the browser's own new-tab behaviour.
+                  if (!(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) {
+                    e.preventDefault();
+                    openStageTab();
+                  }
+                  setMenuOpen(false);
+                  sessionTriggerRef.current?.focus();
+                }}
+                className="flex w-full flex-col rounded-lg px-3 py-2 text-left no-underline transition-colors hover:bg-[var(--bg-subtle)]"
+              >
+                <span
+                  className="flex items-center gap-1 text-xs font-medium"
+                  style={{ color: 'var(--ink-primary)' }}
+                >
+                  Live Art Stage
+                  <ExternalLink size={11} aria-hidden="true" />
+                  <span className="sr-only"> (opens in a new tab)</span>
+                </span>
+                <span
+                  className="text-[11px]"
+                  style={{ color: 'var(--ink-secondary)' }}
+                >
+                  Turn a talk into one evolving, hand-drawn artwork
+                </span>
+              </a>
             </div>
           )}
         </div>
