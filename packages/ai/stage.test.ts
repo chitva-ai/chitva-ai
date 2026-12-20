@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { ThinkingLevel, type GenerateContentParameters } from '@google/genai';
 import { DEMO_BRIEF, DEMO_SCRIPT, applyInterpretation, createScene, interpretLocally } from '../stage';
 import { sanitizeSceneSummary, summarizeScene } from '../stage/summary';
+import { allGates, readLimitConfig, readStageLimitConfig, RequestLimiter } from './limits';
 import { STAGE_RESPONSE_SCHEMA, buildStageInstruction, buildStagePrompt, interpretStageTurn } from './stage';
 import { DELTA_RESPONSE_SCHEMA, SynthesisError, generateStructuredDeltas, type GenerateContentClient } from './synthesis';
 
@@ -83,6 +84,29 @@ test('what people type never reaches the system instruction', () => {
   const river = buildStageInstruction({ ...DEMO_BRIEF, metaphor: 'A river of ideas' });
   assert.notEqual(river, instruction);
   assert.match(river, /river/);
+});
+
+test('the stage spends only its share of the daily budget, and counts against the total', () => {
+  const base = readLimitConfig({ CHITVA_AI_DAILY_BUDGET: '100' });
+  assert.equal(readStageLimitConfig(base, {}).globalPerDay, 25, 'a quarter by default');
+  assert.equal(readStageLimitConfig(base, { CHITVA_AI_STAGE_DAILY_BUDGET: '40' }).globalPerDay, 40);
+  assert.equal(readStageLimitConfig(base, { CHITVA_AI_STAGE_DAILY_BUDGET: '500' }).globalPerDay, 100, 'never more than the total');
+
+  const shared = new RequestLimiter(base);
+  const stage = new RequestLimiter(readStageLimitConfig(base, {}));
+  const gate = allGates(stage, shared);
+  let stageCalls = 0;
+  while (gate.reserveProviderCall().allowed) stageCalls++;
+  assert.equal(stageCalls, 25, 'the stage stops at its share');
+  let mapCalls = 0;
+  while (shared.reserveProviderCall().allowed) mapCalls++;
+  assert.equal(mapCalls, 75, 'the map keeps the rest; total spend is unchanged');
+  // Stage requests are counted apart from the map's per-client limits.
+  const map = new RequestLimiter(base);
+  const stageRequests = new RequestLimiter(readStageLimitConfig(base, {}));
+  for (let i = 0; i < base.perClientPerMinute; i++) stageRequests.check('client');
+  assert.equal(stageRequests.check('client').allowed, false, 'the stage hit its per-minute limit');
+  assert.equal(map.check('client').allowed, true, 'the map is unaffected');
 });
 
 test('invalid JSON from the model is a parse error, not a crash', async () => {

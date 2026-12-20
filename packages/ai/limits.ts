@@ -52,6 +52,31 @@ export function readLimitConfig(env: NodeJS.ProcessEnv = process.env): LimitConf
   };
 }
 
+/**
+ * The Live Art Stage's limits (ADR-0009): the same per-client limits, counted
+ * apart from the map's, and at most a share of the daily budget, so stage
+ * traffic can never use up the map's AI for the day.
+ *   CHITVA_AI_STAGE_DAILY_BUDGET   stage calls per day, default a quarter of
+ *                                  CHITVA_AI_DAILY_BUDGET, never more than it
+ */
+export function readStageLimitConfig(base: LimitConfig, env: NodeJS.ProcessEnv = process.env): LimitConfig {
+  const share = positiveInt(env.CHITVA_AI_STAGE_DAILY_BUDGET, Math.max(1, Math.floor(base.globalPerDay / 4)));
+  return { ...base, globalPerDay: Math.min(share, base.globalPerDay) };
+}
+
+/** Admits a provider call only when every gate has room: a sub-budget inside the shared one. */
+export function allGates(...gates: ProviderCallGate[]): ProviderCallGate {
+  return {
+    reserveProviderCall(): LimitDecision {
+      for (const gate of gates) {
+        const decision = gate.reserveProviderCall();
+        if (!decision.allowed) return decision;
+      }
+      return { allowed: true };
+    },
+  };
+}
+
 /** Reserves one slot of the global daily budget right before each provider call. */
 export interface ProviderCallGate {
   reserveProviderCall(): LimitDecision;
