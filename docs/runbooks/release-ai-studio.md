@@ -5,8 +5,11 @@ Production (`app.chitvaai.com`) runs in a Google AI Studio-managed project, and 
 ## Release checklist
 
 1. **Change in git first.** Every change lands on `main` through a pull request with a green CI gate (`npm run check`). Git is the source of truth.
-2. **Apply the change in AI Studio.** Copy the changed files from `main` into the AI Studio project and confirm each file matches the version in git (for example by comparing SHA-256 hashes).
-   - Create new modules before saving the files that import them. A missing import stops the AI Studio development server, and AI Studio may then start an automatic repair that restores an older snapshot. Re-check the file tree after any automatic repair.
+2. **Pull `main` into AI Studio.**
+   - Before pulling, make sure the AI Studio project has no changes that are missing from `main`. Sync them back to git first (step 6), because a pull could overwrite them or conflict with them.
+   - Pull `main` through AI Studio's GitHub connection. A pull brings in every changed file at once, so new modules arrive together with the files that import them.
+   - Confirm the project matches `main`. Compare the SHA-256 hashes (`shasum -a 256 <file>`) of a few changed files with the same files on `main`. When its development server stops, AI Studio may start an automatic repair that restores an older snapshot, so re-check the file tree after any automatic repair.
+   - If a pull isn't possible, copy the changed files from `main` instead. Save new modules before the files that import them: a missing import stops the development server and can trigger that repair.
    - AI Studio deploys run `npm start`. Do not change the start or build scripts there without testing a publish.
 3. **Test before publishing.** Check `/api/health` on the AI Studio development server and run the synthesis eval cases against it. Ship only with 0 invariant violations and no regression against the last report in [`evals/reports/`](../../evals/reports/).
 4. **Publish.** Publishing shifts 100% of traffic to the new revision immediately; there is no staged rollout.
