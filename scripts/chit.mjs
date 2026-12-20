@@ -460,6 +460,10 @@ async function smoke({ quiet = false } = {}) {
     const html = await page.text();
     probes.push(['GET /', page.status === 200 && html.includes('id="root"'), page.status]);
 
+    const stage = await get('/stage');
+    const stageHtml = await stage.text();
+    probes.push(['GET /stage (own link preview)', stage.status === 200 && stageHtml.includes('og:url" content="https://app.chitvaai.com/stage"'), stage.status]);
+
     const invalid = await get('/api/synthesize', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },

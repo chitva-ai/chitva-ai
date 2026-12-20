@@ -1,5 +1,6 @@
 import 'dotenv/config';
 import { createHash, randomBytes } from 'crypto';
+import { readFileSync } from 'fs';
 import express from 'express';
 import path from 'path';
 import { readCostConfig } from './packages/ai/cost';
@@ -15,6 +16,7 @@ import {
 import { interpretStageTurn } from './packages/ai/stage';
 import { LIMITS as STAGE_LIMITS, normalizeBrief } from './packages/stage';
 import { sanitizeSceneSummary } from './packages/stage/summary';
+import { withStageLinkPreview } from './packages/stage/link-preview';
 
 const PORT = Number(process.env.PORT || 3000);
 
@@ -220,9 +222,21 @@ async function startServer() {
   } else {
     // Resolve from the app root (cwd), not this file: the compiled server lives in build/.
     const distPath = path.resolve(process.cwd(), 'dist');
+    const indexPath = path.join(distPath, 'index.html');
+    // Link previews: apps that unfurl links don't run JavaScript, so /stage is sent
+    // with its own title, description and image (read once, on the first request).
+    let stagePage: string | undefined;
+    app.get('/stage', (_req, res, next) => {
+      try {
+        stagePage ??= withStageLinkPreview(readFileSync(indexPath, 'utf8'));
+      } catch {
+        return next();
+      }
+      res.type('html').send(stagePage);
+    });
     app.use(express.static(distPath));
     app.get('*', (_req, res) => {
-      res.sendFile(path.join(distPath, 'index.html'));
+      res.sendFile(indexPath);
     });
   }
 
