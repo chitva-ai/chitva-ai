@@ -338,6 +338,29 @@ export function TopBar({
                   Start fresh from live speech or thought
                 </span>
               </button>
+
+              <div
+                className="my-1 border-t"
+                style={{ borderColor: 'var(--border-hairline)' }}
+              />
+              <a
+                role="menuitem"
+                href="/stage"
+                className="flex w-full flex-col rounded-lg px-3 py-2 text-left no-underline transition-colors hover:bg-[var(--bg-subtle)]"
+              >
+                <span
+                  className="text-xs font-medium"
+                  style={{ color: 'var(--ink-primary)' }}
+                >
+                  Live Art Stage
+                </span>
+                <span
+                  className="text-[11px]"
+                  style={{ color: 'var(--ink-secondary)' }}
+                >
+                  Turn a talk into one evolving, hand-drawn artwork
+                </span>
+              </a>
             </div>
           )}
         </div>

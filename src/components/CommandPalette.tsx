@@ -7,6 +7,7 @@ import {
   Maximize2,
   Monitor,
   Moon,
+  Palette,
   Plus,
   Search,
   Sun,
@@ -52,6 +53,7 @@ const ICONS: Record<QuickActionId, LucideIcon> = {
   'theme-system': Monitor,
   export: Download,
   shortcuts: Keyboard,
+  stage: Palette,
 };
 
 interface QuickAction {
@@ -150,6 +152,7 @@ export function CommandPalette({
       'theme-system': () => onChangeTheme('system'),
       export: onOpenExport,
       shortcuts: onOpenShortcuts,
+      stage: () => window.location.assign('/stage'),
     };
     const activeTheme: Partial<Record<QuickActionId, boolean>> = {
       'theme-light': theme === 'light',

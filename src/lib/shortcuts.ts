@@ -16,7 +16,8 @@ export type QuickActionId =
   | 'theme-dark'
   | 'theme-system'
   | 'export'
-  | 'shortcuts';
+  | 'shortcuts'
+  | 'stage';
 
 export interface QuickActionSpec {
   id: QuickActionId;
@@ -35,6 +36,7 @@ export const QUICK_ACTIONS: readonly QuickActionSpec[] = [
   { id: 'theme-system', shortcut: 6, label: 'Use System theme', keywords: 'theme appearance system auto os mode' },
   { id: 'export', shortcut: 7, label: 'Export Markdown brief or JSON graph', keywords: 'export download save markdown json brief' },
   { id: 'shortcuts', shortcut: 8, label: 'Show keyboard shortcuts', keywords: 'help keyboard shortcuts keys hotkeys cheatsheet' },
+  { id: 'stage', shortcut: 9, label: 'Open the Live Art Stage', keywords: 'live art stage draw drawing artwork visual story talk presentation tree' },
 ];
 
 export interface ShortcutItem {
