@@ -4,61 +4,127 @@ import { openStageTab, STAGE_TAB } from './stageTab';
 
 const ORIGIN = 'https://app.example';
 const STAGE = `${ORIGIN}/stage`;
+const MAP = `${ORIGIN}/`;
 
-function fakeWindow(existing: null | { href: string }) {
-  const calls: Array<[string, string]> = [];
-  const tab = existing && {
-    focused: false,
-    replaced: '',
-    location: { href: existing.href, replace(url: string) { tab!.replaced = url; } },
-    focus() { tab!.focused = true; },
-  };
-  const win = {
-    location: { origin: ORIGIN, href: `${ORIGIN}/` },
-    open(url: string, target: string) {
-      calls.push([url, target]);
-      return url === '' && target === STAGE_TAB ? tab : {};
-    },
-  };
-  return { win, tab, calls };
+interface FakeTab {
+  closed: boolean;
+  focused: number;
+  replaced: string;
+  location: { href: string; replace(url: string): void };
+  focus(): void;
 }
 
-function withWindow(win: unknown, run: () => void) {
+function fakeTab(href: string): FakeTab {
+  const tab: FakeTab = {
+    closed: false,
+    focused: 0,
+    replaced: '',
+    location: {
+      href,
+      replace(url: string) {
+        tab.replaced = url;
+        tab.location.href = url;
+      },
+    },
+    focus() {
+      tab.focused++;
+    },
+  };
+  return tab;
+}
+
+/**
+ * A browser like the real one: asking for a named tab that doesn't exist opens a
+ * blank one with that name; `_blank` opens the address; blocked pop-ups give null.
+ */
+function fakeBrowser({ named = null as FakeTab | null, blocked = false } = {}) {
+  const calls: Array<[string, string]> = [];
+  const opened: FakeTab[] = [];
+  const browser = {
+    calls,
+    opened,
+    get named() {
+      return named;
+    },
+    win: {
+      location: { origin: ORIGIN, href: MAP },
+      open(url: string, target: string) {
+        calls.push([url, target]);
+        if (blocked) return null;
+        if (target === STAGE_TAB && named && !named.closed) return named;
+        const tab = fakeTab(url || 'about:blank');
+        opened.push(tab);
+        if (target === STAGE_TAB) named = tab;
+        return tab;
+      },
+    },
+  };
+  return browser;
+}
+
+/** Runs one open (or several) in `browser`, then closes its tabs, so the next test starts clean. */
+function inBrowser(browser: ReturnType<typeof fakeBrowser>, run: () => void) {
   const g = globalThis as { window?: unknown };
   const previous = g.window;
-  g.window = win;
+  g.window = browser.win;
   try {
     run();
   } finally {
     g.window = previous;
+    for (const tab of [...browser.opened, browser.named]) if (tab) tab.closed = true;
   }
 }
 
-test('the first open loads the stage in a fresh tab', () => {
-  const { win, tab, calls } = fakeWindow({ href: 'about:blank' });
-  withWindow(win, openStageTab);
-  assert.equal(tab!.replaced, STAGE);
-  assert.equal(calls.length, 1);
+test('the first open loads the stage in a new named tab', () => {
+  const browser = fakeBrowser();
+  inBrowser(browser, openStageTab);
+  assert.deepEqual(browser.calls, [['', STAGE_TAB]]);
+  assert.equal(browser.opened[0]!.replaced, STAGE);
 });
 
 test('an open stage tab is focused, not reloaded or duplicated', () => {
-  const { win, tab, calls } = fakeWindow({ href: STAGE });
-  withWindow(win, openStageTab);
-  assert.equal(tab!.focused, true);
-  assert.equal(tab!.replaced, '');
-  assert.equal(calls.length, 1);
+  const browser = fakeBrowser({ named: fakeTab(STAGE) });
+  inBrowser(browser, openStageTab);
+  assert.equal(browser.named!.focused, 1);
+  assert.equal(browser.named!.replaced, '');
+  assert.equal(browser.calls.length, 1);
 });
 
 test('a stage tab that went back to the map is never navigated away', () => {
-  const { win, tab, calls } = fakeWindow({ href: `${ORIGIN}/` });
-  withWindow(win, openStageTab);
-  assert.equal(tab!.replaced, '');
-  assert.deepEqual(calls[1], [STAGE, '_blank']);
+  const browser = fakeBrowser({ named: fakeTab(MAP) });
+  inBrowser(browser, openStageTab);
+  assert.equal(browser.named!.replaced, '');
+  assert.deepEqual(browser.calls[1], [STAGE, '_blank']);
 });
 
-test('refused pop-ups fall back to a plain new tab, never this one', () => {
-  const { win, calls } = fakeWindow(null);
-  withWindow(win, openStageTab);
-  assert.deepEqual(calls[1], [STAGE, '_blank']);
-  assert.equal(win.location.href, `${ORIGIN}/`);
+test('the tab that replaced it is reused by later opens', () => {
+  const browser = fakeBrowser({ named: fakeTab(MAP) });
+  inBrowser(browser, () => {
+    openStageTab();
+    openStageTab();
+    openStageTab();
+  });
+  assert.equal(browser.opened.length, 1, 'one replacement, not one per open');
+  assert.equal(browser.opened[0]!.focused, 2);
+  assert.equal(browser.named!.replaced, '', 'the map tab is still never navigated away');
+});
+
+test('a replacement that was closed, or left the stage, is not reused', () => {
+  const browser = fakeBrowser({ named: fakeTab(MAP) });
+  inBrowser(browser, () => {
+    openStageTab();
+    browser.opened[0]!.closed = true;
+    openStageTab();
+    browser.opened[1]!.location.href = MAP;
+    openStageTab();
+  });
+  assert.equal(browser.opened.length, 3);
+  assert.equal(browser.opened[1]!.replaced, '', 'a replacement that went back to the map is left alone');
+});
+
+test('refused pop-ups never navigate this tab', () => {
+  const browser = fakeBrowser({ blocked: true });
+  inBrowser(browser, openStageTab);
+  assert.deepEqual(browser.calls, [['', STAGE_TAB], [STAGE, '_blank']]);
+  assert.equal(browser.win.location.href, MAP);
 });
