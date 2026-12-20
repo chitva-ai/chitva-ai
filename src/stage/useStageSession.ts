@@ -22,6 +22,8 @@ import {
 import { interpretInput, type AiAvailability } from './interpreter';
 
 export const STAGE_STORAGE_KEY = 'chitva-ai-stage-v1';
+/** About 1 MB: a 60-line talk saves ~100 KB; browsers allow ~5 MB per origin, shared with the map. */
+const MAX_SAVED_CHARS = 1_000_000;
 const UNDO_DEPTH = 30;
 
 export type StagePhase = 'ready' | 'live' | 'paused';
@@ -161,7 +163,14 @@ function save(state: StageSession | null) {
       return;
     }
     const data: Persisted = { v: 1, brief: state.brief, scene: state.scene, mode: state.mode };
-    localStorage.setItem(STAGE_STORAGE_KEY, JSON.stringify(data));
+    const json = JSON.stringify(data);
+    // This origin's storage is shared with the map. A very long session stops
+    // being saved rather than crowd out the map's own save.
+    if (json.length > MAX_SAVED_CHARS) {
+      localStorage.removeItem(STAGE_STORAGE_KEY);
+      return;
+    }
+    localStorage.setItem(STAGE_STORAGE_KEY, json);
   } catch {
     // Storage full or blocked: the session still works for this visit.
   }
