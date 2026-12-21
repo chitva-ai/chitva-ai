@@ -2,6 +2,7 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import ContributorOffer from '../components/ContributorOffer.astro';
 import Foundations from '../components/Foundations.astro';
+import SectionNav from '../components/SectionNav.astro';
 import Status from '../components/Status.astro';
 import { APP_URL, MANIFESTO, OCCE_RFC, REPO_URL, ROADMAP_URL, discussions, repoFile } from '../lib/site';
 
@@ -83,6 +84,15 @@ const openAreas = [
   description="How to take part in Chitváài, the first opportunity of the Open Collaboration Community Exchange (OCCE): understand the principles, explore open opportunities, agree what you will take on, build with people and AI agents, and share the outcome."
   path="/contribute"
 >
+  <SectionNav
+    sections={[
+      { id: 'journey', label: 'The journey' },
+      ...steps.map((s) => ({ id: s.id, label: s.name, sub: true })),
+      { id: 'expect', label: 'What to expect' },
+      { id: 'foundations', label: 'Foundations' },
+    ]}
+  />
+
   <section class="page-hero" aria-labelledby="contribute-title">
     <div class="container page-hero__inner">
       <p class="eyebrow">Build with us</p>
@@ -183,7 +193,7 @@ const openAreas = [
     </div>
   </section>
 
-  <section class="section" aria-labelledby="foundations-heading">
+  <section id="foundations" class="section" aria-labelledby="foundations-heading">
     <div class="container">
       <header class="section-head">
         <p class="eyebrow">Why it works this way</p>

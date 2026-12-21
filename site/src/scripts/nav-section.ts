@@ -1,27 +1,46 @@
 /**
- * Home page: marks the section you are reading in the primary navigation
- * (aria-current="location" on its link, in the header and the tab bar).
+ * Marks the section being read: aria-current="location" on its link in "On this page"
+ * (SectionNav.astro) and, on the home page, in the primary navigation (header and tab
+ * bar), so they always agree; and `data-on` on its node in the path.
  *
- * The section being read is the one crossing a thin band 40% down the screen.
- * Over the hero, or a section with no link of its own (Origins, Approach,
- * Direction, Build with us), nothing is marked. Without this script nothing is either.
+ * The section being read is the last one whose top is above the reading line. The line
+ * is 40% down the screen on the home page, whose sections are all taller than a screen.
+ * Elsewhere it is 25%: sections can be short there, and a link you follow must mark the
+ * section it took you to, not the next one. Without this script nothing is marked.
  */
 export function initNavSection() {
-  const links = [...document.querySelectorAll<HTMLAnchorElement>('nav[aria-label="Primary"] a[href^="/#"]')];
-  const sections = [...document.querySelectorAll<HTMLElement>('main > section[id]')];
-  const inBand = new Set<Element>();
+  const nav = document.querySelector<HTMLElement>('[data-sections]')!;
+  const items = [...nav.querySelectorAll('a')];
+  const nodes = nav.querySelectorAll('i');
+  const list = nav.querySelector<HTMLElement>('[popover]')!;
+  const primary = [...document.querySelectorAll<HTMLAnchorElement>('nav[aria-label="Primary"] a[href^="/#"]')];
+  const home = location.pathname === '/';
+  const links = home ? [...items, ...primary] : items;
+  const targets = items.map((a) => document.getElementById(a.hash.slice(1))!);
+  const above = new Set<Element>();
+  let current = -1;
+
+  /* A list taller than its box (the popover, or a document's side column) keeps the section in view. */
+  const box = nav.closest('.doc-aside') ?? list;
+  const reveal = () => items[current] && box.scrollTo(0, items[current].offsetTop - box.clientHeight / 2);
 
   const observer = new IntersectionObserver(
     (entries) => {
-      for (const e of entries) e.isIntersecting ? inBand.add(e.target) : inBand.delete(e.target);
-      /* Where two sections meet inside the band, the later one wins: never two links at once. */
-      const current = sections.filter((s) => inBand.has(s)).pop();
+      for (const e of entries) e.isIntersecting ? above.add(e.target) : above.delete(e.target);
+      current = targets.findLastIndex((t) => above.has(t));
+      nodes.forEach((node, i) => node.toggleAttribute('data-on', i === current));
       for (const link of links) {
-        if (current && link.hash === `#${current.id}`) link.setAttribute('aria-current', 'location');
+        if (link.hash === items[current]?.hash) link.setAttribute('aria-current', 'location');
         else link.removeAttribute('aria-current');
       }
+      reveal();
     },
-    { rootMargin: '-40% 0px -59% 0px' },
+    /* Reaches far above the screen, so a section counts from its top passing the line onwards. */
+    { rootMargin: `999999px 0px -${home ? 60 : 75}% 0px` },
   );
-  for (const section of sections) observer.observe(section);
+  for (const target of targets) observer.observe(target);
+
+  list.addEventListener('toggle', reveal);
+  /* Following a link closes the popover (a no-op when the list is a pane). */
+  nav.addEventListener('click', (e) => (e.target as Element).closest('a') && list.hidePopover?.());
 }

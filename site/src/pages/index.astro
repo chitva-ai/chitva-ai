@@ -6,6 +6,7 @@ import Status, { type StatusKind } from '../components/Status.astro';
 import HeroBackdrop from '../components/HeroBackdrop.astro';
 import ContributorOffer from '../components/ContributorOffer.astro';
 import Pronounce from '../components/Pronounce.astro';
+import SectionNav from '../components/SectionNav.astro';
 import { APP_URL, LINKEDIN_URL, MANIFESTO, OCCE_RFC, REPO_URL, discussions } from '../lib/site';
 
 /* Every capability carries a status. Live = verified in the app source
@@ -111,6 +112,15 @@ const direction: { name: string; status: StatusKind; stage: string; body: string
   experience
 >
   <Pronounce slot="header" pill />
+  <SectionNav
+    sections={[
+      { id: 'origins', label: 'Origins' },
+      { id: 'map', label: 'Product' },
+      { id: 'approach', label: 'Approach' },
+      { id: 'direction', label: 'Direction' },
+      { id: 'build', label: 'Build with us' },
+    ]}
+  />
 
   <!-- ───────────── Home / hero ───────────── -->
   <section class="hero" aria-labelledby="hero-title">
@@ -296,11 +306,6 @@ const direction: { name: string; status: StatusKind; stage: string; body: string
     </div>
   </section>
 </BaseLayout>
-
-<script>
-  import { initNavSection } from '../scripts/nav-section';
-  initNavSection();
-</script>
 
 <style>
   /* ── Hero ── */
