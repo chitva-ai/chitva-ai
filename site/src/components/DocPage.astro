@@ -70,7 +70,9 @@ const sections = headings.filter((h) => h.depth === 2);
     </article>
 
     <aside class="doc-aside">
-      <SectionNav title="Contents" sections={[...sections.map((h) => ({ id: h.slug, label: h.text })), ...after]} aside />
+      <div class="doc-contents">
+        <SectionNav title="Contents" sections={[...sections.map((h) => ({ id: h.slug, label: h.text })), ...after]} aside />
+      </div>
 
       <section class="take-part">
         <h2 id="take-part-heading" class="doc-aside__title">Take part</h2>
@@ -92,6 +94,26 @@ const sections = headings.filter((h) => h.depth === 2);
 
   <slot />
 </BaseLayout>
+
+<script>
+  /* The side column ends with the document. Once its contents have scrolled away (under the
+     sticky header, hence the margin), they fold into the path at the screen's edge, and unfold
+     when they are back. Their place is held meanwhile, so nothing else in the column moves. */
+  const pane = document.querySelector<HTMLElement>('.doc-contents')!;
+  const nav = pane.querySelector('[data-sections]')!;
+  new IntersectionObserver(
+    (entries) => {
+      const away = !entries.at(-1)!.isIntersecting;
+      if (away) pane.style.setProperty('--held', `${pane.offsetHeight}px`);
+      else {
+        pane.style.removeProperty('--held');
+        nav.querySelector<HTMLElement>('[popover]')!.hidePopover?.();
+      }
+      nav.toggleAttribute('data-away', away);
+    },
+    { rootMargin: '-80px 0px 0px' },
+  ).observe(pane);
+</script>
 
 <style>
   .doc-layout {
@@ -297,6 +319,11 @@ const sections = headings.filter((h) => h.depth === 2);
     gap: var(--space-8);
   }
 
+  /* No box of its own until the contents are a pane, so it adds no gap above "Take part". */
+  .doc-contents {
+    display: contents;
+  }
+
   .doc-aside__title {
     margin-bottom: var(--space-3);
     font-family: var(--font-body);
@@ -327,6 +354,11 @@ const sections = headings.filter((h) => h.depth === 2);
   @media (min-width: 64rem) {
     .doc-toc {
       display: none;
+    }
+
+    .doc-contents {
+      display: block;
+      min-block-size: var(--held, auto);
     }
 
     /* Below the sticky site header; scrolls on its own if taller than the screen. */

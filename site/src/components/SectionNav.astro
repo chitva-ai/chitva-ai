@@ -4,7 +4,8 @@
  *
  * One list, shown in one of two ways:
  *  - as a pane wherever the layout has room for its words: the contents column on
- *    document pages (`aside`, from 64rem), the page's right margin elsewhere (from 90rem);
+ *    document pages (`aside`, from 64rem) until it scrolls away (`data-away`, set by
+ *    DocPage.astro), the page's right margin elsewhere (from 90rem);
  *  - otherwise folded into a path of nodes on the screen's right edge, one per section
  *    (smaller for a step inside a section). Pressing the path opens the list as a popover.
  *
@@ -237,7 +238,7 @@ const sections: Section[] = [{ id: 'main', label: 'Introduction' }, ...Astro.pro
 
   /* ── The pane ── the same list, always open. */
   @media (min-width: 64rem) {
-    .sections--aside {
+    .sections--aside:not([data-away]) {
       position: static;
       display: block;
       pointer-events: auto;
