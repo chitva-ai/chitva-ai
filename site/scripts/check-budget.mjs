@@ -17,10 +17,10 @@ const KB = 1024;
 
 /** Budgets in gzipped bytes unless noted. */
 const BUDGET = {
-  // Inline CSS + markup of one page (home: ~34.0 KB with Node 22, as CI measures it; almost full). Raised from 32 KB for the phone tab bar
+  // Inline CSS + markup of one page (home: ~32.8 KB with Node 22, as CI measures it). Raised from 32 KB for the phone tab bar
   // (#40, ~0.8 KB): primary navigation on every page, inlined so it never waits on a request.
   htmlPerPage: 34 * KB,
-  inlineScriptsPerPage: 5 * KB, // pre-paint theme/experience, theme menu (~1.6 KB); room for the palette (PR #27, ~1.6 KB)
+  inlineScriptsPerPage: 5 * KB, // pre-paint theme/experience (~0.2 KB), theme menu (~1.2 KB), palette (~1.7 KB), minified (astro.config.mjs)
   initialJsPerPage: 4 * KB, // <script src> loaded on page load (Origins controller)
   lazyChunk: 12 * KB, // any chunk not referenced by HTML (the 3D renderer)
   totalJs: 16 * KB, // every .js file in dist
