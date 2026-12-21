@@ -1,6 +1,6 @@
 # chitvaai.com website
 
-The Chitváài (Chitva AI) website: a static [Astro](https://astro.build) site. Nothing on it needs JavaScript to read or use. Two small inline scripts progressively enhance every page (the theme menu and the command palette, about 1.6 KB each gzipped); the home page adds ~3.4 KB (gzipped) for the Origins explorer, for marking the section being read and for the pronunciation button, and an optional 3D view is a separate ~6.5 KB chunk fetched only when a visitor chooses it. Creative direction and decisions: [`docs/design/WEBSITE-EXPERIENCE.md`](../docs/design/WEBSITE-EXPERIENCE.md).
+The Chitváài (Chitva AI) website: a static [Astro](https://astro.build) site. Nothing on it needs JavaScript to read or use. Two small inline scripts progressively enhance every page (the theme menu and the command palette, about 1.2 and 1.7 KB gzipped, minified at build time by a small integration in `astro.config.mjs`); the home page adds ~3.4 KB (gzipped) for the Origins explorer, for marking the section being read and for the pronunciation button, and an optional 3D view is a separate ~6.5 KB chunk fetched only when a visitor chooses it. Creative direction and decisions: [`docs/design/WEBSITE-EXPERIENCE.md`](../docs/design/WEBSITE-EXPERIENCE.md).
 
 It has its own `package.json`. Install and run everything from **inside `site/`**, never from the repo root.
 
