@@ -20,9 +20,12 @@ export function initNavSection() {
   const above = new Set<Element>();
   let current = -1;
 
-  /* A list taller than its box (the popover, or a document's side column) keeps the section in view. */
-  const box = nav.closest('.doc-aside') ?? list;
-  const reveal = () => items[current] && box.scrollTo(0, items[current].offsetTop - box.clientHeight / 2);
+  /* A list taller than its box keeps the section in view. The box is whatever positions the
+     link: the open popover, or a document's side column. While the list is hidden, nothing. */
+  const reveal = () => {
+    const box = items[current]?.offsetParent;
+    box?.scrollTo(0, items[current].offsetTop - box.clientHeight / 2);
+  };
 
   const observer = new IntersectionObserver(
     (entries) => {

@@ -23,18 +23,18 @@ function element(props) {
 
 /** Runs the script on a stand-in page. `move({ id: passedTheLine })` reports changes; the rest read the marks. */
 function setUp({ ids = HOME, pathname = '/' } = {}) {
-  const items = ids.map((id) => element({ hash: `#${id}`, offsetTop: 0 }));
+  const box = { clientHeight: 100, scrolledTo: null, scrollTo: (_, y) => (box.scrolledTo = y) };
+  const items = ids.map((id, i) => element({ hash: `#${id}`, offsetTop: i * 100, offsetParent: null }));
   const nodes = ids.map(() => element({}));
   const primary = ['header', 'tab bar'].flatMap(() =>
     NAV_LINKS.map(({ href, label }) => element({ href, label, hash: href.includes('#') ? href.slice(href.indexOf('#')) : '' })),
   );
   const targets = new Map(ids.map((id) => [id, { id }]));
   const listeners = {};
-  const list = { hidden: 0, clientHeight: 0, scrollTo() {}, addEventListener() {}, hidePopover: () => list.hidden++ };
+  const list = { hidden: 0, addEventListener: (type, fn) => (listeners[type] = fn), hidePopover: () => list.hidden++ };
   const nav = {
     querySelectorAll: (selector) => (selector === 'a' ? items : nodes),
     querySelector: () => list,
-    closest: () => null,
     addEventListener: (type, fn) => (listeners[type] = fn),
   };
   let report, options;
@@ -61,6 +61,12 @@ function setUp({ ids = HOME, pathname = '/' } = {}) {
     options,
     primary,
     list,
+    box,
+    /** The list is shown (as a popover, or in a side column): its links now have a box. */
+    show: () => {
+      for (const item of items) item.offsetParent = box;
+      listeners.toggle();
+    },
     click: (closest) => listeners.click({ target: { closest: () => closest } }),
     move: (changes) => report(Object.entries(changes).map(([id, isIntersecting]) => ({ target: targets.get(id), isIntersecting }))),
     section: () => current(items).map((l) => l.hash.slice(1)).join('+'),
@@ -112,6 +118,16 @@ test('following a link closes the list; a press between links does not', () => {
   assert.equal(page.list.hidden, 0);
   page.click({});
   assert.equal(page.list.hidden, 1);
+});
+
+test('a list that scrolls shows the section being read, and is left alone while hidden', () => {
+  const page = setUp();
+  page.move({ main: true, origins: true, map: true, approach: true });
+  assert.equal(page.box.scrolledTo, null, 'hidden: nothing to scroll');
+  page.show();
+  assert.equal(page.box.scrolledTo, 250, 'on opening');
+  page.move({ direction: true });
+  assert.equal(page.box.scrolledTo, 350, 'and as the reader moves on');
 });
 
 test('every listed section exists on its page, in the order listed', () => {
