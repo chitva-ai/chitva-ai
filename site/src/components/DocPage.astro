@@ -9,6 +9,7 @@
  */
 import type { MarkdownHeading } from 'astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
+import SectionNav, { type Section } from './SectionNav.astro';
 import { repoEdit, repoFile, type FoundationDoc } from '../lib/site';
 import { splitIntro, wrapTables } from '../lib/markdown';
 
@@ -29,9 +30,11 @@ interface Props {
   html: string;
   headings: MarkdownHeading[];
   actions: Action[];
+  /** The sections in the default slot, listed in the contents after the document's own. */
+  after: Section[];
 }
 
-const { doc, title, description, kicker, html, headings, actions } = Astro.props;
+const { doc, title, description, kicker, html, headings, actions, after } = Astro.props;
 
 // The lead slot sits after the document's introduction (title, tagline or
 // metadata); the page's only h1 is the document's own.
@@ -50,7 +53,7 @@ const sections = headings.filter((h) => h.depth === 2);
 
       <slot name="lead" />
 
-      <nav class="doc-toc doc-toc--inline" aria-label="Contents">
+      <nav class="doc-toc" aria-label="Contents">
         <details>
           <summary>Contents <span class="doc-toc__count">({sections.length} sections)</span></summary>
           <ol>{sections.map((h) => <li><a href={`#${h.slug}`}>{h.text}</a></li>)}</ol>
@@ -67,10 +70,9 @@ const sections = headings.filter((h) => h.depth === 2);
     </article>
 
     <aside class="doc-aside">
-      <nav class="doc-toc doc-toc--side" aria-label="Contents">
-        <p class="doc-aside__title" aria-hidden="true">Contents</p>
-        <ol>{sections.map((h) => <li><a href={`#${h.slug}`}>{h.text}</a></li>)}</ol>
-      </nav>
+      <div class="doc-contents">
+        <SectionNav title="Contents" sections={[...sections.map((h) => ({ id: h.slug, label: h.text })), ...after]} aside />
+      </div>
 
       <section class="take-part">
         <h2 id="take-part-heading" class="doc-aside__title">Take part</h2>
@@ -92,6 +94,26 @@ const sections = headings.filter((h) => h.depth === 2);
 
   <slot />
 </BaseLayout>
+
+<script>
+  /* The side column ends with the document. Once its contents have scrolled away (under the
+     sticky header, hence the margin), they fold into the path at the screen's edge, and unfold
+     when they are back. Their place is held meanwhile, so nothing else in the column moves. */
+  const pane = document.querySelector<HTMLElement>('.doc-contents')!;
+  const nav = pane.querySelector('[data-sections]')!;
+  new IntersectionObserver(
+    (entries) => {
+      const away = !entries.at(-1)!.isIntersecting;
+      if (away) pane.style.setProperty('--held', `${pane.offsetHeight}px`);
+      else {
+        pane.style.removeProperty('--held');
+        nav.querySelector<HTMLElement>('[popover]')!.hidePopover?.();
+      }
+      nav.toggleAttribute('data-away', away);
+    },
+    { rootMargin: '-80px 0px 0px' },
+  ).observe(pane);
+</script>
 
 <style>
   .doc-layout {
@@ -241,7 +263,8 @@ const sections = headings.filter((h) => h.depth === 2);
     font-size: 0.875em;
   }
 
-  /* ── Contents: a disclosure in the text on narrow screens, a sticky column on wide ── */
+  /* ── Contents ── a disclosure in the text on narrow screens, beside the path of
+     nodes; from 64rem a sticky column (both of those are SectionNav.astro) ── */
   .doc-toc ol {
     display: grid;
     gap: var(--space-1);
@@ -263,25 +286,25 @@ const sections = headings.filter((h) => h.depth === 2);
     text-decoration: underline;
   }
 
-  .doc-toc--inline {
+  .doc-toc {
     max-width: 44rem;
     margin-block: var(--space-6);
   }
 
-  .doc-toc--inline details {
+  .doc-toc details {
     padding: var(--space-3) var(--space-4);
     border: 1px solid var(--border-hairline);
     border-radius: var(--radius-node);
     background: var(--bg-surface);
   }
 
-  .doc-toc--inline summary {
+  .doc-toc summary {
     min-block-size: 2rem;
     font-weight: 600;
     cursor: pointer;
   }
 
-  .doc-toc--inline ol {
+  .doc-toc details ol {
     margin-top: var(--space-2);
   }
 
@@ -290,14 +313,15 @@ const sections = headings.filter((h) => h.depth === 2);
     font-weight: 400;
   }
 
-  .doc-toc--side {
-    display: none;
-  }
-
   .doc-aside {
     display: grid;
     align-content: start;
     gap: var(--space-8);
+  }
+
+  /* No box of its own until the contents are a pane, so it adds no gap above "Take part". */
+  .doc-contents {
+    display: contents;
   }
 
   .doc-aside__title {
@@ -328,12 +352,13 @@ const sections = headings.filter((h) => h.depth === 2);
   }
 
   @media (min-width: 64rem) {
-    .doc-toc--inline {
+    .doc-toc {
       display: none;
     }
 
-    .doc-toc--side {
+    .doc-contents {
       display: block;
+      min-block-size: var(--held, auto);
     }
 
     /* Below the sticky site header; scrolls on its own if taller than the screen. */
@@ -350,7 +375,7 @@ const sections = headings.filter((h) => h.depth === 2);
 
   @media print {
     .doc-aside,
-    .doc-toc--inline {
+    .doc-toc {
       display: none;
     }
   }

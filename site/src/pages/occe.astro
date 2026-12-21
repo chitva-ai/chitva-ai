@@ -17,6 +17,7 @@ const anchor = (prefix: string) => `#${headings.find((h) => h.slug.startsWith(pr
   description={`OCCE proposes an open ecosystem where people, organisations and AI agents invest their capabilities in shared opportunities, with transparent attribution and a hybrid model of value exchange. Version ${OCCE_RFC.version}, proposed for public discussion.`}
   html={html}
   headings={headings}
+  after={[{ id: 'foundations', label: 'Foundations' }]}
   actions={[
     {
       label: 'Discuss RFC-0001',
@@ -68,7 +69,7 @@ const anchor = (prefix: string) => `#${headings.find((h) => h.slug.startsWith(pr
     </ul>
   </aside>
 
-  <section class="section" aria-labelledby="foundations-heading">
+  <section id="foundations" class="section" aria-labelledby="foundations-heading">
     <div class="container">
       <header class="section-head">
         <p class="eyebrow">Foundations</p>

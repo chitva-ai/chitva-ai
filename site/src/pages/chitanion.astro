@@ -2,6 +2,7 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import CopyBlock from '../components/CopyBlock.astro';
 import Emblem from '../components/Emblem.astro';
+import SectionNav from '../components/SectionNav.astro';
 import Status from '../components/Status.astro';
 import { CLAUDE_CODE, CLAUDE_CODE_REMOTE, DESKTOP_CONFIG, FIRST_MESSAGE, INSTALL, REMOTE_URL } from '../lib/chitanion';
 import { MANIFESTO, OCCE_RFC, discussions, repoFile } from '../lib/site';
@@ -56,6 +57,17 @@ const fixes = [
   description="Connect Chitanion to Claude Code, Claude Desktop or another MCP client. Your own AI agent explains Chitváài, the Manifesto and OCCE, asks what you want to do and suggests one next step that fits you."
   path="/chitanion"
 >
+  <SectionNav
+    sections={[
+      { id: 'why', label: 'Why connect' },
+      { id: 'connect', label: 'Connect' },
+      { id: 'start', label: 'First message', sub: true },
+      { id: 'ask', label: 'What to ask' },
+      { id: 'privacy', label: 'Privacy' },
+      { id: 'help', label: 'Troubleshooting' },
+    ]}
+  />
+
   <section class="hero" aria-labelledby="chitanion-title">
     <div class="container hero__inner">
       <div class="hero__text">
@@ -97,7 +109,7 @@ const fixes = [
     </div>
   </section>
 
-  <section class="section" aria-labelledby="why-heading">
+  <section id="why" class="section" aria-labelledby="why-heading">
     <div class="container">
       <header class="section-head">
         <p class="eyebrow">Why connect</p>

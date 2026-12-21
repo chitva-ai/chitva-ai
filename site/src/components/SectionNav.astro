@@ -1,0 +1,293 @@
+---
+/**
+ * "On this page": where you are on a long page, and a way to jump.
+ *
+ * One list, shown in one of two ways:
+ *  - as a pane wherever the layout has room for its words: the contents column on
+ *    document pages (`aside`, from 64rem) until it scrolls away (`data-away`, set by
+ *    DocPage.astro), the page's right margin elsewhere (from 90rem);
+ *  - otherwise folded into a path of nodes on the screen's right edge, one per section
+ *    (smaller for a step inside a section). Pressing the path opens the list as a popover.
+ *
+ * The path is drawn in ink: it shows the reader's place, and terracotta is for AI
+ * (DESIGN.md). It stays inside the page's gutter, so it never covers text.
+ *
+ * Links and the popover work without JavaScript; scripts/nav-section.ts marks the
+ * section being read. Browsers without popovers don't get the path.
+ */
+export interface Section {
+  /** The id of the element the link goes to. */
+  id: string;
+  label: string;
+  /** A step inside the section above it. */
+  sub?: boolean;
+}
+
+interface Props {
+  /** In page order. "Introduction" (the top of the page) is added here. */
+  sections: Section[];
+  title?: string;
+  /** Placed in a document page's side column. */
+  aside?: boolean;
+}
+
+const { title = 'On this page', aside = false } = Astro.props;
+const sections: Section[] = [{ id: 'main', label: 'Introduction' }, ...Astro.props.sections];
+---
+<nav class:list={['sections', { 'sections--aside': aside }]} aria-label={title} data-sections>
+  <button type="button" popovertarget="sections-list" aria-label={title} title={title}>
+    {sections.map((s) => <i class:list={{ sub: s.sub }} />)}
+  </button>
+  <div id="sections-list" class="list" popover>
+    <p aria-hidden="true">{title}</p>
+    <ol role="list">
+      {sections.map((s) => <li class:list={{ sub: s.sub }}><a href={`#${s.id}`}>{s.label}</a></li>)}
+    </ol>
+  </div>
+</nav>
+
+<script>
+  import { initNavSection } from '../scripts/nav-section';
+  initNavSection();
+</script>
+
+<style>
+  /* ── The path ── centred between the header (and the home page's pronunciation pill)
+     and the tab bar. It shrinks to fit a short screen. The box itself takes no presses. */
+  .sections {
+    --edge: max(0px, env(safe-area-inset-right, 0px) - var(--space-4));
+    position: fixed;
+    inset-block: 7.5rem calc(var(--tab-bar-space) + var(--space-4));
+    inset-inline-end: var(--edge);
+    z-index: var(--z-floating);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    pointer-events: none;
+  }
+
+  /* Clear of the lane at the screen's edge where macOS lays its scrollbar over the page:
+     just after scrolling, that takes the press. (Phones have no such lane.) */
+  @media (min-width: 64rem) {
+    .sections {
+      --edge: var(--space-2);
+    }
+  }
+
+  button {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    inline-size: 1.5rem;
+    min-block-size: 2.75rem;
+    padding: var(--space-3) 0;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: none;
+    cursor: pointer;
+    pointer-events: auto;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* Narrow gutters: the nodes sit 8px from the edge, clear of the text; the target reaches further in. */
+  @media (max-width: 63.999rem) {
+    button {
+      inline-size: 1.75rem;
+      padding-inline-start: 0.75rem;
+    }
+  }
+
+  @media (hover: hover) {
+    button:hover {
+      background: var(--bg-subtle);
+    }
+  }
+
+  /* The edge that joins the nodes. */
+  button::before {
+    content: '';
+    position: absolute;
+    inset-block: var(--space-4);
+    border-inline-start: 1px solid var(--border-hairline);
+  }
+
+  i {
+    position: relative;
+    display: grid;
+    flex: 0 1 0.875rem;
+    place-items: center;
+    min-block-size: 0;
+  }
+
+  /* Nodes are borders, not backgrounds, so forced colours keep them. */
+  i::before {
+    content: '';
+    border: 3px solid var(--ink-muted);
+    border-radius: 50%;
+  }
+
+  i.sub::before {
+    border-width: 2px;
+  }
+
+  /* Behind you, then where you are: larger too, never colour alone. */
+  i:has(~ [data-on])::before {
+    border-color: var(--ink-secondary);
+  }
+
+  i[data-on]::before {
+    border-width: 5px;
+    border-color: var(--ink-primary);
+  }
+
+  /* ── The list ── */
+  .list {
+    position: static;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    pointer-events: auto;
+  }
+
+  .list:not(:popover-open) {
+    display: none;
+  }
+
+  .list:popover-open {
+    position: fixed;
+    inset: 4.5rem calc(var(--edge) + 1.75rem) calc(var(--tab-bar-space) + var(--space-4)) auto;
+    inline-size: max-content;
+    max-inline-size: min(20rem, 100vw - 4rem);
+    block-size: fit-content;
+    max-block-size: calc(100dvh - var(--tab-bar-space) - 5.5rem);
+    margin-block: auto;
+    padding: var(--space-4) var(--space-4) 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border: 1px solid transparent; /* an outline in forced colours */
+    border-radius: var(--radius-panel);
+    background: var(--bg-surface);
+    box-shadow: var(--shadow-floating);
+  }
+
+  /* The bottom padding, which fades the text while there is more to scroll to. */
+  .list:popover-open::after {
+    content: '';
+    position: sticky;
+    inset-block-end: 0;
+    display: block;
+    block-size: var(--space-6);
+    background: linear-gradient(transparent, var(--bg-surface));
+  }
+
+  p {
+    margin-block-end: var(--space-3);
+    color: var(--ink-secondary);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  ol {
+    border-inline-start: 1px solid var(--border-hairline);
+    list-style: none;
+  }
+
+  a {
+    position: relative;
+    display: block;
+    padding: 0.3125rem 0 0.3125rem var(--space-3);
+    color: var(--ink-secondary);
+    font-size: 0.9375rem;
+    line-height: 1.4;
+    text-decoration: none;
+  }
+
+  .sub a {
+    padding-inline-start: var(--space-6);
+    font-size: 0.875rem;
+  }
+
+  @media (pointer: coarse) {
+    a {
+      padding-block: 0.8125rem;
+    }
+  }
+
+  a:hover {
+    color: var(--ink-primary);
+    text-decoration: underline;
+  }
+
+  /* Ink colour plus a bar on the line, never colour alone. */
+  a[aria-current] {
+    color: var(--ink-primary);
+  }
+
+  a[aria-current]::before {
+    content: '';
+    position: absolute;
+    inset-block: 0.25rem;
+    inset-inline-start: -1.5px;
+    border-inline-start: 2px solid;
+  }
+
+  /* ── The pane ── the same list, always open. */
+  @media (min-width: 64rem) {
+    .sections--aside:not([data-away]) {
+      position: static;
+      display: block;
+      pointer-events: auto;
+
+      & > button {
+        display: none;
+      }
+
+      & > .list {
+        display: block;
+      }
+    }
+  }
+
+  @media (min-width: 90rem) {
+    .sections:not(.sections--aside) {
+      inset-inline-end: var(--space-4);
+      inline-size: calc((100vw - 72rem) / 2 - var(--space-4));
+      max-inline-size: 14rem;
+
+      & > button {
+        display: none;
+      }
+
+      & > .list {
+        display: block;
+      }
+    }
+  }
+
+  @supports not selector(:popover-open) {
+    button {
+      display: none;
+    }
+
+    .list {
+      display: none;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    i::before {
+      transition: border var(--duration-spatial) var(--ease-spatial);
+    }
+  }
+
+  @media print {
+    .sections {
+      display: none;
+    }
+  }
+</style>

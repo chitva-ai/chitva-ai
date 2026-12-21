@@ -68,6 +68,10 @@ const practice = [
   description={`Eight values and ten principles for human-centred, intent-driven, AI-native product development, where people and AI build together and humans stay in control. Version ${MANIFESTO.version}, open for discussion.`}
   html={html}
   headings={getHeadings()}
+  after={[
+    { id: 'practice', label: 'In practice' },
+    { id: 'foundations', label: 'Foundations' },
+  ]}
   actions={[
     {
       label: 'Challenge it',
@@ -86,7 +90,7 @@ const practice = [
     },
   ]}
 >
-  <section class="section" aria-labelledby="practice-heading">
+  <section id="practice" class="section" aria-labelledby="practice-heading">
     <div class="container">
       <header class="section-head">
         <p class="eyebrow">In practice</p>
@@ -110,7 +114,7 @@ const practice = [
     </div>
   </section>
 
-  <section class="section" aria-labelledby="foundations-heading">
+  <section id="foundations" class="section" aria-labelledby="foundations-heading">
     <div class="container">
       <header class="section-head">
         <p class="eyebrow">Foundations</p>
