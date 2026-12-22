@@ -927,8 +927,11 @@ export function mount(root: HTMLElement): { destroy(): void } {
   on(matchMedia('(forced-colors: active)'), 'change', repaint);
   const still = () => {
     pauseButton.hidden = reduce.matches;
-    // Nothing may wait for a button that is not there.
-    if (reduce.matches && paused) hold();
+    if (reduce.matches) {
+      // Nothing may wait for a button that is not there, or go on being drawn.
+      if (paused) hold();
+      if (mode === 'draw') finishDrawing();
+    }
     run();
   };
   // Its own query: Chrome can skip the event on one that is read in every frame, as `reduce` is.
