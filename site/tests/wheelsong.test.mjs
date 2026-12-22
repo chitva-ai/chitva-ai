@@ -178,6 +178,12 @@ test('Beginner: following the coach always ends in a solved sky', () => {
   }
 });
 
+test('the idea behind Beginner is true, twist included', () => {
+  assert.match(IDEAS.beginner, /2 one way and 4 the other are 6 steps apart, but draw only 3\./);
+  assert.equal(petals([{ turns: 2, size: 4 }, { turns: -4, size: 2 }]), 3);
+  assert.equal(petals([{ turns: 1, size: 4 }, { turns: -5, size: 2 }]), 6);
+});
+
 test('the lesson says what the wheels then do', () => {
   for (const [turns, size, text] of LESSON) {
     const wheels = [{ turns: 1, size: 4 }, { turns, size }];

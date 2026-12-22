@@ -184,7 +184,7 @@ export function about(wheels: Wheel[]): string {
 /** The idea behind a level, for the end of a night. */
 export const IDEAS: Record<Level, string> = {
   beginner:
-    'Subtraction was drawing the petals. The number of steps between two beads is the number of petals, wherever on the string they are. Slide both together and the count stays, while the line inside changes completely.',
+    'Subtraction was drawing the petals: 6 steps between the beads, 6 petals. There is one twist to find when you play freely. If both turns can be divided by the same number, the petals are divided too: 2 one way and 4 the other are 6 steps apart, but draw only 3.',
   advanced:
     'You were looking for symmetry. A sky that repeats five times needs beads that are five steps apart, or ten. Mathematicians say the turns are equal modulo 5: the same arithmetic as the hours on a clock.',
   expert:
