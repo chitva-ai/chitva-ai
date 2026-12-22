@@ -17,7 +17,7 @@ const levels = [
 ];
 const five = [1, 2, 3, 4, 5];
 /** 3Blue1Brown, "But what is a Fourier series? From heat flow to drawing with circles". A link, not an embed: nothing is asked of YouTube until someone goes there. */
-const film = 'https://www.youtube.com/watch?v=r6sGWTCMz2k';
+const video = 'https://www.youtube.com/watch?v=r6sGWTCMz2k';
 /** The flower the lesson ends on, for its button: wheels of size 4 and 3, turning once one way and four times the other. */
 const flower = `M${Array.from({ length: 121 }, (_, i) => {
   const a = (i / 120) * 2 * Math.PI;
@@ -40,10 +40,13 @@ const flower = `M${Array.from({ length: 121 }, (_, i) => {
     <header class="ws-bar">
       <a class="ws-home" href="/">
         <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m14 6-6 6 6 6" /></svg>
-        Chitváài
+        <span>Chitváài</span>
       </a>
       <ol class="ws-pips" data-ws="pips" aria-hidden="true">{five.map(() => <li />)}</ol>
       <div class="ws-tools">
+        <a class="ws-tool" data-ws="video-tool" href={video} target="_blank" rel="noopener" aria-label="Pause and watch 3Blue1Brown’s video on YouTube, opens in a new tab" title="Pause and watch 3Blue1Brown’s video" hidden>
+          <svg class="ws-tube" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="1.5" y="4.5" width="21" height="15" rx="4.5" /><path d="m10 8.75 5.75 3.25L10 15.25Z" /></svg>
+        </a>
         <button class="ws-tool" type="button" data-ws="mute" aria-pressed="true" aria-label="Sound" title="Sound (M)">
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
             <path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5Z" /><path class="ws-on" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11" /><path class="ws-off" d="m16 9.5 5 5m0-5-5 5" />
@@ -83,7 +86,11 @@ const flower = `M${Array.from({ length: 121 }, (_, i) => {
       <div class="ws-actions">
         <button class="cv-button cv-button--primary" type="button" data-ws="draw">Let the light draw</button>
         <button class="cv-button cv-button--primary" type="button" data-ws="next">Next sky</button>
-        <a class="cv-button cv-button--ghost" data-ws="film" href={film} target="_blank" rel="noopener" hidden>3Blue1Brown’s film</a>
+        <a class="cv-button cv-button--secondary" data-ws="video" href={video} target="_blank" rel="noopener" hidden>
+          <svg class="ws-tube" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="1.5" y="4.5" width="21" height="15" rx="4.5" /><path d="m10 8.75 5.75 3.25L10 15.25Z" /></svg>
+          <span>3Blue1Brown’s video<span class="visually-hidden"> on YouTube, opens in a new tab</span></span>
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 16 17 7M9.5 7H17v7.5" /></svg>
+        </a>
         <button class="cv-button cv-button--secondary" type="button" data-ws="about-toggle" aria-expanded="false">What did I draw?</button>
         <button class="cv-button cv-button--secondary" type="button" data-ws="surprise">Surprise me</button>
         <button class="cv-button cv-button--ghost" type="button" data-ws="add">Add wheel</button>
@@ -124,6 +131,11 @@ const flower = `M${Array.from({ length: 121 }, (_, i) => {
         <button class="cv-button cv-button--ghost" type="button" data-ws="garden-free">Play freely</button>
         <button class="cv-button cv-button--ghost" type="button" data-ws="same">Same skies</button>
       </div>
+      <a class="ws-video" href={video} target="_blank" rel="noopener">
+        <svg class="ws-tube" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="1.5" y="4.5" width="21" height="15" rx="4.5" /><path d="m10 8.75 5.75 3.25L10 15.25Z" /></svg>
+        <span><strong>Wheels can draw anything</strong> <span>3Blue1Brown on YouTube, 25 min<span class="visually-hidden">, opens in a new tab</span></span></span>
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 16 17 7M9.5 7H17v7.5" /></svg>
+      </a>
       <details class="ws-more" data-ws="reflection">
         <summary>What was I really doing?</summary>
         <p data-ws="idea"></p>
@@ -133,7 +145,6 @@ const flower = `M${Array.from({ length: 121 }, (_, i) => {
         <ul data-ws="found-list"></ul>
         <p data-ws="missing"></p>
       </details>
-      <p class="ws-note">Curious where this leads? <a href={film} target="_blank" rel="noopener">3Blue1Brown draws whole pictures with turning wheels</a> (YouTube, 25 minutes).</p>
       <p class="ws-note">The first game here is <a href="/play/dawnline">Dawnline</a>, about shaping a line to carry a light.</p>
     </section>
   </div>
@@ -263,6 +274,9 @@ const flower = `M${Array.from({ length: 121 }, (_, i) => {
     & .ws-off { display: none; }
     &:is([aria-pressed='false'], [data-stopped]) .ws-on { display: none; }
     &:is([aria-pressed='false'], [data-stopped]) .ws-off { display: inline; }
+    /* Paused, perhaps by going to the video: the way to go on is easy to see. */
+    &[data-stopped] { background: var(--wheel-0); color: var(--on-accent); }
+    & svg.ws-tube { inline-size: 1.625rem; block-size: 1.625rem; }
   }
 
   .ws-pips {
@@ -476,7 +490,10 @@ const flower = `M${Array.from({ length: 121 }, (_, i) => {
       min-block-size: var(--target);
       padding-inline: var(--space-4);
       font-size: var(--text-title);
+      text-decoration: none;
     }
+    & .cv-button svg { inline-size: 1rem; block-size: 1rem; }
+    & .cv-button .ws-tube { inline-size: 1.5rem; block-size: 1.5rem; }
   }
 
   /* ── Panels ── */
@@ -508,32 +525,54 @@ const flower = `M${Array.from({ length: 121 }, (_, i) => {
     cursor: pointer;
   }
 
-  /* The way in for someone new: the one bright thing on the title screen. */
-  .ws-try {
+  /* Two invitations: a picture, what you get, and where it goes. */
+  .ws-try, .ws-video {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center;
     gap: var(--space-3);
-    margin-block: var(--space-2) var(--space-1);
     padding: var(--space-3) var(--space-4);
     border: 1px solid transparent;
     border-radius: var(--radius-node);
-    background: var(--wheel-0);
-    color: var(--on-accent);
     font: 400 var(--text-body) / var(--leading-body) var(--font-body);
     text-align: start;
+    text-decoration: none;
     cursor: pointer;
     transition: background-color var(--duration-micro) var(--ease-out), scale var(--duration-micro) var(--ease-out);
 
     & strong { display: block; font: 600 1.1875rem/1.5rem var(--font-display); }
+    @media (prefers-reduced-motion: no-preference) { &:active { scale: 0.98; } }
+  }
+
+  .ws-video {
+    border-color: color-mix(in oklab, var(--wheel-1) 55%, transparent);
+    background: color-mix(in oklab, var(--wheel-1) 14%, var(--bg-surface));
+    color: var(--ink-primary);
+
+    & svg.ws-tube { inline-size: 2.5rem; block-size: 2.5rem; }
+    &:hover { background: color-mix(in oklab, var(--wheel-1) 24%, var(--bg-surface)); }
+  }
+
+  /* A play button on a screen: a video. */
+  .ws .ws-tube {
+    stroke: none;
+    & rect { fill: var(--wheel-1); }
+    & path { fill: var(--on-accent); }
+  }
+
+  /* The way in for someone new: the one bright thing on the title screen. */
+  .ws-try {
+    margin-block: var(--space-2) var(--space-1);
+    background: var(--wheel-0);
+    color: var(--on-accent);
+
     & svg:first-child { inline-size: 3rem; block-size: 3rem; stroke-width: 0.7; }
-    & .ws-play { inline-size: 1.75rem; block-size: 1.75rem; fill: currentColor; }
+    & svg.ws-play { inline-size: 1.75rem; block-size: 1.75rem; fill: currentColor; }
     &:hover { background: color-mix(in oklab, var(--wheel-0) 86%, var(--ink-primary)); }
     &:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 3px; }
 
     /* Its flower is drawn once, and again under a pointer or focus. It ends whole. */
     @media (prefers-reduced-motion: no-preference) {
-      &:active { scale: 0.98; }
       & svg:first-child path { stroke-dasharray: 1; animation: ws-trace 2.4s var(--ease-out) 0.6s backwards; }
       &:is(:hover, :focus-visible) svg:first-child path { animation: ws-retrace 1.6s var(--ease-out); }
     }
@@ -610,8 +649,12 @@ const flower = `M${Array.from({ length: 121 }, (_, i) => {
     .ws[data-mode='title'] { grid-template-rows: auto minmax(11rem, 1fr) auto; }
   }
 
-  /* Narrow: three tools leave less room for the pips, which take the middle of what is left. */
-  @media (max-width: 26rem) {
+  /* Narrow: four tools leave less room for the pips. They take the middle of what is left, and the way home is its arrow. */
+  @media (max-width: 30rem) {
+    .ws:not([data-mode='title'], [data-mode='garden']) .ws-home {
+      min-inline-size: var(--target);
+      & span { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
+    }
     .ws-bar { grid-template-columns: auto minmax(0, 1fr) auto; gap: 0; }
     .ws-pips { justify-self: center; gap: clamp(0.3125rem, 1.6vw, 0.5rem); }
     .ws-try .ws-play { display: none; }

@@ -157,10 +157,11 @@ export function mount(root: HTMLElement): { destroy(): void } {
     part('garden-panel').hidden = next !== 'garden';
     part('desk').hidden = next === 'title' || next === 'garden';
     part('leave').hidden = next === 'title';
+    part('video-tool').hidden = part('desk').hidden;
     part('nudge').hidden = next !== 'play';
     part('draw').hidden = !(s?.blind && (next === 'play' || next === 'draw'));
     part('next').hidden = next !== 'bloom' && !lesson;
-    part('film').hidden = !lesson;
+    part('video').hidden = !lesson;
     for (const name of ['add', 'remove', 'surprise']) part(name).hidden = next !== 'free' || lesson;
     aboutButton.hidden = lesson || !(next === 'bloom' || next === 'free');
     part<HTMLButtonElement>('draw').disabled = next === 'draw';
@@ -824,6 +825,8 @@ export function mount(root: HTMLElement): { destroy(): void } {
   }
   click('mute', mute);
   click('pause', hold);
+  // The video opens in its own tab. The game waits as it was left, until the player starts it again.
+  for (const name of ['video', 'video-tool']) on(part(name), 'click', () => !calm() && hold());
   click('nudge', help);
   click('draw', draw);
   const beginner = () => {
