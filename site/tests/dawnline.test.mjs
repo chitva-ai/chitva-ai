@@ -1,7 +1,7 @@
 /** Dawnline's rules: the weave's mathematics, the night's promises, and the claims its words make. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { advance, echoes, fieldFrom, follow, petalOf, traceLines } from '../src/games/dawnline/weave.ts';
+import { advance, echoes, fieldFrom, follow, gapBeside, middleOf, petalOf, traceLines } from '../src/games/dawnline/weave.ts';
 import {
   CALM, DOORSTEPS, LEVELS, PLANS, again, doorstep, outcome, reach, rehearse, seeded, step, suggest, weave,
 } from '../src/games/dawnline/night.ts';
@@ -202,6 +202,56 @@ test('relighting keeps the weave; starting fresh does not', () => {
   assert.equal(again(d, true).linked[g], d.linked[g]);
   assert.equal(again(d).linked[g], d.start.linked[g]);
   assert.equal(again(d, true).litCount, 0);
+});
+
+test('the arrow keys reach every gap, and any gap beside this one within two presses', () => {
+  // Every field a night can hold, once each.
+  const fields = new Map(LEVELS.flatMap((l) => nights.flatMap((n) => PLANS[l].map((_, i) => doorstep(l, n, i).field)))
+    .map((f) => [JSON.stringify(f.dots), f]));
+  assert.ok(fields.size >= 13);
+  const arrows = [[0, -1], [0, 1], [-1, 0], [1, 0]];
+  for (const field of fields.values()) {
+    const press = ({ gap, column }, [dx, dy]) => {
+      const next = gapBeside(field, middleOf(field, gap), column, dx, dy);
+      return next < 0 ? { gap, column } : { gap: next, column: dx ? middleOf(field, next).x : column };
+    };
+    for (let g = 0; g < field.gaps.length; g++) {
+      const here = middleOf(field, g);
+      for (const column of [here.x - 0.5, here.x, here.x + 0.5, here.x + 3]) {
+        const presses = new Map([[g, 0]]);
+        const seen = new Set([`${g}/${column}`]);
+        for (const queue = [{ gap: g, column, n: 0 }]; queue.length;) {
+          const at = queue.shift();
+          for (const arrow of arrows) {
+            const to = press(at, arrow);
+            if (seen.has(`${to.gap}/${to.column}`)) continue;
+            seen.add(`${to.gap}/${to.column}`);
+            if (!presses.has(to.gap)) presses.set(to.gap, at.n + 1);
+            queue.push({ ...to, n: at.n + 1 });
+          }
+        }
+        assert.equal(presses.size, field.gaps.length, 'every gap can be reached');
+        for (const [gap, n] of presses) {
+          const there = middleOf(field, gap);
+          if (Math.hypot(here.x - there.x, here.y - there.y) < 0.8) assert.ok(n <= 2, `${n} presses to a gap beside this one`);
+        }
+      }
+    }
+  }
+});
+
+test('the arrow keys go where they point', () => {
+  const tile = fieldFrom(['ooo', 'ooo', 'ooo']);
+  const at = (x, y) => tile.gaps.findIndex((_, g) => middleOf(tile, g).x === x && middleOf(tile, g).y === y);
+  const go = (x, y, column, dx, dy) => gapBeside(tile, { x, y }, column, dx, dy);
+  // Around the middle dot, from the gap on its right.
+  assert.equal(go(1.5, 1, 1.5, 0, -1), at(1, 0.5), 'up: the gap above the middle dot');
+  assert.equal(go(1.5, 1, 1.5, 0, 1), at(1, 1.5), 'down: the gap below it');
+  assert.equal(go(1.5, 1, 1.5, -1, 0), at(0.5, 1), 'left: the gap on its left');
+  // Up and up again stays in the column; the edge stops.
+  assert.equal(go(1, 0.5, 1.5, 0, -1), at(1.5, 0));
+  assert.equal(go(1.5, 0, 1.5, 0, -1), -1);
+  assert.equal(go(1.5, 1, 1.5, 1, 0), -1);
 });
 
 test('what is ahead is counted exactly: petals in reach, and steps to a gap', () => {

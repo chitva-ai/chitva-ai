@@ -55,6 +55,7 @@ Notable changes to Chitváài Map and this repository. The format follows [Keep 
 
 ### Fixed
 
+- **Dawnline: the arrow keys reach every gap.** They used to skip the gaps above and below a dot unless you went round by the edge of the field. Left and right now go along a row of gaps, and up and down go to the next row, so a neighbouring gap is never more than two presses away.
 - **Website command palette showed no results on iOS 26.** The result list used `flex: 1` (a 0% basis) inside a dialog with only a maximum height, and Safari 26's WebKit (every iOS 26 browser, Chrome included) collapsed it to nothing, leaving only the search row. The list now sizes from its content and scrolls. Also on touch screens: a tap opens the palette on the list with the keyboard down, and the search box is 16px so iOS does not zoom into it. Keyboard opens and desktop keep focus in the search box.
 - **Website pages at clean URLs were cached for an hour.** Firebase Hosting serves pages such as `/404` or `/manifesto` without `.html`, so the `no-cache` rule for `**/*.html` never matched them and browsers kept them for up to an hour after a deploy. A rule for extension-less paths makes them `no-cache` like the home page.
 - **Website social preview image** (`site/public/og-image.jpg`) now shows the real domain, chitvaai.com (it said chitvaai.dev). Same 1200×634 size as the `og:image` meta.

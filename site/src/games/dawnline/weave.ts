@@ -81,6 +81,40 @@ export function fieldFrom(rows: string[]): Field {
   return { cols, rows: rows.length, dots, gaps, gapAt };
 }
 
+/** The middle of a gap, in dots. */
+export function middleOf(field: Field, gap: number): Dot {
+  const { a, side } = field.gaps[gap];
+  return { x: field.dots[a].x + DX[side] / 2, y: field.dots[a].y + DY[side] / 2 };
+}
+
+/**
+ * The gap an arrow key leads to, or -1 if there is none that way. Gaps are read
+ * as they look, in rows: left and right go along a row; up and down go to the
+ * next row, which holds the other kind of gap. So every gap can be reached, and
+ * a gap beside this one never takes more than two presses.
+ *
+ * `column` is where the player last chose to be, so that going up or down keeps
+ * to it although the rows are staggered. It is dropped once it is more than half
+ * a dot away. Of two gaps as near, it is the one closer to the middle of the field.
+ */
+export function gapBeside(field: Field, from: Dot, column: number, dx: number, dy: number): number {
+  const centre = (field.cols - 1) / 2;
+  const keep = Math.abs(column - from.x) <= 0.5 ? column : from.x;
+  let best = -1;
+  let cost = [Infinity, Infinity, Infinity];
+  field.gaps.forEach((_, g) => {
+    const p = middleOf(field, g);
+    const along = (p.x - from.x) * dx + (p.y - from.y) * dy;
+    if (along <= 0 || (dx && p.y !== from.y)) return;
+    const next = [along, dx ? 0 : Math.abs(p.x - keep), Math.abs(p.x - centre)];
+    const k = next.findIndex((n, i) => n !== cost[i]);
+    if (k < 0 || next[k] > cost[k]) return;
+    cost = next;
+    best = g;
+  });
+  return best;
+}
+
 /** The head after it has travelled its current petal and met the next gap. */
 export function advance(field: Field, linked: ArrayLike<boolean | number>, h: Head): Head {
   const side = ((h.side + h.spin + 4) % 4) as Side;
