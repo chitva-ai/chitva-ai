@@ -287,6 +287,14 @@ const jsonLd = {
         });
       })();
     </script>
+
+    {/* 22 to 24 December, by the visitor's own calendar: public/mathematics-day.js. */}
+    <script is:inline>
+      (function () {
+        var d = new Date();
+        if (d.getMonth() === 11 && d.getDate() > 21 && d.getDate() < 25) import('/mathematics-day.js').catch(function () {});
+      })();
+    </script>
   </body>
 </html>
 
