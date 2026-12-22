@@ -18,6 +18,11 @@ const levels = [
 const five = [1, 2, 3, 4, 5];
 /** 3Blue1Brown, "But what is a Fourier series? From heat flow to drawing with circles". A link, not an embed: nothing is asked of YouTube until someone goes there. */
 const film = 'https://www.youtube.com/watch?v=r6sGWTCMz2k';
+/** The flower the lesson ends on, for its button: wheels of size 4 and 3, turning once one way and four times the other. */
+const flower = `M${Array.from({ length: 121 }, (_, i) => {
+  const a = (i / 120) * 2 * Math.PI;
+  return `${(4 * Math.sin(a) - 3 * Math.sin(4 * a)).toFixed(2)} ${(-4 * Math.cos(a) - 3 * Math.cos(4 * a)).toFixed(2)}`;
+}).join('L')}Z`;
 ---
 <BaseLayout
   immersive
@@ -91,7 +96,11 @@ const film = 'https://www.youtube.com/watch?v=r6sGWTCMz2k';
     <section class="ws-panel ws-title" data-ws="title-panel" aria-labelledby="ws-name">
       <h1 id="ws-name">Wheelsong</h1>
       <p class="ws-lead">Wheels turn, and the light they carry draws a flower. Set the wheels so that it touches every star.</p>
-      <p class="ws-note"><button class="ws-link" type="button" data-ws="watch">New here? See how it works in 20 seconds</button></p>
+      <button class="ws-try" type="button" data-ws="watch">
+        <svg viewBox="-8 -8 16 16" aria-hidden="true" focusable="false"><path d={flower} pathLength="1" /></svg>
+        <span><strong>See the trick in 20 seconds</strong> <span>New here? If you can count to ten, you can play.</span></span>
+        <svg class="ws-play" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5.5v13l10.5-6.5Z" /></svg>
+      </button>
       <div class="ws-levels" role="group" aria-label="Choose how to play">
         {levels.map((l) => (
           <button type="button" class="ws-level" data-level={l.id}>
@@ -499,6 +508,40 @@ const film = 'https://www.youtube.com/watch?v=r6sGWTCMz2k';
     cursor: pointer;
   }
 
+  /* The way in for someone new: the one bright thing on the title screen. */
+  .ws-try {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--space-3);
+    margin-block: var(--space-2) var(--space-1);
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid transparent;
+    border-radius: var(--radius-node);
+    background: var(--wheel-0);
+    color: var(--on-accent);
+    font: 400 var(--text-body) / var(--leading-body) var(--font-body);
+    text-align: start;
+    cursor: pointer;
+    transition: background-color var(--duration-micro) var(--ease-out), scale var(--duration-micro) var(--ease-out);
+
+    & strong { display: block; font: 600 1.1875rem/1.5rem var(--font-display); }
+    & svg:first-child { inline-size: 3rem; block-size: 3rem; stroke-width: 0.7; }
+    & .ws-play { inline-size: 1.75rem; block-size: 1.75rem; fill: currentColor; }
+    &:hover { background: color-mix(in oklab, var(--wheel-0) 86%, var(--ink-primary)); }
+    &:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 3px; }
+
+    /* Its flower is drawn once, and again under a pointer or focus. It ends whole. */
+    @media (prefers-reduced-motion: no-preference) {
+      &:active { scale: 0.98; }
+      & svg:first-child path { stroke-dasharray: 1; animation: ws-trace 2.4s var(--ease-out) 0.6s backwards; }
+      &:is(:hover, :focus-visible) svg:first-child path { animation: ws-retrace 1.6s var(--ease-out); }
+    }
+  }
+
+  @keyframes ws-trace { from { stroke-dashoffset: 1; } }
+  @keyframes ws-retrace { from { stroke-dashoffset: 1; } }
+
   .ws-levels { display: grid; gap: var(--space-2); }
 
   .ws-level {
@@ -559,6 +602,7 @@ const film = 'https://www.youtube.com/watch?v=r6sGWTCMz2k';
     .ws-actions .cv-button { padding-inline: var(--space-3); }
     .ws-title { gap: var(--space-2); & h1 { font-size: 2rem; } & .ws-lead { font-size: var(--text-title); line-height: 1.4; } }
     .ws-level { padding: var(--space-2) var(--space-3); & span { display: none; } }
+    .ws-try { margin-block: 0; padding: var(--space-1) var(--space-3); & strong { font-size: 1.0625rem; } & .ws-play { display: none; } }
     .ws-levels { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   }
 
@@ -566,10 +610,11 @@ const film = 'https://www.youtube.com/watch?v=r6sGWTCMz2k';
     .ws[data-mode='title'] { grid-template-rows: auto minmax(11rem, 1fr) auto; }
   }
 
-  /* Three tools leave less room for the pips: they take the middle of what is left. */
+  /* Narrow: three tools leave less room for the pips, which take the middle of what is left. */
   @media (max-width: 26rem) {
     .ws-bar { grid-template-columns: auto minmax(0, 1fr) auto; gap: 0; }
     .ws-pips { justify-self: center; gap: clamp(0.3125rem, 1.6vw, 0.5rem); }
+    .ws-try .ws-play { display: none; }
   }
 
   @media (max-height: 38rem) and (orientation: portrait) {
