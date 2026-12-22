@@ -1,0 +1,508 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+
+/**
+ * Dawnline, the first of the games. The page is markup and styles only: the
+ * rules, drawing, sound and controller are in src/games/dawnline/ and arrive as
+ * one script that no other page loads. `data-dl` names the parts the controller uses.
+ *
+ * It is always night here, whatever the site's theme: `immersive` puts the dark
+ * tokens on <body>. --dawn (0 to 1) warms the sky as doorsteps are lit.
+ */
+const levels = [
+  { id: 'beginner', name: 'Beginner', body: 'One gap at a time. You see the whole way ahead.' },
+  { id: 'advanced', name: 'Advanced', body: 'Every touch is mirrored, and you see less of the way.' },
+  { id: 'expert', name: 'Expert', body: 'Every touch turns around the centre. Nothing shows the way.' },
+];
+const five = [1, 2, 3, 4, 5];
+---
+<BaseLayout
+  immersive
+  title="Dawnline: weave the line, carry the light · Chitváài"
+  description="A small game about shaping a line so that it carries a light to every petal before dawn. Play in your browser: no sign-up, no ads."
+  path="/play/dawnline"
+>
+  <div class="dl" data-dl-root data-mode="title">
+    <div class="dl-sky" aria-hidden="true"><span class="dl-sun"></span></div>
+
+    <header class="dl-bar">
+      <a class="dl-home" href="/">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m14 6-6 6 6 6" /></svg>
+        Chitváài
+      </a>
+      <div class="dl-meter">
+        <ol class="dl-pips" data-dl="pips" aria-hidden="true">{five.map(() => <li />)}</ol>
+        <div class="dl-lamp" aria-hidden="true"><span></span></div>
+      </div>
+      <div class="dl-tools">
+        <button class="dl-tool" type="button" data-dl="mute" aria-pressed="true" aria-label="Sound" title="Sound (M)">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5Z" /><path class="dl-on" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11" /><path class="dl-off" d="m16 9.5 5 5m0-5-5 5" />
+          </svg>
+        </button>
+        <button class="dl-tool" type="button" data-dl="pause" aria-label="Pause" title="Pause (P)">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 6v12M15 6v12" /></svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="dl-stage" data-dl="stage">
+      <canvas
+        data-dl="canvas"
+        tabindex="0"
+        role="application"
+        aria-label="The doorstep: a field of dots with a line woven around them"
+        aria-describedby="dl-keys"></canvas>
+      <p id="dl-keys" class="visually-hidden">
+        Arrow keys move between the gaps. Space links or parts a gap. P pauses, R restarts the doorstep, M turns sound on or off.
+        For as much time as you like, pause and choose Unhurried.
+      </p>
+    </div>
+
+    <p class="dl-hint" data-dl="hint"></p>
+    <p class="visually-hidden" role="status" data-dl="status"></p>
+
+    <section class="dl-panel dl-title" data-dl="title-panel" aria-labelledby="dl-name">
+      <h1 id="dl-name">Dawnline</h1>
+      <p class="dl-lead">Before sunrise, a light sets out along a looping line. Weave the line so that it carries the light to every petal.</p>
+      <div class="dl-levels" role="group" aria-label="Choose how to play">
+        {levels.map((l) => (
+          <button type="button" class="dl-level" data-level={l.id}>
+            <strong>{l.name}</strong>
+            <span>{l.body}</span>
+          </button>
+        ))}
+      </div>
+      <p class="dl-note">About three minutes. Best with sound.</p>
+      <noscript><p class="dl-note">Dawnline needs JavaScript to play.</p></noscript>
+      <p class="dl-note" data-dl-error hidden>Dawnline could not start in this browser. Reloading the page may help.</p>
+    </section>
+
+    <section class="dl-panel dl-dock" data-dl="pause-panel" aria-labelledby="dl-paused" hidden>
+      <h2 id="dl-paused">Paused</h2>
+      <div class="dl-actions">
+        <button class="cv-button cv-button--primary" type="button" data-dl="resume">Resume</button>
+        <button class="cv-button cv-button--secondary" type="button" data-dl="restart">Restart this doorstep</button>
+        <button class="cv-button cv-button--ghost" type="button" data-dl="leave">Leave the night</button>
+      </div>
+      <div class="dl-options">
+        <label><input type="checkbox" data-dl="unhurried" /> <span><strong>Unhurried.</strong> See and weave the line while paused.</span></label>
+        <label><input type="checkbox" data-dl="calm" /> <span><strong>Less motion.</strong> No ripples or easing.</span></label>
+      </div>
+    </section>
+
+    <section class="dl-panel dl-dock" data-dl="faded-panel" aria-labelledby="dl-faded" hidden>
+      <h2 id="dl-faded">The light has faded</h2>
+      <p data-dl="faded-text"></p>
+      <div class="dl-actions">
+        <button class="cv-button cv-button--primary" type="button" data-dl="relight">Relight, keep my weave</button>
+        <button class="cv-button cv-button--secondary" type="button" data-dl="fresh">Start this doorstep fresh</button>
+        <button class="cv-button cv-button--ghost" type="button" data-dl="faded-leave">Leave the night</button>
+      </div>
+    </section>
+
+    <section class="dl-panel dl-dawn" data-dl="dawn-panel" aria-labelledby="dl-morning" hidden>
+      <h2 id="dl-morning" tabindex="-1" data-dl="dawn-title">Morning</h2>
+      <p class="dl-lead" data-dl="dawn-text"></p>
+      <p class="dl-better" data-dl="better" hidden></p>
+      <ol class="dl-gallery" data-dl="gallery" aria-label="The five doorsteps you lit">
+        {five.map(() => <li><canvas aria-hidden="true"></canvas><span></span></li>)}
+      </ol>
+      <div class="dl-actions">
+        <button class="cv-button cv-button--primary" type="button" data-dl="more">One more night</button>
+        <button class="cv-button cv-button--secondary" type="button" data-dl="same">Same night again</button>
+        <button class="cv-button cv-button--ghost" type="button" data-dl="levels">Change level</button>
+      </div>
+      <details class="dl-reflection" data-dl="reflection">
+        <summary>What was your mind doing?</summary>
+        <p data-dl="noticed"></p>
+        <p data-dl="idea"></p>
+        <p data-dl="next"></p>
+        <p class="dl-source">
+          Dawnline is inspired by kolam, the patterns drawn at doorsteps at daybreak across South India. In one family of them, a line
+          loops around a grid of dots and comes back to where it began.
+        </p>
+      </details>
+    </section>
+  </div>
+</BaseLayout>
+
+<script>
+  import { mount } from '../../games/dawnline/game';
+
+  const root = document.querySelector<HTMLElement>('[data-dl-root]');
+  if (root) {
+    try {
+      mount(root);
+    } catch (error) {
+      console.error(error);
+      root.querySelector('[data-dl-error]')?.removeAttribute('hidden');
+    }
+  }
+</script>
+
+<style>
+  .dl {
+    /* Tokens derived on :root would keep the page theme's ink; derive them again here. */
+    --focus-ring: var(--ink-primary);
+    --dawn: 0;
+    --light: 1;
+    --target: 2.75rem;
+    position: fixed;
+    inset: 0;
+    display: grid;
+    grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr);
+    grid-template-areas: 'bar' 'stage' 'foot';
+    overflow: auto;
+    overscroll-behavior: none;
+    padding: max(var(--space-3), env(safe-area-inset-top, 0px)) max(var(--space-4), env(safe-area-inset-right, 0px))
+      max(var(--space-4), env(safe-area-inset-bottom, 0px)) max(var(--space-4), env(safe-area-inset-left, 0px));
+    background: var(--bg-canvas);
+    color: var(--ink-primary);
+  }
+
+  /* ── Sky ── */
+  .dl-sky {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(
+      120% 75% at 50% 108%,
+      color-mix(in oklab, var(--accent-secondary) calc(8% + var(--dawn) * 62%), transparent),
+      color-mix(in oklab, var(--accent-secondary) calc(var(--dawn) * 20%), transparent) 45%,
+      transparent 78%
+    );
+  }
+
+  .dl-sky::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    opacity: calc(0.75 - var(--dawn) * 0.75);
+    background:
+      radial-gradient(1.5px 1.5px at 8% 22%, var(--ink-secondary), transparent),
+      radial-gradient(1px 1px at 17% 61%, var(--ink-secondary), transparent),
+      radial-gradient(1px 1px at 24% 11%, var(--ink-secondary), transparent),
+      radial-gradient(1.5px 1.5px at 35% 38%, var(--ink-muted), transparent),
+      radial-gradient(1px 1px at 46% 9%, var(--ink-secondary), transparent),
+      radial-gradient(1px 1px at 57% 27%, var(--ink-muted), transparent),
+      radial-gradient(1.5px 1.5px at 66% 14%, var(--ink-secondary), transparent),
+      radial-gradient(1px 1px at 78% 47%, var(--ink-secondary), transparent),
+      radial-gradient(1px 1px at 86% 19%, var(--ink-muted), transparent),
+      radial-gradient(1.5px 1.5px at 93% 34%, var(--ink-secondary), transparent),
+      radial-gradient(1px 1px at 5% 44%, var(--ink-muted), transparent);
+  }
+
+  .dl-sky { overflow: hidden; }
+
+  /* The sun waits below the horizon and comes up with the morning. */
+  .dl-sun {
+    position: absolute;
+    inset-block-start: 100%;
+    inset-inline-start: 50%;
+    inline-size: min(70vw, 34rem);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    translate: -50% 12%;
+    background: radial-gradient(
+      closest-side,
+      var(--accent-secondary) 0 56%,
+      color-mix(in oklab, var(--accent-secondary) 45%, transparent) 57.5%,
+      transparent
+    );
+  }
+
+  .dl[data-mode='dawn'] .dl-sun { translate: -50% -42%; }
+
+  /* ── Bar ── */
+  .dl-bar {
+    grid-area: bar;
+    position: relative;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: var(--space-2);
+    min-block-size: var(--target);
+  }
+
+  .dl-home {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    justify-self: start;
+    min-block-size: var(--target);
+    color: var(--ink-secondary);
+    font-weight: 500;
+    font-size: var(--text-title);
+    text-decoration: none;
+
+    &:hover { color: var(--ink-primary); }
+  }
+
+  .dl svg {
+    inline-size: 1.25rem;
+    block-size: 1.25rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.75;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .dl-tools {
+    justify-self: end;
+    display: flex;
+  }
+
+  .dl-tool {
+    display: grid;
+    place-items: center;
+    inline-size: var(--target);
+    block-size: var(--target);
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-control);
+    background: none;
+    color: var(--ink-secondary);
+    cursor: pointer;
+
+    &:hover { color: var(--ink-primary); background: var(--bg-subtle); }
+    & .dl-off { display: none; }
+    &[aria-pressed='false'] .dl-on { display: none; }
+    &[aria-pressed='false'] .dl-off { display: inline; }
+  }
+
+  .dl-meter {
+    display: grid;
+    gap: var(--space-2);
+    inline-size: clamp(5rem, 28vw, 16rem);
+  }
+
+  .dl[data-mode='title'] .dl-meter,
+  .dl[data-mode='dawn'] .dl-meter { visibility: hidden; }
+
+  .dl-pips {
+    display: flex;
+    justify-content: center;
+    gap: var(--space-3);
+    list-style: none;
+  }
+
+  .dl-pips li {
+    inline-size: 0.5rem;
+    block-size: 0.5rem;
+    border: 1.5px solid var(--ink-muted);
+    border-radius: 50%;
+
+    &[data-state='here'] { border-color: var(--ink-primary); }
+    &[data-state='lit'],
+    &[data-state='unbroken'] { background: var(--accent-secondary); border-color: var(--accent-secondary); }
+    &[data-state='unbroken'] { outline: 1.5px solid var(--accent-secondary); outline-offset: 2px; }
+  }
+
+  /* The light that is left. */
+  .dl-lamp {
+    block-size: 4px;
+    border-radius: var(--radius-pill);
+    background: var(--border-hairline);
+    overflow: hidden;
+
+    & span {
+      display: block;
+      block-size: 100%;
+      border-radius: inherit;
+      background: var(--accent-secondary);
+      transform: scaleX(var(--light));
+      transform-origin: left;
+    }
+  }
+
+  .dl[data-low] .dl-lamp { outline: 1px solid var(--accent-secondary); outline-offset: 3px; }
+
+  /* ── Stage ── */
+  .dl-stage {
+    grid-area: stage;
+    position: relative;
+    min-block-size: 0;
+    margin-block: var(--space-2);
+  }
+
+  .dl-stage canvas {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+
+    &:focus-visible { outline: 1px solid var(--border-hairline); outline-offset: 0; border-radius: var(--radius-panel); }
+  }
+
+  .dl[data-veiled] .dl-stage { filter: blur(14px); opacity: 0.4; }
+
+  .dl[data-mode='dawn'] .dl-stage { display: none; }
+
+  .dl-hint {
+    grid-area: foot;
+    position: relative;
+    align-self: end;
+    min-block-size: 3.25rem;
+    display: grid;
+    place-content: center;
+    color: var(--ink-primary);
+    text-align: center;
+  }
+
+  .dl:not([data-mode='play'], [data-mode='lit']) .dl-hint { display: none; }
+
+  /* ── Panels ── */
+  .dl-panel {
+    grid-area: foot;
+    position: relative;
+    display: grid;
+    gap: var(--space-4);
+    justify-self: center;
+    inline-size: min(100%, 34rem);
+  }
+
+  .dl-panel h1,
+  .dl-panel h2 { letter-spacing: var(--tracking-display); }
+  .dl-panel h1 { font-size: clamp(2.5rem, 1.9rem + 3vw, 4.25rem); line-height: 1.05; }
+  .dl-panel h2 { font-size: 1.5rem; line-height: 1.2; }
+  .dl-panel h2:focus { outline: none; }
+  .dl-lead { max-inline-size: 32rem; color: var(--ink-primary); }
+  .dl-note { color: var(--ink-secondary); font-size: var(--text-body); }
+
+  .dl-levels {
+    display: grid;
+    gap: var(--space-2);
+  }
+
+  .dl-level {
+    display: grid;
+    gap: 0.125rem;
+    min-block-size: var(--target);
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--border-hairline);
+    border-radius: var(--radius-node);
+    background: color-mix(in oklab, var(--bg-surface) 82%, transparent);
+    color: var(--ink-primary);
+    font: 400 var(--text-body) / var(--leading-body) var(--font-body);
+    text-align: start;
+    cursor: pointer;
+    transition: border-color var(--duration-micro) var(--ease-out), background-color var(--duration-micro) var(--ease-out);
+
+    & strong { font: 600 1.0625rem/1.5rem var(--font-display); }
+    & span { color: var(--ink-secondary); }
+    &:hover { border-color: var(--accent-secondary); background: var(--bg-subtle); }
+  }
+
+  .dl-dock {
+    padding: var(--space-6);
+    border-radius: var(--radius-panel);
+    background: var(--bg-surface);
+    box-shadow: var(--shadow-floating);
+  }
+
+  .dl-dock p { color: var(--ink-secondary); }
+
+  .dl-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+
+    & .cv-button {
+      min-block-size: var(--target);
+      padding-inline: var(--space-4);
+      font-size: var(--text-title);
+    }
+  }
+
+  .dl-options {
+    display: grid;
+    gap: var(--space-1);
+    color: var(--ink-secondary);
+    font-size: var(--text-body);
+    line-height: var(--leading-body);
+
+    & label { display: flex; align-items: center; gap: var(--space-3); min-block-size: var(--target); cursor: pointer; }
+    & input { inline-size: 1.25rem; block-size: 1.25rem; flex: none; margin: 0; accent-color: var(--ink-primary); }
+    & strong { color: var(--ink-primary); font-weight: 600; }
+  }
+
+  /* ── Morning ── */
+  .dl-dawn {
+    grid-area: stage / stage / foot / foot;
+    align-self: safe center;
+    inline-size: min(100%, 46rem);
+    padding-block: var(--space-6);
+
+  }
+
+  .dl-dawn h2 { font-size: clamp(2.25rem, 1.8rem + 2.2vw, 3.5rem); }
+
+  .dl-better { font-weight: 600; }
+
+  .dl-gallery {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: var(--space-3);
+    margin-block: var(--space-2);
+    list-style: none;
+
+    & canvas { display: block; inline-size: 100%; aspect-ratio: 1; }
+    & li { display: grid; gap: var(--space-2); text-align: center; font-size: var(--text-caption); line-height: var(--leading-caption); }
+  }
+
+  .dl-reflection {
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--border-hairline);
+    border-radius: var(--radius-node);
+    background: var(--bg-surface);
+
+    & summary { min-block-size: 1.75rem; font-weight: 600; cursor: pointer; }
+    & p { margin-block-start: var(--space-3); max-inline-size: 40rem; font-size: 1rem; line-height: 1.6; }
+    & .dl-source { color: var(--ink-secondary); font-size: var(--text-body); }
+  }
+
+  /* ── Wide or short screens: the panel sits beside the field ── */
+  @media (min-width: 56rem), (orientation: landscape) and (max-height: 32rem) {
+    .dl[data-mode='title'],
+    .dl[data-mode='pause'],
+    .dl[data-mode='faded'] {
+      grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1.15fr);
+      grid-template-areas: 'bar bar' 'foot stage';
+      column-gap: var(--space-8);
+    }
+
+    .dl:is([data-mode='title'], [data-mode='pause'], [data-mode='faded']) .dl-panel { align-self: safe center; }
+    .dl[data-mode='title'] .dl-panel { justify-self: end; inline-size: min(100%, 30rem); }
+  }
+
+  @media (orientation: landscape) and (max-height: 32rem) {
+    .dl-title { gap: var(--space-2); }
+    .dl-title h1 { font-size: 2rem; }
+    .dl-title .dl-lead { font-size: var(--text-title); line-height: 1.45; }
+    .dl-title .dl-note { display: none; }
+    .dl-levels { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .dl-level { align-content: start; padding: var(--space-2) var(--space-3); font-size: var(--text-caption); line-height: var(--leading-caption); }
+  }
+
+  @media (max-width: 55.999rem) and (min-height: 32.001rem) {
+    .dl[data-mode='title'] { grid-template-rows: auto minmax(9rem, 1fr) auto; }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .dl:not([data-calm]) .dl-lamp span { transition: transform 0.3s linear; }
+    .dl:not([data-calm])[data-mode='dawn'] .dl-sun { transition: translate 2.4s var(--ease-spatial); }
+  }
+
+  @media (forced-colors: active) {
+    .dl-sky { display: none; }
+    .dl-lamp { border: 1px solid CanvasText; & span { background: Highlight; } }
+    .dl-dock { border: 1px solid CanvasText; }
+    .dl-pips li:is([data-state='lit'], [data-state='unbroken']) { background: Highlight; }
+  }
+</style>

@@ -20,9 +20,14 @@ interface Props {
   noindex?: boolean;
   /** The page has an optional 3D experience (shows the 2D/3D switch). */
   experience?: boolean;
+  /**
+   * The page fills the screen on its own, at night: no site header, footer, tab
+   * bar or palette, and the dark tokens on <body>. It must offer its own way back.
+   */
+  immersive?: boolean;
 }
 
-const { title, description, path, noindex = false, experience = false } = Astro.props;
+const { title, description, path, noindex = false, experience = false, immersive = false } = Astro.props;
 const site = Astro.site ?? new URL('https://chitvaai.com');
 const canonical = path ? new URL(path, site).href : undefined;
 const ogImage = new URL('/og-image.jpg', site).href;
@@ -92,15 +97,15 @@ const jsonLd = {
 
     {!noindex && <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
   </head>
-  <body>
-    <a class="skip-link" href="#main">Skip to content</a>
-    <SiteHeader experience={experience}><slot name="header" /></SiteHeader>
+  <body class={immersive ? 'dark' : undefined}>
+    {!immersive && <a class="skip-link" href="#main">Skip to content</a>}
+    {!immersive && <SiteHeader experience={experience}><slot name="header" /></SiteHeader>}
     <main id="main" tabindex="-1">
       <slot />
     </main>
-    <SiteFooter />
-    <SiteTabBar />
-    <SitePalette />
+    {!immersive && <SiteFooter />}
+    {!immersive && <SiteTabBar />}
+    {!immersive && <SitePalette />}
 
     {/* Three-state theme menu (light / dark / system), per DESIGN.md: data-theme on <html>. */}
     <script is:inline>

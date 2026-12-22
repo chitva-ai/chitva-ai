@@ -9,7 +9,7 @@
 // Zero dependencies. Usage: node scripts/check-budget.mjs [distDir]
 
 import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { join, relative, sep } from 'node:path';
 import { gzipSync } from 'node:zlib';
 
 const dist = process.argv[2] ?? 'dist';
@@ -23,7 +23,8 @@ const BUDGET = {
   inlineScriptsPerPage: 5 * KB, // pre-paint theme/experience (~0.2 KB), theme menu (~1.2 KB), palette (~1.7 KB), minified (astro.config.mjs)
   initialJsPerPage: 4 * KB, // <script src> loaded on page load (home: Origins, pronunciation, section marker; ~3.9 KB, almost full)
   lazyChunk: 12 * KB, // any chunk not referenced by HTML (the 3D renderer)
-  totalJs: 16 * KB, // every .js file in dist
+  totalJs: 16 * KB, // every .js file in dist, games apart
+  gamePage: 14 * KB, // the script of a page under /play/, the whole game. Capped one by one, outside the site's total: no other page loads it
 };
 
 const gz = (buf) => gzipSync(buf, { level: 9 }).length;
@@ -48,9 +49,11 @@ const check = (label, actual, budget) => {
 };
 
 const referenced = new Set();
+const games = new Set();
 for (const page of html) {
   const source = readFileSync(page, 'utf8');
   const name = relative(dist, page);
+  const game = name.startsWith(`play${sep}`);
   check(`${name}: HTML (gzip)`, gz(Buffer.from(source)), BUDGET.htmlPerPage);
 
   const inline = [...source.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)]
@@ -62,22 +65,24 @@ for (const page of html) {
   let initial = 0;
   for (const m of source.matchAll(/<script[^>]*\bsrc="\/([^"]+)"/g)) {
     referenced.add(join(dist, m[1]));
+    if (game) games.add(join(dist, m[1]));
     initial += gz(readFileSync(join(dist, m[1])));
   }
   for (const m of source.matchAll(/<link[^>]*rel="modulepreload"[^>]*href="\/([^"]+)"/g)) {
     referenced.add(join(dist, m[1]));
     initial += gz(readFileSync(join(dist, m[1])));
   }
-  check(`${name}: JS loaded on page load (gzip)`, initial, BUDGET.initialJsPerPage);
+  check(`${name}: JS loaded on page load (gzip)`, initial, game ? BUDGET.gamePage : BUDGET.initialJsPerPage);
 }
 
 let total = 0;
 for (const file of js) {
   const size = gz(readFileSync(file));
+  if (games.has(file)) continue;
   total += size;
   if (!referenced.has(file)) check(`lazy chunk ${relative(dist, file)}`, size, BUDGET.lazyChunk);
 }
-check('all JavaScript (gzip)', total, BUDGET.totalJs);
+check('all JavaScript, games apart (gzip)', total, BUDGET.totalJs);
 
 console.log(rows.join('\n'));
 if (failures.length) {
