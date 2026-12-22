@@ -158,13 +158,13 @@ export function step(d: Doorstep): Trod[] {
   return trod;
 }
 
-/** Steps until any light meets one of these gaps, within its own line. */
+/** Steps until any light meets one of these gaps, within its own line: 1 if it is at the end of this petal. */
 function stepsUntil(d: Doorstep, gaps: number[]): number {
   let best = Infinity;
   for (const head of d.heads) {
     const path = follow(d.field, d.linked, head);
     const i = path.findIndex((h) => gaps.includes(d.field.gapAt[h.dot * 4 + ((h.side + h.spin + 4) % 4)]));
-    if (i >= 0) best = Math.min(best, i);
+    if (i >= 0) best = Math.min(best, i + 1);
   }
   return best;
 }
@@ -196,7 +196,10 @@ function promise(d: Doorstep): number {
 }
 
 /** How many unlit petals the lights would reach if nothing changed. */
-export const reach = (d: Doorstep): number => Math.round(promise(d));
+export function reach(d: Doorstep): number {
+  const ahead = d.heads.flatMap((head) => follow(d.field, d.linked, head).map(petalOf));
+  return new Set(ahead.filter((p) => !d.lit[p])).size;
+}
 
 /**
  * The touch that puts the most unlit petals on the way ahead, or -1 if none
@@ -262,14 +265,13 @@ export function doorstep(level: Level, night: string, index: number): Doorstep {
 
   // Draw weaves until one asks something of the player (the light's own line
   // covers under half the petals) and a calm player can finish it with light to
-  // spare. Falls back to every gap apart, which always asks something.
-  for (let tries = 0; ; tries++) {
+  // spare. A plan that keeps failing is a mistake in PLANS, so it stops loudly
+  // instead of handing out a doorstep nobody has proved.
+  for (let tries = 0; tries < 60; tries++) {
     const linked = new Uint8Array(field.gaps.length);
-    if (tries < 60) {
-      echoOf.forEach((group, g) => {
-        if (g === Math.min(...group) && random() < p.tangle) for (const j of group) linked[j] = 1;
-      });
-    }
+    echoOf.forEach((group, g) => {
+      if (g === Math.min(...group) && random() < p.tangle) for (const j of group) linked[j] = 1;
+    });
     const heads: Head[] = [{ dot: pick(field.dots.length), side: pick(4) as Side, spin: 1 }];
     if (p.lights === 2) {
       let dot = pick(field.dots.length - 1);
@@ -292,9 +294,9 @@ export function doorstep(level: Level, night: string, index: number): Doorstep {
       foresight: p.foresight,
       start: { linked: Uint8Array.from(linked), heads: copyHeads(heads) },
     };
-    if (tries >= 60) return d;
     if (promise(d) > petals * 0.5) continue;
     const calm = rehearse(d, CALM);
     if (outcome(calm) === 'lit' && calm.steps <= d.fuel * 0.85) return d;
   }
+  throw new Error(`No doorstep could be proved: ${level} ${index}, night "${night}"`);
 }

@@ -204,6 +204,27 @@ test('relighting keeps the weave; starting fresh does not', () => {
   assert.equal(again(d, true).litCount, 0);
 });
 
+test('what is ahead is counted exactly: petals in reach, and steps to a gap', () => {
+  // Expert's last field, woven so that all 148 petals are on one line.
+  const d = again(doorstep('expert', 'count', 4));
+  d.heads = [{ dot: 0, side: 0, spin: 1 }];
+  const random = seeded('one line');
+  do d.linked = randomWeave(d.field, random); while (traceLines(d.field, d.linked).count !== 1);
+  assert.equal(reach(d), 148);
+
+  const met = again(doorstep('beginner', 'steps', 4));
+  const { field, linked, heads: [head] } = met;
+  const path = follow(field, linked, head);
+  for (const [i, h] of path.entries()) {
+    const gap = field.gapAt[h.dot * 4 + ((h.side + h.spin + 4) % 4)];
+    if (gap < 0) continue;
+    weave(met, gap);
+    weave(met, gap);
+    const first = path.findIndex((q) => field.gapAt[q.dot * 4 + ((q.side + q.spin + 4) % 4)] === gap);
+    assert.equal(met.touches.at(-2).ahead, first + 1, `gap at the end of petal ${i + 1}`);
+  }
+});
+
 test('the reflection describes what the player did, and never scores them', () => {
   const touches = (...ahead) => ahead.map((a, i) => ({ step: i, ahead: a }));
   const night = (t) => ({ level: 'beginner', relit: 0, done: [{ ...doorstep('beginner', 'words', 0), touches: t }] });
