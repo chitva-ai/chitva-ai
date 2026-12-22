@@ -9,7 +9,7 @@
 import { CALM, DOORSTEPS, LEVELS, again, doorstep, outcome, reach, step, suggest, weave, type Doorstep, type Level } from './night.ts';
 import { fit, gapPoint, paint, readPalette, still, type Scene } from './paint.ts';
 import { createSound } from './sound.ts';
-import { follow, petalOf, traceLines, type Dot, type Side } from './weave.ts';
+import { follow, gapBeside, middleOf, petalOf, traceLines, type Dot, type Side } from './weave.ts';
 import { HINTS, KEYS_HINT, plural, praise, reflect, tally } from './words.ts';
 
 type Mode = 'title' | 'play' | 'pause' | 'lit' | 'faded' | 'dawn';
@@ -118,6 +118,8 @@ export function mount(root: HTMLElement): { destroy(): void } {
   let scene: Scene;
   let wait = 0;
   let cursor = -1;
+  /** The column the arrow keys keep to when they go up or down. */
+  let column = 0;
   let hover = -1;
   let raf = 0;
   let before = 0;
@@ -329,23 +331,12 @@ export function mount(root: HTMLElement): { destroy(): void } {
   }
 
   function moveCursor(dx: number, dy: number) {
-    const from =
-      cursor >= 0 ? gapPoint(d, cursor) : { ...d.field.dots[d.heads[0].dot] };
-    let best = Infinity;
-    let gap = cursor;
-    d.field.gaps.forEach((_, g) => {
-      if (g === cursor) return;
-      const p = gapPoint(d, g);
-      const along = (p.x - from.x) * dx + (p.y - from.y) * dy;
-      const aside = Math.abs((p.x - from.x) * dy) + Math.abs((p.y - from.y) * dx);
-      if (along < 0.2) return;
-      const cost = along + aside * 2.1;
-      if (cost < best) {
-        best = cost;
-        gap = g;
-      }
-    });
-    if (gap < 0) gap = 0;
+    // The first press sets out from the dot the light is on.
+    const from = cursor >= 0 ? middleOf(d.field, cursor) : d.field.dots[d.heads[0].dot];
+    if (cursor < 0) column = from.x;
+    let gap = gapBeside(d.field, from, column, dx, dy);
+    if (gap < 0) gap = cursor >= 0 ? cursor : d.field.gapAt.subarray(d.heads[0].dot * 4).find((n) => n >= 0) ?? 0;
+    if (dx) column = middleOf(d.field, gap).x;
     cursor = gap;
     hover = -1;
     const { a, side } = d.field.gaps[gap];

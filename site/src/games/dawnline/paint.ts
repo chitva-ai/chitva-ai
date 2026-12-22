@@ -6,7 +6,7 @@
  * the line is ink (rice-flour white at night), light and life are saffron.
  * Terracotta is absent on purpose: it means AI, and nothing here is AI.
  */
-import { follow, petalOf, type Head } from './weave.ts';
+import { follow, middleOf, petalOf, type Head } from './weave.ts';
 import type { Doorstep } from './night.ts';
 
 /** Clockwise unit vectors for north, east, south and west. */
@@ -42,11 +42,7 @@ export function fit(d: Doorstep, w: number, h: number, most = 168): Frame {
   return { s, x: (w - (cols - 1) * s) / 2, y: (h - (rows - 1) * s) / 2 };
 }
 
-export const gapPoint = (d: Doorstep, g: number) => {
-  const { a, side } = d.field.gaps[g];
-  const dot = d.field.dots[a];
-  return { x: dot.x + UX[side] / 2, y: dot.y + UY[side] / 2 };
-};
+export const gapPoint = (d: Doorstep, g: number) => middleOf(d.field, g);
 
 type Curve = [number, number, number, number, number, number, number, number];
 
