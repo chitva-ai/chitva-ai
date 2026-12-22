@@ -335,8 +335,8 @@ export function mount(root: HTMLElement): { destroy(): void } {
     const from = cursor >= 0 ? middleOf(d.field, cursor) : d.field.dots[d.heads[0].dot];
     if (cursor < 0) column = from.x;
     let gap = gapBeside(d.field, from, column, dx, dy);
+    if (dx && gap >= 0) column = middleOf(d.field, gap).x;
     if (gap < 0) gap = cursor >= 0 ? cursor : d.field.gapAt.subarray(d.heads[0].dot * 4).find((n) => n >= 0) ?? 0;
-    if (dx) column = middleOf(d.field, gap).x;
     cursor = gap;
     hover = -1;
     const { a, side } = d.field.gaps[gap];
