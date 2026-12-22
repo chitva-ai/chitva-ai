@@ -156,6 +156,7 @@ export function mount(root: HTMLElement): { destroy(): void } {
     part('title-panel').hidden = next !== 'title';
     part('garden-panel').hidden = next !== 'garden';
     part('desk').hidden = next === 'title' || next === 'garden';
+    part('leave').hidden = next === 'title';
     part('nudge').hidden = next !== 'play';
     part('draw').hidden = !(s?.blind && (next === 'play' || next === 'draw'));
     part('next').hidden = next !== 'bloom' && !lesson;
@@ -853,7 +854,7 @@ export function mount(root: HTMLElement): { destroy(): void } {
     else say('One wheel alone only draws a circle.');
   });
   click('surprise', surprise);
-  click('leave', title);
+  click('leave', back);
   click('free', () => {
     sound.tune('free');
     wander([bead(1, 4), bead(-2, 3)]);
@@ -867,10 +868,11 @@ export function mount(root: HTMLElement): { destroy(): void } {
   });
   click('more', () => begin(nightName()));
   click('same', () => begin(night));
-  click('levels', () => {
+  function back() {
     title();
     root.querySelector<HTMLButtonElement>(`[data-level="${level}"]`)?.focus({ preventScroll: true });
-  });
+  }
+  click('levels', back);
 
   const ARROWS: Record<string, [number, number]> = { ArrowUp: [0, 1], ArrowDown: [0, -1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
   on(document, 'keydown', (e: KeyboardEvent) => {

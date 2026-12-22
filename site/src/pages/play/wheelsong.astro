@@ -47,6 +47,9 @@ const film = 'https://www.youtube.com/watch?v=r6sGWTCMz2k';
         <button class="ws-tool" type="button" data-ws="pause" aria-label="Stop the motion" title="Stop or start the motion (P)">
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="ws-on" d="M9 6v12M15 6v12" /><path class="ws-off" d="M8 6v12l10-6Z" /></svg>
         </button>
+        <button class="ws-tool" type="button" data-ws="leave" aria-label="Close and go back to the levels" title="Back to the levels" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6.5 6.5 11 11m0-11-11 11" /></svg>
+        </button>
       </div>
     </header>
 
@@ -81,7 +84,6 @@ const film = 'https://www.youtube.com/watch?v=r6sGWTCMz2k';
         <button class="cv-button cv-button--ghost" type="button" data-ws="add">Add wheel</button>
         <button class="cv-button cv-button--ghost" type="button" data-ws="remove">Remove</button>
         <button class="cv-button cv-button--ghost" type="button" data-ws="nudge" title="Set one wheel for me (N)">Nudge</button>
-        <button class="cv-button cv-button--ghost" type="button" data-ws="leave">Leave</button>
       </div>
     </section>
     <p class="visually-hidden" role="status" data-ws="status"></p>
@@ -562,6 +564,12 @@ const film = 'https://www.youtube.com/watch?v=r6sGWTCMz2k';
 
   @media (max-width: 55.999rem) and (min-height: 32.001rem) {
     .ws[data-mode='title'] { grid-template-rows: auto minmax(11rem, 1fr) auto; }
+  }
+
+  /* Three tools leave less room for the pips: they take the middle of what is left. */
+  @media (max-width: 26rem) {
+    .ws-bar { grid-template-columns: auto minmax(0, 1fr) auto; gap: 0; }
+    .ws-pips { justify-self: center; gap: clamp(0.3125rem, 1.6vw, 0.5rem); }
   }
 
   @media (max-height: 38rem) and (orientation: portrait) {
