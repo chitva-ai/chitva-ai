@@ -31,6 +31,7 @@ export interface Sound {
 export function createSound(muted: boolean): Sound {
   let ctx: AudioContext | undefined;
   let out: GainNode | undefined;
+  let all: GainNode | undefined; // after the echoes, so that mute is silent at once
   let scale = SCALES.beginner;
 
   function pluck(freq: number, gain: number, length: number, delay: number, bright: number) {
@@ -54,12 +55,19 @@ export function createSound(muted: boolean): Sound {
     wake() {
       if (!ctx) {
         if (typeof AudioContext === 'undefined') return;
-        ctx = new AudioContext();
+        try {
+          ctx = new AudioContext();
+        } catch {
+          return; // no sound here: the game goes on without
+        }
+        all = ctx.createGain();
+        all.gain.value = muted ? 0 : 1;
+        all.connect(ctx.destination);
         out = ctx.createGain();
         out.gain.value = 0.55;
         const soften = ctx.createDynamicsCompressor();
         // Two quiet echoes, so that the sky sounds wide.
-        out.connect(soften).connect(ctx.destination);
+        out.connect(soften).connect(all);
         for (const [time, back] of [[0.29, 0.3], [0.43, 0.22]]) {
           const delay = ctx.createDelay(1);
           const again = ctx.createGain();
@@ -73,6 +81,7 @@ export function createSound(muted: boolean): Sound {
     },
     mute(on) {
       muted = on;
+      if (all) all.gain.value = on ? 0 : 1;
     },
     tune(to) {
       scale = SCALES[to];

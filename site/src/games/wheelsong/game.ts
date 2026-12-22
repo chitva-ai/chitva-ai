@@ -358,8 +358,13 @@ export function mount(root: HTMLElement): { destroy(): void } {
   }
 
   const given = new URLSearchParams(location.search).get('night')?.slice(0, 40);
+  /** How many nights today, by level. The page may stay open past midnight. */
+  const nights = () => {
+    if (saved.day !== today()) Object.assign(saved, { day: today(), nights: {} });
+    return saved.nights;
+  };
   const nightName = () => {
-    const n = saved.nights[level] ?? 0;
+    const n = nights()[level] ?? 0;
     const base = given || today();
     return n ? `${base} no. ${n + 1}` : base;
   };
@@ -367,6 +372,7 @@ export function mount(root: HTMLElement): { destroy(): void } {
   /** Expert: the light sets out, and there is no taking it back. */
   function draw() {
     if (mode !== 'play' || !s?.blind) return;
+    if (paused) hold();
     changed = false;
     s.tries++;
     drawn = strung.beads.map(({ turns, size }) => ({ turns, size }));
@@ -425,8 +431,7 @@ export function mount(root: HTMLElement): { destroy(): void } {
     const t = tally({ level, done });
     const last = saved.last[level];
     saved.last[level] = t.tries;
-    saved.nights[level] = (saved.nights[level] ?? 0) + 1;
-    saved.day = today();
+    nights()[level] = (nights()[level] ?? 0) + 1;
     save();
     part('garden-text').textContent =
       `Five flowers in ${plural(t.tries, 'try', 'tries')}` +
@@ -608,7 +613,7 @@ export function mount(root: HTMLElement): { destroy(): void } {
     raf = 0;
     const dt = Math.min(0.05, (now - before) / 1000 || 0);
     before = now;
-    const going = mode === 'draw' || (!calm() && !(s?.blind && mode === 'play'));
+    const going = mode === 'draw' ? !paused : !calm() && !(s?.blind && mode === 'play');
     if (going) {
       const to = u + dt / (mode === 'draw' ? DRAW : LOOP);
       ringing(u, Math.min(1, to));
@@ -644,7 +649,7 @@ export function mount(root: HTMLElement): { destroy(): void } {
       ctx.globalAlpha = 1;
       return;
     }
-    const radius = Math.min(w, h) / 2 - 14;
+    const radius = Math.max(1, Math.min(w, h) / 2 - 14);
     const p: Place = { x: w / 2, y: h / 2, s: radius / (zoom || 1) };
     const wide = Math.max(1.1, radius * 0.0085);
     const dot = Math.max(3, radius * 0.021);
@@ -920,12 +925,19 @@ export function mount(root: HTMLElement): { destroy(): void } {
     run();
   };
   on(matchMedia('(forced-colors: active)'), 'change', repaint);
-  on(reduce, 'change', run);
+  const still = () => {
+    pauseButton.hidden = reduce.matches;
+    // Nothing may wait for a button that is not there.
+    if (reduce.matches && paused) hold();
+    run();
+  };
+  // Its own query: Chrome can skip the event on one that is read in every frame, as `reduce` is.
+  on(matchMedia(reduce.media), 'change', still);
   const watch = new ResizeObserver(resize);
   watch.observe(stage);
 
   muteButton.setAttribute('aria-pressed', String(!saved.mute));
-  pauseButton.hidden = reduce.matches;
+  still();
   title();
   root.dataset.ready = '';
 
