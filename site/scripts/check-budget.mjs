@@ -49,7 +49,8 @@ const check = (label, actual, budget) => {
 };
 
 const referenced = new Set();
-const games = new Set();
+const games = new Set(); // scripts of pages under /play/
+const pages = new Set(); // scripts of every other page
 for (const page of html) {
   const source = readFileSync(page, 'utf8');
   const name = relative(dist, page);
@@ -65,7 +66,7 @@ for (const page of html) {
   let initial = 0;
   for (const m of source.matchAll(/<script[^>]*\bsrc="\/([^"]+)"/g)) {
     referenced.add(join(dist, m[1]));
-    if (game) games.add(join(dist, m[1]));
+    (game ? games : pages).add(join(dist, m[1]));
     initial += gz(readFileSync(join(dist, m[1])));
   }
   for (const m of source.matchAll(/<link[^>]*rel="modulepreload"[^>]*href="\/([^"]+)"/g)) {
@@ -78,7 +79,7 @@ for (const page of html) {
 let total = 0;
 for (const file of js) {
   const size = gz(readFileSync(file));
-  if (games.has(file)) continue;
+  if (games.has(file) && !pages.has(file)) continue;
   total += size;
   if (!referenced.has(file)) check(`lazy chunk ${relative(dist, file)}`, size, BUDGET.lazyChunk);
 }
