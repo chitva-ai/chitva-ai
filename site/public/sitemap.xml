@@ -20,4 +20,8 @@
     <loc>https://chitvaai.com/chitanion</loc>
     <changefreq>monthly</changefreq>
   </url>
+  <url>
+    <loc>https://chitvaai.com/play/dawnline</loc>
+    <changefreq>monthly</changefreq>
+  </url>
 </urlset>
