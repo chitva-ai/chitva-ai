@@ -1,0 +1,580 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+
+/**
+ * Wheelsong, the second game: made for National Mathematics Day. The page is markup
+ * and styles only; the rules, drawing, sound and controller are in
+ * src/games/wheelsong/ and arrive as one script that no other page loads.
+ * `data-ws` names the parts the controller uses.
+ *
+ * It is night here whatever the site's theme (`immersive`). --night (0 to 1)
+ * colours the sky as flowers open.
+ */
+const levels = [
+  { id: 'beginner', name: 'Beginner', body: 'Two wheels, and a hint after every try.' },
+  { id: 'advanced', name: 'Advanced', body: 'More wheels, a shared thread, and dark moons to miss.' },
+  { id: 'expert', name: 'Expert', body: 'Picture it first. You see the flower only once you let the light draw.' },
+];
+const five = [1, 2, 3, 4, 5];
+/** 3Blue1Brown, "But what is a Fourier series? From heat flow to drawing with circles". A link, not an embed: nothing is asked of YouTube until someone goes there. */
+const film = 'https://www.youtube.com/watch?v=r6sGWTCMz2k';
+---
+<BaseLayout
+  immersive
+  title="Wheelsong: turn the wheels, draw a flower of light · Chitváài"
+  description="A small game about the beauty hidden in whole numbers. Set a few turning wheels, and let the light they carry draw a flower through every star. No sign-up, no ads, no maths homework."
+  path="/play/wheelsong"
+  card={{
+    src: '/og-wheelsong.jpg',
+    alt: 'Wheelsong, a game by Chitváài: a many-petalled flower of light drawn on a night sky by turning wheels. Turn the wheels, and draw a flower through every star.',
+  }}
+>
+  <div class="ws" data-ws-root data-mode="title">
+    <div class="ws-sky" aria-hidden="true"></div>
+
+    <header class="ws-bar">
+      <a class="ws-home" href="/">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m14 6-6 6 6 6" /></svg>
+        Chitváài
+      </a>
+      <ol class="ws-pips" data-ws="pips" aria-hidden="true">{five.map(() => <li />)}</ol>
+      <div class="ws-tools">
+        <button class="ws-tool" type="button" data-ws="mute" aria-pressed="true" aria-label="Sound" title="Sound (M)">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5Z" /><path class="ws-on" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11" /><path class="ws-off" d="m16 9.5 5 5m0-5-5 5" />
+          </svg>
+        </button>
+        <button class="ws-tool" type="button" data-ws="pause" aria-label="Stop the motion" title="Stop or start the motion (P)">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="ws-on" d="M9 6v12M15 6v12" /><path class="ws-off" d="M8 6v12l10-6Z" /></svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="ws-stage" data-ws="stage"><canvas data-ws="canvas" aria-hidden="true"></canvas></div>
+
+    <section class="ws-desk" data-ws="desk" aria-label="The wheels" hidden>
+      <p class="ws-hint" data-ws="hint"></p>
+      <div class="ws-table">
+        <div class="ws-string" data-ws="string" role="group" aria-label="The string: one bead for each wheel" aria-describedby="ws-keys">
+          <div class="ws-slots" data-ws="slots" aria-hidden="true"></div>
+          <div class="ws-steps" data-ws="steps" aria-hidden="true"></div>
+          <div class="ws-thread" data-ws="thread" aria-hidden="true" hidden></div>
+          <span class="ws-way ws-left" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12a7 7 0 1 0 2.5-5.4M8 3v4h4" /></svg></span>
+          <span class="ws-way ws-right" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.5-5.4M16 3v4h-4" /></svg></span>
+        </div>
+        <div class="ws-about" data-ws="about" hidden>
+          <h2 data-ws="about-name"></h2>
+          <p data-ws="about-how"></p>
+          <p data-ws="about-fact"></p>
+        </div>
+      </div>
+      <p id="ws-keys" class="visually-hidden">
+        Left and right arrows change how many times a wheel turns, and which way. Up and down change its size. Space lets go.
+        N sets one wheel for you, P stops or starts the motion, M turns sound on or off.
+      </p>
+      <div class="ws-actions">
+        <button class="cv-button cv-button--primary" type="button" data-ws="draw">Let the light draw</button>
+        <button class="cv-button cv-button--primary" type="button" data-ws="next">Next sky</button>
+        <a class="cv-button cv-button--ghost" data-ws="film" href={film} target="_blank" rel="noopener" hidden>3Blue1Brown’s film</a>
+        <button class="cv-button cv-button--secondary" type="button" data-ws="about-toggle" aria-expanded="false">What did I draw?</button>
+        <button class="cv-button cv-button--secondary" type="button" data-ws="surprise">Surprise me</button>
+        <button class="cv-button cv-button--ghost" type="button" data-ws="add">Add wheel</button>
+        <button class="cv-button cv-button--ghost" type="button" data-ws="remove">Remove</button>
+        <button class="cv-button cv-button--ghost" type="button" data-ws="nudge" title="Set one wheel for me (N)">Nudge</button>
+        <button class="cv-button cv-button--ghost" type="button" data-ws="leave">Leave</button>
+      </div>
+    </section>
+    <p class="visually-hidden" role="status" data-ws="status"></p>
+
+    <section class="ws-panel ws-title" data-ws="title-panel" aria-labelledby="ws-name">
+      <h1 id="ws-name">Wheelsong</h1>
+      <p class="ws-lead">Wheels turn, and the light they carry draws a flower. Set the wheels so that it touches every star.</p>
+      <p class="ws-note"><button class="ws-link" type="button" data-ws="watch">New here? See how it works in 20 seconds</button></p>
+      <div class="ws-levels" role="group" aria-label="Choose how to play">
+        {levels.map((l) => (
+          <button type="button" class="ws-level" data-level={l.id}>
+            <strong>{l.name}</strong>
+            <span>{l.body}</span>
+          </button>
+        ))}
+      </div>
+      <p class="ws-note"><button class="ws-link" type="button" data-ws="free">Or just play with the wheels</button></p>
+      <p class="ws-note">Made for National Mathematics Day, 22 December, the birthday of Srinivasa Ramanujan. Best with sound.</p>
+      <noscript><p class="ws-note">Wheelsong needs JavaScript to play.</p></noscript>
+      <p class="ws-note" data-ws-error hidden>Wheelsong could not start in this browser. Reloading the page may help.</p>
+    </section>
+
+    <section class="ws-panel ws-garden" data-ws="garden-panel" aria-labelledby="ws-garden-title" hidden>
+      <h2 id="ws-garden-title" data-ws="garden-title" tabindex="-1">Your garden tonight</h2>
+      <p class="ws-lead" data-ws="garden-text"></p>
+      <div class="ws-actions">
+        <button class="cv-button cv-button--primary" type="button" data-ws="more">Another night</button>
+        <button class="cv-button cv-button--secondary" type="button" data-ws="levels">Change level</button>
+        <button class="cv-button cv-button--ghost" type="button" data-ws="garden-free">Play freely</button>
+        <button class="cv-button cv-button--ghost" type="button" data-ws="same">Same skies</button>
+      </div>
+      <details class="ws-more" data-ws="reflection">
+        <summary>What was I really doing?</summary>
+        <p data-ws="idea"></p>
+      </details>
+      <details class="ws-more">
+        <summary data-ws="found"></summary>
+        <ul data-ws="found-list"></ul>
+        <p data-ws="missing"></p>
+      </details>
+      <p class="ws-note">Curious where this leads? <a href={film} target="_blank" rel="noopener">3Blue1Brown draws whole pictures with turning wheels</a> (YouTube, 25 minutes).</p>
+      <p class="ws-note">The first game here is <a href="/play/dawnline">Dawnline</a>, about shaping a line to carry a light.</p>
+    </section>
+  </div>
+</BaseLayout>
+
+<script>
+  import { mount } from '../../games/wheelsong/game';
+
+  const root = document.querySelector<HTMLElement>('[data-ws-root]');
+  if (root) {
+    try {
+      mount(root);
+    } catch (error) {
+      console.error(error);
+      root.querySelector('[data-ws-error]')?.removeAttribute('hidden');
+    }
+  }
+</script>
+
+<style>
+  .ws {
+    /* Tokens derived on :root would keep the page theme's ink; derive them again here. */
+    --focus-ring: var(--ink-primary);
+    --night: 0;
+    --target: 2.75rem;
+    /* How tall the string of beads is. */
+    --tall: 11rem;
+    /* Marigold, lotus, peacock and iris: the long way round the colour wheel from saffron to green. */
+    --wheel-0: var(--accent-secondary);
+    --wheel-1: color-mix(in oklch longer hue, var(--accent-secondary) 74%, var(--semantic-success));
+    --wheel-2: color-mix(in oklch longer hue, var(--accent-secondary) 20%, var(--semantic-success));
+    --wheel-3: color-mix(in oklch longer hue, var(--accent-secondary) 48%, var(--semantic-success));
+    position: fixed;
+    inset: 0;
+    display: grid;
+    grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr);
+    grid-template-areas: 'bar' 'stage' 'foot';
+    overflow: auto;
+    overscroll-behavior: none;
+    padding: max(var(--space-3), env(safe-area-inset-top, 0px)) max(var(--space-4), env(safe-area-inset-right, 0px))
+      max(var(--space-4), env(safe-area-inset-bottom, 0px)) max(var(--space-4), env(safe-area-inset-left, 0px));
+    background: var(--bg-canvas);
+    color: var(--ink-primary);
+  }
+
+  .ws [hidden] { display: none !important; }
+
+  /* ── Sky ── */
+  .ws-sky {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    background:
+      radial-gradient(70% 55% at 12% 8%, color-mix(in oklab, var(--wheel-3) calc(10% + var(--night) * 14%), transparent), transparent),
+      radial-gradient(60% 60% at 92% 30%, color-mix(in oklab, var(--wheel-2) calc(7% + var(--night) * 14%), transparent), transparent),
+      radial-gradient(80% 50% at 50% 110%, color-mix(in oklab, var(--wheel-1) calc(6% + var(--night) * 22%), transparent), transparent);
+  }
+
+  .ws-sky::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    opacity: 0.6;
+    background:
+      radial-gradient(1.5px 1.5px at 8% 22%, var(--ink-secondary), transparent),
+      radial-gradient(1px 1px at 17% 61%, var(--ink-secondary), transparent),
+      radial-gradient(1px 1px at 24% 11%, var(--ink-secondary), transparent),
+      radial-gradient(1.5px 1.5px at 35% 88%, var(--ink-muted), transparent),
+      radial-gradient(1px 1px at 46% 9%, var(--ink-secondary), transparent),
+      radial-gradient(1px 1px at 66% 14%, var(--ink-muted), transparent),
+      radial-gradient(1.5px 1.5px at 78% 71%, var(--ink-secondary), transparent),
+      radial-gradient(1px 1px at 86% 19%, var(--ink-muted), transparent),
+      radial-gradient(1.5px 1.5px at 93% 44%, var(--ink-secondary), transparent),
+      radial-gradient(1px 1px at 5% 78%, var(--ink-muted), transparent);
+  }
+
+  /* ── Bar ── */
+  .ws-bar {
+    grid-area: bar;
+    position: relative;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: var(--space-2);
+    min-block-size: var(--target);
+  }
+
+  .ws-home {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    justify-self: start;
+    min-block-size: var(--target);
+    color: var(--ink-secondary);
+    font-weight: 500;
+    font-size: var(--text-title);
+    text-decoration: none;
+
+    &:hover { color: var(--ink-primary); }
+  }
+
+  .ws svg {
+    inline-size: 1.25rem;
+    block-size: 1.25rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.75;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .ws-tools { justify-self: end; display: flex; }
+
+  .ws-tool {
+    display: grid;
+    place-items: center;
+    inline-size: var(--target);
+    block-size: var(--target);
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-control);
+    background: none;
+    color: var(--ink-secondary);
+    cursor: pointer;
+
+    &:hover { color: var(--ink-primary); background: var(--bg-subtle); }
+    & .ws-off { display: none; }
+    &:is([aria-pressed='false'], [data-stopped]) .ws-on { display: none; }
+    &:is([aria-pressed='false'], [data-stopped]) .ws-off { display: inline; }
+  }
+
+  .ws-pips {
+    display: flex;
+    gap: var(--space-3);
+    list-style: none;
+
+    & li {
+      inline-size: 0.5rem;
+      block-size: 0.5rem;
+      border: 1.5px solid var(--ink-muted);
+      border-radius: 50%;
+
+      &[data-state='here'] { border-color: var(--ink-primary); }
+      &:is([data-state='done'], [data-state='first']) { background: var(--wheel-0); border-color: var(--wheel-0); }
+      &[data-state='first'] { outline: 1.5px solid var(--wheel-0); outline-offset: 2px; }
+    }
+  }
+
+  .ws:is([data-mode='title'], [data-mode='free'], [data-mode='garden']) .ws-pips { visibility: hidden; }
+
+  /* ── Stage ── */
+  .ws-stage {
+    grid-area: stage;
+    position: relative;
+    min-block-size: 0;
+
+    & canvas { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; }
+  }
+
+  /* ── Desk: the string of beads ── */
+  .ws-desk {
+    grid-area: foot;
+    position: relative;
+    display: grid;
+    gap: var(--space-2);
+    inline-size: min(100%, 44rem);
+    margin-inline: auto;
+  }
+
+  .ws-hint {
+    min-block-size: 2.75rem;
+    align-content: center;
+    font-size: 1rem;
+    line-height: 1.375rem;
+    text-align: center;
+    text-wrap: balance;
+  }
+
+  .ws-table { display: grid; & > * { grid-area: 1 / 1; } }
+
+  .ws-string {
+    --pad: 1.375rem;
+    position: relative;
+    block-size: var(--tall);
+    border: 1px solid var(--border-hairline);
+    border-radius: var(--radius-panel);
+    background: color-mix(in oklab, var(--bg-surface) 72%, transparent);
+    cursor: grab;
+    touch-action: none;
+    -webkit-user-select: none;
+    user-select: none;
+
+    &[data-held] { cursor: grabbing; }
+    &[inert] { visibility: hidden; }
+  }
+
+  /* The box a bead's middle can be in: one slot across for a turn, one row up for a size. */
+  .ws-slots {
+    position: absolute;
+    inset: var(--pad) var(--pad) calc(var(--pad) + 1.75rem);
+
+    /* A slot: five faint places for a bead, its number, and the step that leads to it. */
+    & :global(i) {
+      position: absolute;
+      inset-block: 0;
+      inset-inline-start: calc(var(--x) * 100%);
+    }
+
+    & :global(i::before) {
+      content: '';
+      position: absolute;
+      inset: -12.5% -0.5rem;
+      background: radial-gradient(circle, var(--ink-muted) 1px, transparent 1.6px) center / 100% 20%;
+      opacity: 0.55;
+    }
+
+    & :global(i::after) {
+      content: attr(data-turns);
+      position: absolute;
+      inset-block-start: calc(100% + 1.25rem);
+      translate: -50% 0;
+      color: var(--ink-secondary);
+      font: 500 var(--text-hint) / 1rem var(--font-mono);
+    }
+  }
+
+  .ws-steps {
+    position: absolute;
+    inset-block-end: calc(var(--pad) + 0.75rem);
+    inset-inline: var(--pad);
+    block-size: 0.375rem;
+
+    & :global(i) {
+      position: absolute;
+      inset-block: 0;
+      inset-inline-start: calc(var(--x) * 100% + 2px);
+      inline-size: calc(var(--w) * 100% - 4px);
+      border-block-end: 2.5px solid var(--border-hairline);
+      border-radius: 1px;
+    }
+
+    & :global(i[data-between]) { border-color: var(--ink-primary); }
+  }
+
+  .ws-thread {
+    position: absolute;
+    inset-block-start: 0.25rem;
+    block-size: 0.875rem;
+    inset-inline-start: calc(var(--pad) + var(--from) * (100% - 2 * var(--pad)));
+    inline-size: calc((var(--to) - var(--from)) * (100% - 2 * var(--pad)));
+    border: 1.5px dashed var(--ink-secondary);
+    border-block-end: 0;
+    border-start-start-radius: 0.75rem;
+    border-start-end-radius: 0.75rem;
+  }
+
+  .ws-way {
+    position: absolute;
+    inset-block-end: 1rem;
+    color: var(--ink-secondary);
+    pointer-events: none;
+
+    & svg { display: block; inline-size: 0.75rem; block-size: 0.75rem; stroke-width: 2.25; }
+  }
+  .ws-left { inset-inline-start: 0.125rem; }
+  .ws-right { inset-inline-end: 0.125rem; }
+
+  .ws-string :global(.ws-bead) {
+    --size: calc(0.875rem + var(--y) * 0.875rem);
+    position: absolute;
+    inset-inline-start: calc(var(--pad) + var(--x) * (100% - 2 * var(--pad)));
+    inset-block-end: calc(var(--pad) + 1.75rem + var(--y) * (100% - 2 * var(--pad) - 1.75rem));
+    inline-size: var(--size);
+    block-size: var(--size);
+    translate: -50% 50%;
+    border-radius: 50%;
+    outline: none;
+  }
+
+  /* The stem ties a bead to its slot. */
+  .ws-string :global(.ws-bead)::before {
+    content: '';
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-start: calc(50% - 1px);
+    inline-size: 2px;
+    block-size: calc(var(--y) * (var(--tall) - 4.6rem) + 0.95rem);
+    background: var(--hue);
+    opacity: 0.5;
+  }
+
+  .ws-string :global(.ws-bead b) {
+    position: absolute;
+    inset: 0;
+    border: 2px solid var(--hue);
+    border-radius: 50%;
+    background: linear-gradient(var(--hue), var(--hue)) center top / 2px 50% no-repeat var(--bg-surface);
+    rotate: var(--spin, 0deg);
+  }
+
+  .ws-string :global(.ws-bead:is([data-slides], [data-grows]) b) {
+    background: linear-gradient(var(--bg-canvas), var(--bg-canvas)) center top / 2px 50% no-repeat var(--hue);
+  }
+
+  .ws-string :global(.ws-bead[data-picked]:is([data-slides], [data-grows]))::after,
+  .ws-string :global(.ws-bead:focus-visible)::after {
+    content: '';
+    position: absolute;
+    inset: -5px;
+    border: 1.5px solid var(--ink-primary);
+    border-radius: 50%;
+  }
+
+  .ws-string :global(.ws-bead:focus-visible)::after { border-width: 2.5px; }
+
+  /* ── What did I draw? ── */
+  .ws-about {
+    display: grid;
+    align-content: center;
+    gap: var(--space-2);
+    min-block-size: var(--tall);
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--border-hairline);
+    border-radius: var(--radius-panel);
+    background: var(--bg-surface);
+
+    & h2 { font: 600 1.125rem/1.5rem var(--font-display); }
+    & p { font-size: var(--text-title); line-height: 1.4; }
+    & p:last-child { color: var(--ink-secondary); }
+    & p:empty { display: none; }
+  }
+
+  .ws-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--space-2);
+
+    & .cv-button {
+      min-block-size: var(--target);
+      padding-inline: var(--space-4);
+      font-size: var(--text-title);
+    }
+  }
+
+  /* ── Panels ── */
+  .ws-panel {
+    grid-area: foot;
+    position: relative;
+    display: grid;
+    gap: var(--space-3);
+    justify-self: center;
+    inline-size: min(100%, 34rem);
+  }
+
+  .ws-panel :is(h1, h2) { font-family: var(--font-display); }
+  .ws-panel h1 { font-size: clamp(2.5rem, 1.9rem + 3vw, 4.25rem); line-height: 1.05; }
+  .ws-panel h2 { font-size: clamp(1.875rem, 1.6rem + 1.4vw, 2.75rem); line-height: 1.1; }
+  .ws-panel h2:focus { outline: none; }
+  .ws-lead { max-inline-size: 32rem; }
+  .ws-note { color: var(--ink-secondary); font-size: var(--text-body); & a { color: inherit; } }
+
+  .ws-link {
+    min-block-size: var(--target);
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--ink-primary);
+    font: 500 var(--text-title) / 1.25rem var(--font-body);
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
+    cursor: pointer;
+  }
+
+  .ws-levels { display: grid; gap: var(--space-2); }
+
+  .ws-level {
+    display: grid;
+    gap: 0.125rem;
+    min-block-size: var(--target);
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--border-hairline);
+    border-radius: var(--radius-node);
+    background: color-mix(in oklab, var(--bg-surface) 82%, transparent);
+    color: var(--ink-primary);
+    font: 400 var(--text-body) / var(--leading-body) var(--font-body);
+    text-align: start;
+    cursor: pointer;
+    transition: border-color var(--duration-micro) var(--ease-out), background-color var(--duration-micro) var(--ease-out);
+
+    & strong { font: 600 1.0625rem/1.5rem var(--font-display); }
+    & span { color: var(--ink-secondary); }
+    &:hover { border-color: var(--wheel-0); background: var(--bg-subtle); }
+  }
+
+  .ws-garden { inline-size: min(100%, 44rem); & .ws-actions { justify-content: flex-start; } }
+
+  .ws-more {
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--border-hairline);
+    border-radius: var(--radius-node);
+    background: var(--bg-surface);
+
+    & summary { min-block-size: 1.75rem; font-weight: 600; cursor: pointer; }
+    & :is(p, ul) { margin-block-start: var(--space-3); line-height: 1.6; }
+    & ul { display: grid; gap: var(--space-3); list-style: none; }
+    & > p:last-child:not(:only-of-type), & ul + p { color: var(--ink-secondary); }
+  }
+
+  .ws[data-mode='garden'] { grid-template-rows: auto minmax(15rem, 1fr) auto; }
+
+  /* ── Wide or short screens ── */
+  @media (min-width: 56rem), (orientation: landscape) and (max-height: 32rem) {
+    .ws[data-mode='title'] {
+      grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1.15fr);
+      grid-template-areas: 'bar bar' 'foot stage';
+      column-gap: var(--space-8);
+
+      & .ws-panel { align-self: safe center; justify-self: end; inline-size: min(100%, 30rem); }
+    }
+  }
+
+  @media (orientation: landscape) and (max-height: 32rem) {
+    .ws:is([data-mode='play'], [data-mode='draw'], [data-mode='bloom'], [data-mode='free']) {
+      grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1.1fr);
+      grid-template-areas: 'bar bar' 'stage foot';
+      column-gap: var(--space-4);
+    }
+    .ws { --tall: 8.5rem; padding-block: var(--space-2); }
+    .ws-desk { align-self: safe center; gap: var(--space-1); }
+    .ws-hint { min-block-size: 1.375rem; }
+    .ws-actions .cv-button { padding-inline: var(--space-3); }
+    .ws-title { gap: var(--space-2); & h1 { font-size: 2rem; } & .ws-lead { font-size: var(--text-title); line-height: 1.4; } }
+    .ws-level { padding: var(--space-2) var(--space-3); & span { display: none; } }
+    .ws-levels { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+
+  @media (max-width: 55.999rem) and (min-height: 32.001rem) {
+    .ws[data-mode='title'] { grid-template-rows: auto minmax(11rem, 1fr) auto; }
+  }
+
+  @media (max-height: 38rem) and (orientation: portrait) {
+    .ws { --tall: 8.5rem; }
+    .ws-actions .cv-button { padding-inline: var(--space-3); }
+  }
+
+  @media (forced-colors: active) {
+    .ws-sky { display: none; }
+    .ws-string :global(.ws-bead b) { border-color: CanvasText; forced-color-adjust: none; }
+    .ws-string :global(.ws-bead)::before { border-inline-start: 2px solid CanvasText; }
+    .ws-steps :global(i) { border-color: GrayText; opacity: 0.4; }
+    .ws-steps :global(i[data-between]) { border-color: CanvasText; opacity: 1; }
+    .ws-pips li:is([data-state='done'], [data-state='first']) { background: Highlight; }
+  }
+</style>

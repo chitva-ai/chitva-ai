@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { LEVELS, MOON, PLANS, SIZES, SKIES, TOUCH, grow, look, nudge, nudgeTo, ring, sky, slide } from '../src/games/wheelsong/skies.ts';
 import { lightAt, nearest, petals, span, trace } from '../src/games/wheelsong/wheels.ts';
@@ -151,6 +152,14 @@ test('there is something to say for every sky and level', () => {
   s.tries = 1;
   assert.match(praise(s), /^(\d) steps apart: \1 petals\. First try!$/);
   assert.deepEqual(tally({ level: 'beginner', done: [s, { ...s, tries: 4, nudges: 1 }] }), { tries: 5, first: 1, nudges: 1 });
+});
+
+test('the page has every part the game asks for', () => {
+  const page = readFileSync(new URL('../src/pages/play/wheelsong.astro', import.meta.url), 'utf8');
+  const game = readFileSync(new URL('../src/games/wheelsong/game.ts', import.meta.url), 'utf8');
+  const asked = [...game.matchAll(/(?:part(?:<\w+>)?|click)\('([\w-]+)'/g)].map((m) => m[1]);
+  assert.ok(asked.length > 20);
+  for (const name of asked) assert.ok(page.includes(`data-ws="${name}"`), name);
 });
 
 test('Beginner: following the coach always ends in a solved sky', () => {
