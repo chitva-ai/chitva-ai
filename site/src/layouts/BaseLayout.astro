@@ -20,12 +20,23 @@ interface Props {
   noindex?: boolean;
   /** The page has an optional 3D experience (shows the 2D/3D switch). */
   experience?: boolean;
+  /**
+   * The page fills the screen on its own, at night: no site header, footer, tab
+   * bar or palette, and the dark tokens on <body>. It must offer its own way back.
+   */
+  immersive?: boolean;
+  /** The card shown when the page is shared: a 1200x630 JPEG in public/, and what it shows. */
+  card?: { src: string; alt: string };
 }
 
-const { title, description, path, noindex = false, experience = false } = Astro.props;
+const siteCard = {
+  src: '/og-image.jpg',
+  alt: 'Chitváài emblem and wordmark above warm hills at sunrise, with the lines: Amplify human intelligence. Elevate life experiences.',
+};
+const { title, description, path, noindex = false, experience = false, immersive = false, card = siteCard } = Astro.props;
 const site = Astro.site ?? new URL('https://chitvaai.com');
 const canonical = path ? new URL(path, site).href : undefined;
-const ogImage = new URL('/og-image.jpg', site).href;
+const ogImage = new URL(card.src, site).href;
 
 const jsonLd = {
   '@context': 'https://schema.org',
@@ -83,24 +94,25 @@ const jsonLd = {
     <meta property="og:image" content={ogImage} />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="Chitváài emblem and wordmark above warm hills at sunrise, with the lines: Amplify human intelligence. Elevate life experiences." />
+    <meta property="og:image:alt" content={card.alt} />
     <meta property="og:locale" content="en_GB" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={ogImage} />
+    <meta name="twitter:image:alt" content={card.alt} />
 
     {!noindex && <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
   </head>
-  <body>
-    <a class="skip-link" href="#main">Skip to content</a>
-    <SiteHeader experience={experience}><slot name="header" /></SiteHeader>
+  <body class={immersive ? 'dark' : undefined}>
+    {!immersive && <a class="skip-link" href="#main">Skip to content</a>}
+    {!immersive && <SiteHeader experience={experience}><slot name="header" /></SiteHeader>}
     <main id="main" tabindex="-1">
       <slot />
     </main>
-    <SiteFooter />
-    <SiteTabBar />
-    <SitePalette />
+    {!immersive && <SiteFooter />}
+    {!immersive && <SiteTabBar />}
+    {!immersive && <SitePalette />}
 
     {/* Three-state theme menu (light / dark / system), per DESIGN.md: data-theme on <html>. */}
     <script is:inline>
