@@ -160,7 +160,8 @@ const sayings = ['a real challenge', 'something calm', 'maths, seen differently'
     letter-spacing: var(--tracking-display);
   }
 
-  form { display: grid; gap: var(--space-4); min-inline-size: 0; }
+  /* minmax(0, …): a text box is about 20 characters wide by nature, too wide for a small phone. */
+  form { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); min-inline-size: 0; }
 
   /* One sentence, written on a line. The line goes on to the game that answers it. */
   .say {
