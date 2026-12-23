@@ -15,8 +15,8 @@ import SiteTabBar from '../components/SiteTabBar.astro';
 interface Card {
   src: string;
   alt: string;
-  /** A short silent MP4 (H.264) in public/. Apps that play films in a link preview show it; the rest show `src`. */
-  film?: { src: string; width: number; height: number };
+  /** A short silent MP4 (H.264) in public/. Apps that play video in a link preview show it; the rest show `src`. */
+  video?: { src: string; width: number; height: number };
 }
 
 interface Props {
@@ -44,7 +44,7 @@ const { title, description, path, noindex = false, experience = false, immersive
 const site = Astro.site ?? new URL('https://chitvaai.com');
 const canonical = path ? new URL(path, site).href : undefined;
 const ogImage = new URL(card.src, site).href;
-const film = card.film && { ...card.film, src: new URL(card.film.src, site).href };
+const video = card.video && { ...card.video, src: new URL(card.video.src, site).href };
 
 const jsonLd = {
   '@context': 'https://schema.org',
@@ -99,13 +99,13 @@ const jsonLd = {
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     {canonical && <meta property="og:url" content={canonical} />}
-    {film && (
+    {video && (
       <>
-        <meta property="og:video" content={film.src} />
-        <meta property="og:video:secure_url" content={film.src} />
+        <meta property="og:video" content={video.src} />
+        <meta property="og:video:secure_url" content={video.src} />
         <meta property="og:video:type" content="video/mp4" />
-        <meta property="og:video:width" content={String(film.width)} />
-        <meta property="og:video:height" content={String(film.height)} />
+        <meta property="og:video:width" content={String(video.width)} />
+        <meta property="og:video:height" content={String(video.height)} />
       </>
     )}
     <meta property="og:image" content={ogImage} />
