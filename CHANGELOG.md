@@ -7,7 +7,7 @@ Notable changes to Chitváài Map and this repository. The format follows [Keep 
 ### Changed
 
 - **Website: Play in the navigation, and one Foundation.** The header and the phone tab bar now lead to Product, Play, Foundation, MCP and Contribute. Foundation holds the Manifesto (how we build) and OCCE (how we collaborate) as two tabs. Both keep their addresses, so existing links work. The header links also stay on one row on small laptops and landscape tablets.
-- **Website: one door to the games.** The home page's **Play Dawnline** button is now **Play a game** and leads to `/play`. The footer has one **Play** link instead of one per game, and the arrow in each game leads back to the playground instead of the home page.
+- **Website: one door to the games.** The home page's **Play Dawnline** button is now **Play a game** and leads to `/play`. The footer has one **Play** link instead of one per game, and the arrow in each game, now labelled **Chitváài › Play**, leads back to the playground instead of the home page.
 - **Website: MCP in the navigation, and Explore with your AI in the hero.** The header and the phone tab bar now lead to Product, Manifesto, OCCE, MCP and Contribute. MCP opens `/chitanion` and has a plug icon. Origins, which sits right after the hero, stays on the home page and in the command palette. On the home page, the second button is now **Explore with your AI**, also leading to `/chitanion`. It replaces Build with us, which is still on the home page and one tap away under Contribute. ([#70](https://github.com/chitva-ai/chitva-ai/pull/70))
 
 ### Added

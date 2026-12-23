@@ -40,7 +40,7 @@ const flower = `M${Array.from({ length: 121 }, (_, i) => {
     <header class="ws-bar">
       <a class="ws-home" href="/play">
         <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m14 6-6 6 6 6" /></svg>
-        <span>Chitváài games</span>
+        <span>Chitváài <span>Play</span></span>
       </a>
       <ol class="ws-pips" data-ws="pips" aria-hidden="true">{five.map(() => <li />)}</ol>
       <div class="ws-tools">
@@ -245,6 +245,8 @@ const flower = `M${Array.from({ length: 121 }, (_, i) => {
     font-size: var(--text-title);
     text-decoration: none;
 
+    /* A path, as in the navigation. The empty alternative keeps the mark from being read aloud. */
+    & span span::before { content: '› '; content: '› ' / ''; }
     &:hover { color: var(--ink-primary); }
   }
 
