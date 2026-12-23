@@ -29,8 +29,8 @@ export const NAV_LINKS: NavLink[] = [
   {
     href: '/play',
     label: 'Play',
-    // A play button in a ring.
-    icon: '<circle cx="12" cy="12" r="8.5"/><path d="m10.2 8.6 5.4 3.4-5.4 3.4Z"/>',
+    // A joystick, with its button.
+    icon: '<circle cx="12" cy="6" r="3"/><path d="M12 9v5M7.5 14v-2M6 14h12a2 2 0 0 1 2 2v4.5H4V16a2 2 0 0 1 2-2Z"/>',
   },
   {
     href: '/manifesto',
