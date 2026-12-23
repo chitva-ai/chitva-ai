@@ -33,6 +33,8 @@ export interface FoundationDoc {
   title: string;
   /** Short name for navigation. */
   label: string;
+  /** What it answers. */
+  answers: string;
   version: string;
   state: string;
 }
@@ -42,6 +44,7 @@ export const MANIFESTO: FoundationDoc = {
   source: 'docs/MANIFESTO.md',
   title: 'The Agentic Agile Product Development Manifesto',
   label: 'Manifesto',
+  answers: 'How we build',
   version: '0.1',
   state: 'Open for discussion',
 };
@@ -51,6 +54,7 @@ export const OCCE_RFC: FoundationDoc = {
   source: 'docs/rfcs/0001-open-collaboration-community-exchange.md',
   title: 'RFC-0001: Open Collaboration Community Exchange',
   label: 'OCCE',
+  answers: 'How we collaborate',
   version: '0.1',
   state: 'Proposed',
 };

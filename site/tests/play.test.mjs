@@ -4,6 +4,8 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { GAMES, LIVE } from '../src/games/registry.ts';
 import { suggest, understand } from '../src/games/discover.ts';
+import * as dawnline from '../src/games/dawnline/night.ts';
+import * as wheelsong from '../src/games/wheelsong/skies.ts';
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 const first = (said, tried) => suggest(said, LIVE, tried)[0]?.id;
@@ -104,4 +106,21 @@ test('what someone types on /play cannot leave the device, even if the script ne
   const page = read('src/pages/play/index.astro');
   assert.match(page, /<form data-form method="dialog">/);
   assert.doesNotMatch(page.match(/<input id="say"[^>]*>/)[0], / name=/);
+});
+
+test('a round with a name travels in the address, and older addresses still work', () => {
+  assert.match(read('src/pages/play/index.astro'), /<input id="round" name="round"/);
+  const games = { dawnline: [dawnline.named, dawnline.doorstep], wheelsong: [wheelsong.named, wheelsong.sky] };
+  assert.deepEqual(Object.keys(games).sort(), GAMES.filter((g) => g.rounds).map((g) => g.id).sort());
+  for (const [id, [named, first]] of Object.entries(games)) {
+    const start = (search) => JSON.stringify(first('advanced', named(search), 0));
+    assert.equal(named('?round=orchid'), 'orchid', id);
+    assert.equal(named('?night=orchid'), 'orchid', id);
+    assert.equal(named('?round=Grandma%E2%80%99s+garden'), 'Grandma’s garden', id);
+    assert.equal(named(`?round=${'a'.repeat(50)}`).length, 40, id);
+    assert.ok(!named('') && !named('?round='), `${id}: no name, no named round`);
+    assert.equal(start('?night=orchid'), start('?round=orchid'), `${id}: an older address opens the same round`);
+    assert.notEqual(start('?round=orchid'), start('?round=lotus'), id);
+    assert.match(read(`src/games/${id}/game.ts`), /= named\(location\.search\)/, id);
+  }
 });

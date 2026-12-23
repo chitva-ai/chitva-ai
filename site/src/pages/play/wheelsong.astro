@@ -40,7 +40,7 @@ const flower = `M${Array.from({ length: 121 }, (_, i) => {
     <header class="ws-bar">
       <a class="ws-home" href="/play">
         <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m14 6-6 6 6 6" /></svg>
-        <span>Chitváài games</span>
+        <span>Chitváài <span>Play</span></span>
       </a>
       <ol class="ws-pips" data-ws="pips" aria-hidden="true">{five.map(() => <li />)}</ol>
       <div class="ws-tools">
@@ -104,7 +104,7 @@ const flower = `M${Array.from({ length: 121 }, (_, i) => {
       <h1 id="ws-name">Wheelsong</h1>
       <p class="ws-lead">Wheels turn, and the light they carry draws a flower. Set the wheels so that it touches every star.</p>
       <p class="ws-note">Listen, too. The faster a wheel turns, the higher it sings, so every flower is also a chord.</p>
-      <p class="ws-note" data-ws="named" hidden>A night called “<strong></strong>”. Everyone who opens this address plays the same one.</p>
+      <p class="ws-note" data-ws="named" hidden>A round called “<strong></strong>”. Everyone who opens this address starts with the same one at each level.</p>
       <button class="ws-try" type="button" id="lesson" data-ws="watch">
         <svg viewBox="-8 -8 16 16" aria-hidden="true" focusable="false"><path d={flower} pathLength="1" /></svg>
         <span><strong>See the trick in 20 seconds</strong> <span>New here? If you can count to ten, you can play.</span></span>
@@ -125,13 +125,13 @@ const flower = `M${Array.from({ length: 121 }, (_, i) => {
     </section>
 
     <section class="ws-panel ws-garden" data-ws="garden-panel" aria-labelledby="ws-garden-title" hidden>
-      <h2 id="ws-garden-title" data-ws="garden-title" tabindex="-1">Your garden tonight</h2>
+      <h2 id="ws-garden-title" data-ws="garden-title" tabindex="-1">Your garden</h2>
       <p class="ws-lead" data-ws="garden-text"></p>
       <div class="ws-actions">
-        <button class="cv-button cv-button--primary" type="button" data-ws="more">Another night</button>
+        <button class="cv-button cv-button--primary" type="button" data-ws="more">Another round</button>
         <button class="cv-button cv-button--secondary" type="button" data-ws="levels">Change level</button>
         <button class="cv-button cv-button--ghost" type="button" data-ws="garden-free">Play freely</button>
-        <button class="cv-button cv-button--ghost" type="button" data-ws="same">Same skies</button>
+        <button class="cv-button cv-button--ghost" type="button" data-ws="same">Same round again</button>
       </div>
       <a class="ws-video" href={video} target="_blank" rel="noopener">
         <svg class="ws-tube" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="1.5" y="4.5" width="21" height="15" rx="4.5" /><path d="m10 8.75 5.75 3.25L10 15.25Z" /></svg>
@@ -245,6 +245,8 @@ const flower = `M${Array.from({ length: 121 }, (_, i) => {
     font-size: var(--text-title);
     text-decoration: none;
 
+    /* A path, as in the navigation. The empty alternative keeps the mark from being read aloud. */
+    & span span::before { content: '› '; content: '› ' / ''; }
     &:hover { color: var(--ink-primary); }
   }
 

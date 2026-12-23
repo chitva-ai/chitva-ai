@@ -40,8 +40,8 @@ export interface Game {
   rule: string;
   /** Extra words that find it, in the hub and in the command palette. */
   keywords: string;
-  /** `?night=any-name` gives everyone the same night, so a name is something to share. */
-  nights: boolean;
+  /** `?round=any-name` gives everyone the same round, so a name is something to share. */
+  rounds: boolean;
   ways: Way[];
 }
 
@@ -56,7 +56,7 @@ export const GAMES: Game[] = [
     time: 'About 3 minutes a round',
     rule: 'two lines meet between the dots, and either cross or turn back',
     keywords: 'game brain kolam puzzle line dots light',
-    nights: true,
+    rounds: true,
     ways: [
       {
         id: 'beginner',
@@ -96,7 +96,7 @@ export const GAMES: Game[] = [
     time: 'A few minutes, or as long as you like',
     rule: 'one wheel rides on the rim of another',
     keywords: 'game mathematics maths flower music puzzle wheels circles fourier',
-    nights: true,
+    rounds: true,
     ways: [
       {
         id: 'lesson',

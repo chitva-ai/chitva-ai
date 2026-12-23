@@ -14,7 +14,7 @@ Status: proposed · 2026-12-23 · Accepted when the founder merges the pull requ
 | What a wish leads to | A game; **a way into a game** | A way in. Two games are two answers, but their levels and free play are eight, and "calm" and "a challenge" can lead to different doors of the same game |
 | Where game facts live | In each page; a CMS; **one typed list, `site/src/games/registry.ts`** | The list. The hub, discovery and the command palette read it, and tests hold it to the pages |
 | How a game is pictured | Screenshots; video; the live game in a frame; **SVG drawn at build time by the game's own rules** | SVG. A few KB, sharp at any size, always true to the game, and still when motion is unwelcome |
-| Creating | An editor; accounts and publishing; **three real steps that exist today** | Name a night, bring an idea, build one. An editor is marked Exploring until it exists |
+| Creating | An editor; accounts and publishing; **three real steps that exist today** | Name a round, bring an idea, build one. An editor is marked Exploring until it exists |
 
 ## 3. Decision
 
@@ -24,11 +24,12 @@ Status: proposed · 2026-12-23 · Accepted when the founder merges the pull requ
 4. **A suggestion opens the game's title screen with the way in marked** (`/play/wheelsong#free`), and does not start it. Sound needs a tap anyway, and the visitor stays in charge.
 5. **A game is data plus a folder.** One entry in the registry, a `Preview.astro`, a page. The hub's script reads each game from its own window in the HTML, so it does not grow with the collection.
 6. **Creation follows [Gameholic](https://github.com/pj-25/Gameholic):** a game brings only its own rules, and the platform does the rest. [The guide](../../site/src/games/README.md) says how.
-7. **Not in the navigation.** It holds five links by choice. The hub is reached from the home page, the footer, the command palette and every game.
+7. **Play is in the navigation, and the Manifesto and OCCE share one link, Foundation.** A phone has room for five links ([`nav.test.mjs`](../../site/tests/nav.test.mjs)), and playing is a main way into Chitváài, not a side door. The two documents are one mission, so they are now two tabs of one part of the site. The tabs are links between two pages, not one page that hides half of itself: `/manifesto` and `/occe` keep their addresses and section links, which Chitanion MCP and other sites use, and each stays within the page budget.
 
 ## 4. Consequences
 
-- **Named nights had to become the same for everyone.** `?night=name` counted the nights a player had already finished that day, so two friends could get different ones. Named nights are now counted apart.
+- **Named rounds had to become the same for everyone.** An address with a name counted the rounds a player had already finished that day, so two friends could get different ones. Named rounds are now counted apart.
+- **A round is called a round.** The games called it a night, which the hub then had to explain. It suits Dawnline, a game about the hours before sunrise, but says nothing in Wheelsong or in the next game. Shared words have to fit every game, and a game's own world stays in its scenery. Players now see "round" everywhere, and addresses use `?round=name`. `?night=name` still works, and the code and saved progress keep the old word, so nobody loses their place.
 - **English only.** The words in `discover.ts` are English, and so is the site. Another language needs its own list.
 - **We don't learn what people ask for**, because nothing is sent. What we hear is what people choose to suggest.
 - **Budgets are nearly full.** All JavaScript outside games is 15.9 of 16 KB. The home page has under 0.2 KB of HTML left, and each game adds about 0.05 KB to every page through the palette, so the third or fourth game will need a trim there.

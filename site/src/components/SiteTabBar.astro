@@ -9,7 +9,7 @@
  * The bar's height is --tab-bar-h (global.css), which also keeps the page's
  * end and focused elements clear of it.
  */
-import { NAV_LINKS, pagePath } from '../lib/nav';
+import { NAV_LINKS, currentOf, pagePath } from '../lib/nav';
 
 const here = pagePath(Astro.url);
 ---
@@ -17,7 +17,7 @@ const here = pagePath(Astro.url);
   <ul>
     {NAV_LINKS.map((l) => (
       <li>
-        <a class="tab" href={l.href} aria-current={l.href === here ? 'page' : undefined}>
+        <a class="tab" href={l.href} aria-current={currentOf(l, here)}>
           <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false" set:html={l.icon} />
           {l.label}
         </a>

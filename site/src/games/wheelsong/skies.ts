@@ -87,6 +87,12 @@ export interface Sky {
   nudges: number;
 }
 
+/** The name a round was given in the page's address. `night` came before `round`: links with it are out there, and must keep working. */
+export function named(search: string): string | undefined {
+  const address = new URLSearchParams(search);
+  return (address.get('round') || address.get('night'))?.slice(0, 40);
+}
+
 /** A small seeded generator (mulberry32) over a hashed string (FNV-1a), as in Dawnline. */
 export function seeded(name: string): () => number {
   let s = 2166136261;

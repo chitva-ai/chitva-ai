@@ -6,7 +6,7 @@
  * own last result per level and the wonders you found are kept, in localStorage.
  */
 import {
-  MOON, LEVELS, SIZES, SKIES, grow, look, nudge, nudgeTo, seeded, sky, slide,
+  MOON, LEVELS, SIZES, SKIES, grow, look, named, nudge, nudgeTo, seeded, sky, slide,
   type Bead, type Level, type Look, type Sky, type Strung,
 } from './skies.ts';
 import { bloom, flower, light, line, moon, readPalette, rings, shades, star, works, type Palette, type Place } from './paint.ts';
@@ -18,7 +18,7 @@ type Mode = 'title' | 'play' | 'draw' | 'bloom' | 'garden' | 'free';
 
 interface Saved {
   mute: boolean;
-  /** Nights finished today, per level, so "another night" is a new one after a reload too. */
+  /** Rounds finished today, per level, so "another round" is a new one after a reload too. The code and the saved data still call a round a night. */
   day: string;
   nights: Partial<Record<Level, number>>;
   /** Tries on the last finished night, per level. */
@@ -357,15 +357,15 @@ export function mount(root: HTMLElement): { destroy(): void } {
     knobs[picked].focus({ preventScroll: true });
   }
 
-  const given = new URLSearchParams(location.search).get('night')?.slice(0, 40);
-  const named: Saved['nights'] = {};
+  const given = named(location.search);
+  const apart: Saved['nights'] = {};
   if (given) {
     part('named').hidden = false;
     part('named').querySelector('strong')!.textContent = given;
   }
   /** How many nights today, by level. The page may stay open past midnight. A named night is the same for everyone, so it is counted apart. */
   const nights = () => {
-    if (given) return named;
+    if (given) return apart;
     if (saved.day !== today()) Object.assign(saved, { day: today(), nights: {} });
     return saved.nights;
   };
@@ -443,7 +443,7 @@ export function mount(root: HTMLElement): { destroy(): void } {
       `Five flowers in ${plural(t.tries, 'try', 'tries')}` +
       (t.first ? `, ${t.first === SKIES ? 'every one' : t.first} at the first try` : '') +
       (t.nudges ? `, with ${plural(t.nudges, 'nudge')}` : '') + '.' +
-      (last !== undefined && last > t.tries ? ` ${plural(last - t.tries, 'try', 'tries')} fewer than your last ${level} night.` : '');
+      (last !== undefined && last > t.tries ? ` ${plural(last - t.tries, 'try', 'tries')} fewer than your last ${level} round.` : '');
     part('idea').textContent = IDEAS[level];
     wonders();
     part<HTMLDetailsElement>('reflection').open = false;

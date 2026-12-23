@@ -1,7 +1,9 @@
 ---
 /**
  * A canonical document page (Manifesto, RFCs): the Markdown from docs/,
- * rendered as long-form reading with contents and ways to take part.
+ * rendered as long-form reading with contents and ways to take part. Together
+ * they are the site's Foundation: two tabs, which are links, so that each
+ * document keeps its address and works without JavaScript.
  *
  * Slots:
  *   lead     site-authored orientation shown after the document's introduction
@@ -10,7 +12,7 @@
 import type { MarkdownHeading } from 'astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import SectionNav, { type Section } from './SectionNav.astro';
-import { repoEdit, repoFile, type FoundationDoc } from '../lib/site';
+import { MANIFESTO, OCCE_RFC, repoEdit, repoFile, type FoundationDoc } from '../lib/site';
 import { splitIntro, wrapTables } from '../lib/markdown';
 
 export interface Action {
@@ -43,6 +45,13 @@ const titleId = headings.find((h) => h.depth === 1)?.slug;
 const sections = headings.filter((h) => h.depth === 2);
 ---
 <BaseLayout title={title} description={description} path={doc.href}>
+  <nav class="container foundation-tabs" aria-label="Foundation">
+    <ul role="list">
+      {[MANIFESTO, OCCE_RFC].map((d) => (
+        <li><a href={d.href} aria-current={d === doc ? 'page' : undefined}><strong>{d.label}</strong> <span>{d.answers}</span></a></li>
+      ))}
+    </ul>
+  </nav>
   <div class="container doc-layout">
     <article class="doc" aria-labelledby={titleId}>
       <p class="doc-kicker">
@@ -115,11 +124,76 @@ const sections = headings.filter((h) => h.depth === 2);
   ).observe(pane);
 </script>
 
+<style is:global>
+  /* Only these two pages opt in, so only a change of tab fades. */
+  @media (prefers-reduced-motion: no-preference) {
+    @view-transition { navigation: auto; }
+  }
+</style>
+
 <style>
+  /* ── Foundation: one part of the site, two documents ── */
+  .foundation-tabs {
+    padding-block-start: var(--space-6);
+  }
+
+  .foundation-tabs ul {
+    display: flex;
+    border-block-end: 1px solid var(--border-hairline);
+    list-style: none;
+  }
+
+  .foundation-tabs a {
+    position: relative;
+    display: grid;
+    align-content: center;
+    min-block-size: 3.5rem;
+    padding: var(--space-2) var(--space-4);
+    color: var(--ink-secondary);
+    font-size: 0.875rem;
+    line-height: 1.4;
+    text-decoration: none;
+  }
+
+  .foundation-tabs strong {
+    font-family: var(--font-display);
+    font-size: 1.0625rem;
+    font-weight: 600;
+  }
+
+  .foundation-tabs a:is(:hover, [aria-current]) strong {
+    color: var(--ink-primary);
+  }
+
+  /* A border, over the line under both, so forced colours keep it. */
+  .foundation-tabs [aria-current]::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 -1px;
+    border-block-end: 2px solid var(--ink-primary);
+  }
+
+  /* Phones: two equal halves. */
+  @media (max-width: 40rem) {
+    .foundation-tabs li {
+      flex: 1 1 0;
+    }
+
+    .foundation-tabs a {
+      padding-inline: 0;
+    }
+  }
+
+  @media print {
+    .foundation-tabs {
+      display: none;
+    }
+  }
+
   .doc-layout {
     display: grid;
     gap: var(--space-12);
-    padding-block: var(--space-12) var(--space-16);
+    padding-block: var(--space-8) var(--space-16);
   }
 
   @media (min-width: 64rem) {
@@ -127,7 +201,7 @@ const sections = headings.filter((h) => h.depth === 2);
       grid-template-columns: minmax(0, 44rem) minmax(14rem, 17rem);
       justify-content: space-between;
       gap: var(--space-16);
-      padding-block-start: var(--space-16);
+      padding-block-start: var(--space-12);
     }
   }
 

@@ -6,7 +6,7 @@
  * Everything runs in the browser: no requests, no account. Only preferences and
  * your own last result per level are kept, in localStorage.
  */
-import { CALM, DOORSTEPS, LEVELS, again, doorstep, outcome, reach, step, suggest, weave, type Doorstep, type Level } from './night.ts';
+import { CALM, DOORSTEPS, LEVELS, again, doorstep, named, outcome, reach, step, suggest, weave, type Doorstep, type Level } from './night.ts';
 import { fit, gapPoint, paint, readPalette, still, type Scene } from './paint.ts';
 import { createSound } from './sound.ts';
 import { follow, gapBeside, middleOf, petalOf, traceLines, type Dot, type Side } from './weave.ts';
@@ -18,7 +18,7 @@ interface Saved {
   mute: boolean;
   unhurried: boolean;
   calm: boolean;
-  /** Nights finished today, per level, so "one more night" is a new one after a reload too. */
+  /** Rounds finished today, per level, so "another round" is a new one after a reload too. The code and the saved data still call a round a night. */
   day: string;
   nights: Partial<Record<Level, number>>;
   /** Petals retraced on the last finished night, per level. */
@@ -199,7 +199,7 @@ export function mount(root: HTMLElement): { destroy(): void } {
     canvas.focus({ preventScroll: true });
   }
 
-  const given = new URLSearchParams(location.search).get('night')?.slice(0, 40);
+  const given = named(location.search);
   // A night with a name is the same for everyone, whatever they have played today.
   const nights = given ? {} : saved.nights;
   if (given) {
@@ -258,7 +258,7 @@ export function mount(root: HTMLElement): { destroy(): void } {
       (relit ? ` Relit ${plural(relit, 'time')}.` : '');
     const better = part('better');
     better.hidden = last === undefined || last <= t.retraced;
-    if (last !== undefined) better.textContent = `${plural(last - t.retraced, 'petal')} fewer retraced than your last ${level} night.`;
+    if (last !== undefined) better.textContent = `${plural(last - t.retraced, 'petal')} fewer retraced than your last ${level} round.`;
 
     const r = reflect({ level, done, relit });
     part('noticed').textContent = r.noticed;

@@ -19,6 +19,7 @@ A good rule is easy to try and surprising to follow. Play with it on paper or in
 - **It respects the player.** No scores against others, streaks, timers that nag, or ads. It never claims to make anyone smarter.
 - **What it says is true.** If it teaches, a test proves it.
 - **It is comfortable for everyone.** It can be paused and muted, holds still when someone prefers reduced motion, and never relies on colour or sound alone.
+- **It shares the common words.** One go is a **round** in every game, so people know what "Another round" and "Play a round called…" mean wherever they are. Your game's own world (a night, a garden, a tide) belongs in its scenery.
 - **It stays on the device.** No requests, no tracking. What it remembers is in `localStorage`.
 
 ## The parts

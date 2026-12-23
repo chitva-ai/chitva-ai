@@ -1,7 +1,7 @@
 ---
 import Emblem from './Emblem.astro';
 import Wordmark from './Wordmark.astro';
-import { NAV_LINKS, pagePath } from '../lib/nav';
+import { NAV_LINKS, currentOf, pagePath } from '../lib/nav';
 
 interface Props {
   /** Show the 2D/3D experience switch (only on pages with 3D content). */
@@ -154,7 +154,7 @@ const here = pagePath(Astro.url);
     <nav class="site-nav" aria-label="Primary">
       <ul>
         {NAV_LINKS.map((l) => (
-          <li><a href={l.href} aria-current={l.href === here ? 'page' : undefined}>{l.label}</a></li>
+          <li><a href={l.href} aria-current={currentOf(l, here)}>{l.label}</a></li>
         ))}
       </ul>
     </nav>
@@ -338,7 +338,7 @@ const here = pagePath(Astro.url);
     .header-inner {
       grid-template-columns: auto 1fr auto;
       grid-template-areas: 'brand nav actions';
-      gap: var(--space-8);
+      gap: var(--space-4);
     }
 
     .site-nav {
