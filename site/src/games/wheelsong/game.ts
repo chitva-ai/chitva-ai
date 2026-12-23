@@ -358,8 +358,14 @@ export function mount(root: HTMLElement): { destroy(): void } {
   }
 
   const given = new URLSearchParams(location.search).get('night')?.slice(0, 40);
-  /** How many nights today, by level. The page may stay open past midnight. */
+  const named: Saved['nights'] = {};
+  if (given) {
+    part('named').hidden = false;
+    part('named').querySelector('strong')!.textContent = given;
+  }
+  /** How many nights today, by level. The page may stay open past midnight. A named night is the same for everyone, so it is counted apart. */
   const nights = () => {
+    if (given) return named;
     if (saved.day !== today()) Object.assign(saved, { day: today(), nights: {} });
     return saved.nights;
   };

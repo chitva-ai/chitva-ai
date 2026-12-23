@@ -200,8 +200,14 @@ export function mount(root: HTMLElement): { destroy(): void } {
   }
 
   const given = new URLSearchParams(location.search).get('night')?.slice(0, 40);
+  // A night with a name is the same for everyone, whatever they have played today.
+  const nights = given ? {} : saved.nights;
+  if (given) {
+    part('named').hidden = false;
+    part('named').querySelector('strong')!.textContent = given;
+  }
   const nightName = () => {
-    const n = saved.nights[level] ?? 0;
+    const n = nights[level] ?? 0;
     const base = given || today();
     return n ? `${base} no. ${n + 1}` : base;
   };
@@ -242,7 +248,7 @@ export function mount(root: HTMLElement): { destroy(): void } {
     const t = tally({ level, done, relit });
     const last = saved.last[level];
     saved.last[level] = t.retraced;
-    saved.nights[level] = (saved.nights[level] ?? 0) + 1;
+    nights[level] = (nights[level] ?? 0) + 1;
     saved.day = today();
     save();
 

@@ -69,9 +69,10 @@ const five = [1, 2, 3, 4, 5];
     <section class="dl-panel dl-title" data-dl="title-panel" aria-labelledby="dl-name">
       <h1 id="dl-name">Dawnline</h1>
       <p class="dl-lead">Before sunrise, a light sets out along a looping line. Weave the line so that it carries the light to every petal.</p>
+      <p class="dl-note" data-dl="named" hidden>A night called “<strong></strong>”. Everyone who opens this address plays the same one.</p>
       <div class="dl-levels" role="group" aria-label="Choose how to play">
         {levels.map((l) => (
-          <button type="button" class="dl-level" data-level={l.id}>
+          <button type="button" class="dl-level" id={l.id} data-level={l.id}>
             <strong>{l.name}</strong>
             <span>{l.body}</span>
           </button>
@@ -377,7 +378,7 @@ const five = [1, 2, 3, 4, 5];
   .dl-panel h2 { font-size: 1.5rem; line-height: 1.2; }
   .dl-panel h2:focus { outline: none; }
   .dl-lead { max-inline-size: 32rem; color: var(--ink-primary); }
-  .dl-note { color: var(--ink-secondary); font-size: var(--text-body); }
+  .dl-note { color: var(--ink-secondary); font-size: var(--text-body); & strong { color: var(--ink-primary); } }
 
   .dl-levels {
     display: grid;
@@ -401,6 +402,8 @@ const five = [1, 2, 3, 4, 5];
     & strong { font: 600 1.0625rem/1.5rem var(--font-display); }
     & span { color: var(--ink-secondary); }
     &:hover { border-color: var(--accent-secondary); background: var(--bg-subtle); }
+    /* Sent here from /play, by its address: /play/dawnline#advanced. */
+    &:target { border-color: var(--accent-secondary); box-shadow: 0 0 0 1px var(--accent-secondary); & strong::after { content: ' · start here'; color: var(--accent-secondary); } }
   }
 
   .dl-dock {
