@@ -118,9 +118,19 @@ The site's honesty rule applies to metaphors too.
 | Rendering loop | **On demand** (frames only while something changes) | Continuous `requestAnimationFrame` | No idle CPU or battery cost; pauses off-screen. |
 | Scope attributes | The two generated SVGs are style-less components styled by `.gx`-prefixed global rules | Scoped styles | Avoids ~500 `data-astro-cid-*` attributes in the HTML. |
 
-**Budget** (`npm run budget` in `site/`, enforced in CI): home page HTML ≤ 34 KB gz (now ~33.7 KB, about 300 bytes under, so the next sizeable change to the home page needs trimming or a decision on the budget; minifying the inline scripts freed 1.1 KB on every page, which paid for "On this page"; raised from 32 KB for the phone tab bar, about 0.8 KB, which is primary navigation on every page; measure with Node 22, as CI does, because newer Node compresses smaller), inline scripts ≤ 5 KB gz, JavaScript loaded on page load ≤ 4 KB gz (now ~3.9 KB, about 50 bytes under: the Origins controller, the pronunciation button and the section marker), any lazy chunk ≤ 12 KB gz (3D: ~6.5 KB), all JavaScript ≤ 16 KB gz, apart from games: a page under `/play/` has its own cap of 14 KB gz, because no other page loads it ([ADR-0010](../decisions/0010-games-on-the-website.md)). This replaces a blanket "zero JS files" guard: the principle stays (nothing needs JavaScript to read or use), and the one opt-in chunk is capped instead.
+**Budget** (`npm run budget` in `site/`, enforced in CI): home page HTML ≤ 34 KB gz (now ~33.9 KB, about 100 bytes under, so the next sizeable change to the home page needs trimming or a decision on the budget; minifying the inline scripts freed 1.1 KB on every page, which paid for "On this page"; raised from 32 KB for the phone tab bar, about 0.8 KB, which is primary navigation on every page; measure with Node 22, as CI does, because newer Node compresses smaller), inline scripts ≤ 5 KB gz, JavaScript loaded on page load ≤ 4 KB gz (now ~3.9 KB, about 50 bytes under: the Origins controller, the pronunciation button and the section marker; `/play` ~2.9 KB), any lazy chunk ≤ 12 KB gz (3D: ~6.5 KB), all JavaScript ≤ 16 KB gz (now ~15.9 KB), apart from games: a page under `/play/` has its own cap of 14 KB gz, because no other page loads it ([ADR-0010](../decisions/0010-games-on-the-website.md)). This replaces a blanket "zero JS files" guard: the principle stays (nothing needs JavaScript to read or use), and the one opt-in chunk is capped instead.
 
-## 9. Next (hypotheses, not commitments)
+## 9. The playground (`/play`)
+
+The hub asks one question, "What do you feel like exploring?", and answers it with a game. Why it works this way: [ADR-0011](../decisions/0011-play-hub.md).
+
+- **One line runs through it.** The visitor's sentence is written on a line. While anything is possible the line goes on as dots; once there is an answer it is drawn, and ends in a light at the game that fits. The section for creators has the same dotted edge: a window that is still open.
+- **It is always night in the windows,** as it is in the games, on the page's own paper or slate. Each has its own sky. The dots behind them are the ones Chitváài Map, a kolam and a night sky share.
+- **Pictures move once.** Each is drawn by its game's own rules in under five seconds, then rests. It plays again under a pointer, when it is first scrolled to, or when it is the answer. With reduced motion it is simply finished.
+- **It explains itself.** Every suggestion gives a reason. It doesn't rate or rank, and says plainly when nothing fits.
+- **Accessibility:** the answer is announced once, when it is asked for, and never while someone types. Focus stays where it was. The windows move in the document as well as on the screen, so reading order follows. Without JavaScript the question is not shown and the windows are complete.
+
+## 10. Next (hypotheses, not commitments)
 
 - **Edit the rules live:** sliders for a few `RULES` values, and a shareable seed in the URL, so visitors can grow their own structure.
 - **AI as a proposing collaborator in the scene:** an agent suggests a rule change; it appears as a dashed draft structure that a person accepts or dismisses, the same contract as Chitváài Map.
