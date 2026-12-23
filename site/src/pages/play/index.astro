@@ -27,10 +27,11 @@ const sayings = ['a real challenge', 'something calm', 'maths, seen differently'
       <div class="ask" data-ask>
         <p class="eyebrow">Play</p>
         <h1 id="play-title">What do you feel like exploring?</h1>
-        <form data-form action="/play">
+        {/* If the script never arrives, sending this form must do nothing: what people type stays with them. */}
+        <form data-form method="dialog">
           <div class="say">
             <label for="say">I feel like</label>
-            <input id="say" name="say" type="search" maxlength="80" autocomplete="off" autocapitalize="none" enterkeyhint="go" placeholder="a quiet puzzle…" />
+            <input id="say" type="search" maxlength="80" autocomplete="off" autocapitalize="none" enterkeyhint="go" placeholder="a quiet puzzle…" />
             <button type="submit" aria-label="Find a game" title="Find a game">
               <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
             </button>
@@ -88,7 +89,7 @@ const sayings = ['a real challenge', 'something calm', 'maths, seen differently'
       <ol class="ways" role="list">
         <li>
           <h3>Name a night</h3>
-          <p>A round here is called a night. Type any name and one grows from it. Share the page’s address, and everyone who opens it plays the same one.</p>
+          <p>A round here is called a night. Type any name and one grows from it. Share the page’s address, and friends who pick the same level start with the same one.</p>
           <form class="night" action={`/play/${games.find((g) => g.nights)?.id}`}>
             <label for="night">Grow a night called</label>
             <input id="night" name="night" type="text" required maxlength="40" autocomplete="off" placeholder="Grandma’s garden" />

@@ -28,12 +28,15 @@ let found: Suggestion[] = [];
 let place = 0;
 let typing = 0;
 
-try {
-  const saved = JSON.parse(localStorage.getItem(KEY) ?? '{}');
-  if (typeof saved.said === 'string') input.value = saved.said.slice(0, 80);
-  if (Array.isArray(saved.tried)) tried = saved.tried.filter((t: unknown) => typeof t === 'string');
-} catch {
-  // Nothing remembered, or not allowed to look.
+/** Looks again each time, because another tab may have opened a game since. */
+function recall() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(KEY) ?? '{}');
+    if (Array.isArray(saved.tried)) tried = saved.tried.filter((t: unknown) => typeof t === 'string');
+    return saved.said;
+  } catch {
+    // Nothing remembered, or not allowed to look.
+  }
 }
 const save = () => {
   try {
@@ -59,7 +62,8 @@ function bring(win: Element) {
   };
   if (win === front) return draw(win);
   front = win;
-  if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.startViewTransition(move);
+  // The next choice may cut this move short, and that is fine.
+  if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.startViewTransition(move).ready.catch(() => {});
   else move();
 }
 
@@ -86,6 +90,7 @@ function show(aloud = true) {
 function ask(sure = true, aloud = sure) {
   clearTimeout(typing);
   const said = input.value.trim();
+  recall();
   for (const s of sayings) s.setAttribute('aria-pressed', String(s.dataset.say === said));
   const next = suggest(said, games, tried);
   if (!said || (!next.length && !sure)) {
@@ -121,6 +126,7 @@ another.addEventListener('click', () => {
 go.addEventListener('click', () => {
   const s = found[place];
   if (!s) return;
+  recall();
   tried = [...tried.filter((t) => t !== s.id), s.id];
   save();
 });
@@ -142,4 +148,6 @@ for (const { view: win } of views.values()) {
 // Back from a game: there is something new to suggest.
 addEventListener('pageshow', (e) => e.persisted && ask(true, false));
 
+const before = recall();
+if (typeof before === 'string') input.value = before.slice(0, 80);
 if (input.value) ask(true, false);

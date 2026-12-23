@@ -99,3 +99,9 @@ test('a new game is found from its entry alone', () => {
   assert.equal(suggest('words and language', [...LIVE, words])[0].id, 'words#start');
   assert.ok(suggest('something calm', [...LIVE, words]).some((s) => s.id === 'words#start'));
 });
+
+test('what someone types on /play cannot leave the device, even if the script never loads', () => {
+  const page = read('src/pages/play/index.astro');
+  assert.match(page, /<form data-form method="dialog">/);
+  assert.doesNotMatch(page.match(/<input id="say"[^>]*>/)[0], / name=/);
+});
