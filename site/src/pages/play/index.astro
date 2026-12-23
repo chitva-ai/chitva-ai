@@ -230,7 +230,7 @@ const sayings = ['a real challenge', 'something calm', 'maths, seen differently'
       color: var(--ink-primary);
       font: 500 var(--text-title) / 1.25rem var(--font-body);
       cursor: pointer;
-      transition: background-color var(--duration-micro) var(--ease-out), border-color var(--duration-micro) var(--ease-out);
+      @media (prefers-reduced-motion: no-preference) { transition: background-color var(--duration-micro) var(--ease-out), border-color var(--duration-micro) var(--ease-out); }
 
       &:hover { border-color: var(--ink-muted); background: var(--bg-subtle); }
       &[aria-pressed='true'] {
@@ -306,7 +306,7 @@ const sayings = ['a real challenge', 'something calm', 'maths, seen differently'
     border-radius: 1.25rem;
     background: var(--bg-canvas);
     color: var(--ink-primary);
-    transition: border-color var(--duration-spatial) var(--ease-out);
+    @media (prefers-reduced-motion: no-preference) { transition: border-color var(--duration-spatial) var(--ease-out); }
 
     &:hover { border-color: var(--ink-muted); }
   }

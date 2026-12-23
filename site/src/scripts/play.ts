@@ -50,14 +50,16 @@ function draw(win: Element) {
   win.classList.add('draw');
 }
 
-/** The answering window comes first, next to the question. */
+let front = windows.firstElementChild!;
+/** The answering window comes first, next to the question. The browser may move it a moment later, so `front` says which one is meant. */
 function bring(win: Element) {
   const move = () => {
-    windows.prepend(win);
-    draw(win);
+    windows.prepend(front);
+    draw(front);
   };
-  if (win === windows.firstElementChild) draw(win);
-  else if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.startViewTransition(move);
+  if (win === front) return draw(win);
+  front = win;
+  if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.startViewTransition(move);
   else move();
 }
 
