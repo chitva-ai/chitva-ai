@@ -71,7 +71,7 @@ const five = [1, 2, 3, 4, 5];
       <p class="dl-lead">Before sunrise, a light sets out along a looping line. Weave the line so that it carries the light to every petal.</p>
       <div class="dl-levels" role="group" aria-label="Choose how to play">
         {levels.map((l) => (
-          <button type="button" class="dl-level" data-level={l.id}>
+          <button type="button" class="dl-level" id={l.id} data-level={l.id}>
             <strong>{l.name}</strong>
             <span>{l.body}</span>
           </button>
@@ -401,6 +401,8 @@ const five = [1, 2, 3, 4, 5];
     & strong { font: 600 1.0625rem/1.5rem var(--font-display); }
     & span { color: var(--ink-secondary); }
     &:hover { border-color: var(--accent-secondary); background: var(--bg-subtle); }
+    /* Sent here from /play, by its address: /play/dawnline#advanced. */
+    &:target { border-color: var(--accent-secondary); box-shadow: 0 0 0 1px var(--accent-secondary); & strong::after { content: ' · start here'; color: var(--accent-secondary); } }
   }
 
   .dl-dock {

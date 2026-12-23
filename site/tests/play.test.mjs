@@ -1,0 +1,84 @@
+/** The playground: every game keeps its registry's promises, and the question finds a fitting one. */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
+import { GAMES, LIVE } from '../src/games/registry.ts';
+import { suggest, understand } from '../src/games/discover.ts';
+
+const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
+const first = (said, tried) => suggest(said, LIVE, tried)[0]?.id;
+
+test('every game has a page and an address that search engines know', () => {
+  const sitemap = read('public/sitemap.xml');
+  assert.equal(new Set(GAMES.map((g) => g.id)).size, GAMES.length);
+  for (const { id, status } of GAMES) {
+    assert.ok(existsSync(new URL(`../src/pages/play/${id}.astro`, import.meta.url)), `${id} has a page`);
+    assert.equal(sitemap.includes(`/play/${id}<`), status === 'live', `${id} is in the sitemap when it is live, and only then`);
+  }
+});
+
+test('every way into a game is a button on its title screen, and has reasons worth giving', () => {
+  for (const { id, ways, explores } of GAMES) {
+    const page = read(`src/pages/play/${id}.astro`);
+    assert.ok(ways.length > 0 && explores.length > 0 && explores.length <= 3);
+    for (const way of ways) {
+      assert.ok(page.includes(`id="${way.id}"`) || (page.includes('id={l.id}') && page.includes(`id: '${way.id}'`)), `${id}#${way.id} is on the page`);
+      assert.ok(way.good.length > 0);
+      for (const [, reason] of way.good) assert.match(reason, /[.?]$/, `a whole sentence: ${reason}`);
+    }
+  }
+});
+
+test('what people say leads to a way in that fits', () => {
+  for (const [said, ways] of [
+    ['I want to challenge my thinking', ['dawnline#advanced', 'wheelsong#advanced']],
+    ['the hardest thing you have', ['dawnline#expert', 'wheelsong#expert']],
+    ['something creative and relaxing', ['wheelsong#free']],
+    ['I want to explore mathematics differently', ['wheelsong#beginner']],
+    ['experiment with music and art', ['wheelsong#free']],
+    ['I have five minutes and want to learn something interesting', ['wheelsong#lesson']],
+    ['tired after a long day', ['wheelsong#free']],
+    ['something for my kids', ['dawnline#beginner', 'wheelsong#beginner']],
+    ['stars and flowers', ['wheelsong#free']],
+    ['kolam', ['dawnline#beginner']],
+    ['wheelsong', ['wheelsong#lesson']],
+  ]) assert.ok(ways.includes(first(said)), `"${said}" gave ${first(said)}`);
+});
+
+test('a refusal is heard, and stops where the sentence turns', () => {
+  assert.deepEqual(understand('no maths, just music').no, ['maths']);
+  assert.deepEqual(understand('no maths, just music').yes, ['music']);
+  assert.deepEqual(understand('anything but maths').no, ['maths']);
+  assert.deepEqual(understand('not too hard').yes, ['easy'], 'not wanting hard is wanting easy');
+  assert.deepEqual(understand("I don't know"), { yes: [], no: [], open: true, words: [] });
+  for (const s of suggest('no maths please', LIVE)) assert.ok(!s.way.good.some(([mood]) => mood === 'maths'), s.id);
+});
+
+test('it says so when nothing here fits, and never fails on odd input', () => {
+  for (const said of ['¿?', '<b>', '🙂', '...']) assert.doesNotThrow(() => suggest(said, LIVE));
+  for (const said of ['', '   ', 'chess with friends', 'football', 'a car', 'a'.repeat(5000)]) assert.deepEqual(suggest(said, LIVE), [], said.slice(0, 20));
+});
+
+test('anything goes: an open wish always finds a game, and starts no one at the deep end', () => {
+  for (const said of ['a surprise', 'surprise me with something unexpected', 'I want to play a game', 'bored', 'whatever']) {
+    for (let i = 0; i < 50; i++) {
+      const [s] = suggest(said, LIVE);
+      assert.ok(s, said);
+      assert.ok(!['challenge', 'expert'].includes(s.way.good[0][0]), `${said} gave ${s.id}`);
+    }
+  }
+});
+
+test('ways already tried come last, and are still there', () => {
+  const all = suggest('something calm', LIVE).map((s) => s.id);
+  assert.ok(all.length > 1);
+  const next = suggest('something calm', LIVE, [all[0]]).map((s) => s.id);
+  assert.equal(next[0], all[1]);
+  assert.equal(next.at(-1), all[0]);
+});
+
+test('a new game is found from its entry alone', () => {
+  const words = { ...LIVE[0], id: 'words', name: 'Wordtide', keywords: 'game language letters', explores: ['Language'], ways: [{ id: 'start', play: 'Play Wordtide', good: [['calm', 'Letters drift in with the tide.']] }] };
+  assert.equal(suggest('words and language', [...LIVE, words])[0].id, 'words#start');
+  assert.ok(suggest('something calm', [...LIVE, words]).some((s) => s.id === 'words#start'));
+});

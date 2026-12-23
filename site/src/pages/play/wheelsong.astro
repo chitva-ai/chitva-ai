@@ -104,20 +104,20 @@ const flower = `M${Array.from({ length: 121 }, (_, i) => {
       <h1 id="ws-name">Wheelsong</h1>
       <p class="ws-lead">Wheels turn, and the light they carry draws a flower. Set the wheels so that it touches every star.</p>
       <p class="ws-note">Listen, too. The faster a wheel turns, the higher it sings, so every flower is also a chord.</p>
-      <button class="ws-try" type="button" data-ws="watch">
+      <button class="ws-try" type="button" id="lesson" data-ws="watch">
         <svg viewBox="-8 -8 16 16" aria-hidden="true" focusable="false"><path d={flower} pathLength="1" /></svg>
         <span><strong>See the trick in 20 seconds</strong> <span>New here? If you can count to ten, you can play.</span></span>
         <svg class="ws-play" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5.5v13l10.5-6.5Z" /></svg>
       </button>
       <div class="ws-levels" role="group" aria-label="Choose how to play">
         {levels.map((l) => (
-          <button type="button" class="ws-level" data-level={l.id}>
+          <button type="button" class="ws-level" id={l.id} data-level={l.id}>
             <strong>{l.name}</strong>
             <span>{l.body}</span>
           </button>
         ))}
       </div>
-      <p class="ws-note"><button class="ws-link" type="button" data-ws="free">Or just play with the wheels</button></p>
+      <p class="ws-note"><button class="ws-link" type="button" id="free" data-ws="free">Or just play with the wheels</button></p>
       <p class="ws-note">Made for National Mathematics Day, 22 December, the birthday of Srinivasa Ramanujan.</p>
       <noscript><p class="ws-note">Wheelsong needs JavaScript to play.</p></noscript>
       <p class="ws-note" data-ws-error hidden>Wheelsong could not start in this browser. Reloading the page may help.</p>
@@ -524,6 +524,8 @@ const flower = `M${Array.from({ length: 121 }, (_, i) => {
     text-decoration: underline;
     text-underline-offset: 0.25em;
     cursor: pointer;
+
+    &:target { padding-inline: var(--space-4); border: 2px solid var(--wheel-0); border-radius: var(--radius-node); text-decoration: none; &::after { content: ' · start here'; color: var(--wheel-0); } }
   }
 
   /* Two invitations: a picture, what you get, and where it goes. */
@@ -601,6 +603,8 @@ const flower = `M${Array.from({ length: 121 }, (_, i) => {
     & strong { font: 600 1.0625rem/1.5rem var(--font-display); }
     & span { color: var(--ink-secondary); }
     &:hover { border-color: var(--wheel-0); background: var(--bg-subtle); }
+    /* Sent here from /play, by its address: /play/wheelsong#advanced. */
+    &:target { border-color: var(--wheel-0); box-shadow: 0 0 0 1px var(--wheel-0); & strong::after { content: ' · start here'; color: var(--wheel-0); } }
   }
 
   .ws-garden { inline-size: min(100%, 44rem); & .ws-actions { justify-content: flex-start; } }
