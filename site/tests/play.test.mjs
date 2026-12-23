@@ -8,11 +8,13 @@ import { suggest, understand } from '../src/games/discover.ts';
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 const first = (said, tried) => suggest(said, LIVE, tried)[0]?.id;
 
-test('every game has a page and an address that search engines know', () => {
+test('every game has a page, a picture and an address that search engines know', () => {
   const sitemap = read('public/sitemap.xml');
+  assert.ok(sitemap.includes('<loc>https://chitvaai.com/play</loc>'));
   assert.equal(new Set(GAMES.map((g) => g.id)).size, GAMES.length);
   for (const { id, status } of GAMES) {
     assert.ok(existsSync(new URL(`../src/pages/play/${id}.astro`, import.meta.url)), `${id} has a page`);
+    assert.ok(existsSync(new URL(`../src/games/${id}/Preview.astro`, import.meta.url)), `${id} has a Preview.astro`);
     assert.equal(sitemap.includes(`/play/${id}<`), status === 'live', `${id} is in the sitemap when it is live, and only then`);
   }
 });
@@ -27,6 +29,11 @@ test('every way into a game is a button on its title screen, and has reasons wor
       for (const [, reason] of way.good) assert.match(reason, /[.?]$/, `a whole sentence: ${reason}`);
     }
   }
+});
+
+test('pictures on one page never share an id', () => {
+  const ids = GAMES.flatMap(({ id }) => [...read(`src/games/${id}/Preview.astro`).matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]));
+  assert.equal(new Set(ids).size, ids.length);
 });
 
 test('what people say leads to a way in that fits', () => {
@@ -75,6 +82,16 @@ test('ways already tried come last, and are still there', () => {
   const next = suggest('something calm', LIVE, [all[0]]).map((s) => s.id);
   assert.equal(next[0], all[1]);
   assert.equal(next.at(-1), all[0]);
+});
+
+test('every suggestion the page offers has an answer, and each explains itself', () => {
+  const sayings = read('src/pages/play/index.astro').match(/const sayings = \[(.+)\];/)[1].match(/'[^']+'/g).map((s) => s.slice(1, -1));
+  assert.ok(sayings.length >= 4 && sayings.length <= 7, 'a few, not a menu');
+  for (const said of sayings) {
+    const found = suggest(said, LIVE);
+    assert.ok(found.length > 1, `"${said}" has a second answer`);
+    for (const s of found) assert.ok(s.why.length > 10);
+  }
 });
 
 test('a new game is found from its entry alone', () => {

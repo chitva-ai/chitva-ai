@@ -18,6 +18,8 @@ export const ROADMAP_URL = 'https://github.com/orgs/chitva-ai/projects/1';
 
 /** A GitHub Discussions category, by slug (governance, ideas, introductions, q-a, knowledge, show-and-tell…). */
 export const discussions = (category: string) => `${DISCUSSIONS_URL}/categories/${category}`;
+/** The form for a new idea, with its title begun if there is something to say. GitHub asks people to sign in. */
+export const newIdea = (title = '') => `${DISCUSSIONS_URL}/new?category=ideas${title && `&title=${encodeURIComponent(title)}`}`;
 /** A file on main, read-only. */
 export const repoFile = (path: string) => `${REPO_URL}/blob/main/${path}`;
 /** GitHub's editor for a file on main (forks automatically for people without write access). */

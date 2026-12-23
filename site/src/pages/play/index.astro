@@ -1,0 +1,453 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Status from '../../components/Status.astro';
+import { LIVE } from '../../games/registry';
+import { discussions, newIdea, repoFile } from '../../lib/site';
+
+/**
+ * The playground: every game in a window, and one question that finds a way into them.
+ * The windows work on their own. src/scripts/play.ts answers the question with
+ * src/games/discover.ts, in the browser. A game in src/games/registry.ts appears here by itself.
+ *
+ * It is always night in the windows (`.dark`), as it is in the games.
+ */
+const previews = import.meta.glob<{ default: any }>('../../games/*/Preview.astro', { eager: true });
+const games = LIVE.map((game) => ({ ...game, Preview: previews[`../../games/${game.id}/Preview.astro`]?.default }));
+/** Said in the visitor's voice: pressing one fills it in after "I feel like". */
+const sayings = ['a real challenge', 'something calm', 'maths, seen differently', 'music and art', 'a quick discovery', 'a surprise'];
+---
+<BaseLayout
+  title="Play · Chitváài"
+  description="A small playground for curious minds. Say what you feel like, and find a game to match: weave a line of light, or draw flowers with turning wheels. In your browser, no sign-up, no ads."
+  path="/play"
+  card={{ src: '/og-play.jpg', alt: 'What do you feel like exploring? A woven line of light and a five-petalled flower, from two small games at chitvaai.com/play.' }}
+>
+  <section class="ground" aria-labelledby="play-title">
+    <div class="container meet">
+      <div class="ask" data-ask>
+        <p class="eyebrow">Play</p>
+        <h1 id="play-title">What do you feel like exploring?</h1>
+        <form data-form action="/play">
+          <div class="say">
+            <label for="say">I feel like</label>
+            <input id="say" name="say" type="search" maxlength="80" autocomplete="off" autocapitalize="none" enterkeyhint="go" placeholder="a quiet puzzle…" />
+            <button type="submit" aria-label="Find a game" title="Find a game">
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+            </button>
+            <span class="thread" aria-hidden="true"></span>
+          </div>
+          <div class="sayings" role="group" aria-label="Or pick one">
+            {sayings.map((s) => <button type="button" data-say={s} aria-pressed="false">{s}</button>)}
+          </div>
+        </form>
+        <div class="answer" data-answer hidden>
+          <p data-why></p>
+          <div class="answer-do">
+            <a class="cv-button cv-button--primary site-cta" data-go href="/play"></a>
+            <button class="cv-button cv-button--ghost site-cta" type="button" data-else>Something else</button>
+          </div>
+        </div>
+        <p class="visually-hidden" role="status" data-status></p>
+        <noscript><style is:inline>[data-form] { display: none; }</style></noscript>
+      </div>
+
+      <ul class="windows" role="list" data-windows>
+        {games.map(({ id, name, hook, about, explores, time, keywords, ways, Preview }) => (
+          <li class="window dark draw" data-game={JSON.stringify({ id, name, hook, explores, keywords, ways })} style={`view-transition-name: play-${id}`}>
+            <div class="pane">
+              {Preview && <Preview />}
+              <div class="words">
+                <h2>{name}</h2>
+                <p class="hook">{hook}</p>
+                <p class="about">{about}</p>
+                <p class="facts"><span>{explores.join('\u00a0· ')}</span><span>{time}</span></p>
+                <a class="cv-button cv-button--primary site-cta" href={`/play/${id}`}>Play {name}</a>
+              </div>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+  <section id="create" class="container" aria-labelledby="create-title">
+    <div class="open">
+      <header>
+        <h2 id="create-title" class="section-title">The next one could be yours</h2>
+        <p class="lede">
+          Every game here grew from one small rule. {games.slice(0, 2).map((g) => `In ${g.name}, ${g.rule}.`).join(' ')} What rule would you play with?
+        </p>
+        <svg viewBox="0 0 220 112" aria-hidden="true" focusable="false">
+          {[0, 1, 2, 3, 4, 5, 6, 7].flatMap((x) => [0, 1, 2, 3].map((y) => <circle cx={12 + x * 28} cy={14 + y * 28} r="1.75" />))}
+          <path d="M12 98C40 98 40 42 68 42s28 28 56 28" />
+          <path class="yet" d="M124 70c22 0 20-20 36-32" />
+          <circle class="yet" cx="173" cy="30" r="15" /><path d="M173 24v12M167 30h12" />
+        </svg>
+      </header>
+
+      <ol class="ways" role="list">
+        <li>
+          <h3>Name a night</h3>
+          <p>A round here is called a night. Type any name and one grows from it. Share the page’s address, and everyone who opens it plays the same one.</p>
+          <form class="night" action={`/play/${games.find((g) => g.nights)?.id}`}>
+            <label for="night">Grow a night called</label>
+            <input id="night" name="night" type="text" required maxlength="40" autocomplete="off" placeholder="Grandma’s garden" />
+            <div>
+              in {games.filter((g) => g.nights).map((g) => <button class="cv-button cv-button--secondary site-cta" formaction={`/play/${g.id}`} aria-label={`Grow it in ${g.name}`}>{g.name}</button>)}
+            </div>
+          </form>
+        </li>
+        <li>
+          <h3>Bring an idea</h3>
+          <p>A rule, a pattern, a game from your childhood. Tell us what you would like to explore, and what makes it interesting. No code needed.</p>
+          <a class="cv-button cv-button--secondary site-cta" href={newIdea()}>Share it on GitHub</a>
+        </li>
+        <li>
+          <h3>Build one</h3>
+          <p>A game is one folder: your rules, your drawing, your words. The playground gives it a window, and helps people find it.</p>
+          <a class="cv-button cv-button--secondary site-cta" href={repoFile('site/src/games/README.md')}>See how to make a game</a>
+        </li>
+      </ol>
+
+      <p class="later">
+        <Status kind="exploring" />
+        <span>Making, sharing and remixing games right here, without writing code. <a href={discussions('ideas')}>Help us imagine it</a>.</span>
+      </p>
+    </div>
+  </section>
+</BaseLayout>
+
+<script>
+  import '../../scripts/play';
+</script>
+
+<style>
+  /* ── The ground: the dots that Chitváài Map, Dawnline and a night sky share, around the games ── */
+  .ground {
+    position: relative;
+    isolation: isolate;
+    padding-block: var(--space-8) var(--space-12);
+
+    &::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      background: radial-gradient(var(--canvas-dot) 1.5px, transparent 1.5px) center top / 24px 24px;
+      mask: linear-gradient(transparent 20rem, var(--ink-primary) 36rem);
+    }
+  }
+
+  .meet {
+    --between: var(--space-8);
+    display: grid;
+    gap: var(--between);
+  }
+
+  .windows { display: contents; list-style: none; }
+
+  /* ── The question ── */
+  .ask {
+    display: grid;
+    align-content: start;
+    gap: var(--space-4);
+    min-inline-size: 0;
+  }
+
+  h1 {
+    font-size: clamp(2.125rem, 1.4rem + 2.6vw, 3.125rem);
+    line-height: 1.1;
+    letter-spacing: var(--tracking-display);
+  }
+
+  form { display: grid; gap: var(--space-4); min-inline-size: 0; }
+
+  /* One sentence, written on a line. The line goes on to the game that answers it. */
+  .say {
+    position: relative;
+    display: flex;
+    align-items: center;
+    border-block-end: 2px solid var(--ink-primary);
+    font: 500 1.25rem/1.5rem var(--font-display);
+
+    & label { flex: none; color: var(--ink-secondary); }
+
+    & input {
+      flex: 1;
+      min-inline-size: 0;
+      min-block-size: 3.25rem;
+      padding: 0 0 0 0.4em;
+      border: 0;
+      border-radius: 0;
+      outline: none;
+      background: none;
+      color: var(--ink-primary);
+      font: inherit;
+      appearance: none;
+    }
+
+    & input::placeholder { color: var(--ink-secondary); opacity: 0.9; }
+    & input::-webkit-search-cancel-button { cursor: pointer; }
+
+    & button {
+      flex: none;
+      display: grid;
+      place-items: center;
+      inline-size: 2.75rem;
+      block-size: 2.75rem;
+      padding: 0;
+      border: 0;
+      border-radius: var(--radius-control);
+      background: none;
+      color: var(--ink-secondary);
+      cursor: pointer;
+
+      &:hover { background: var(--bg-subtle); color: var(--ink-primary); }
+    }
+
+    & svg { inline-size: 1.25rem; block-size: 1.25rem; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+
+    /* The line itself shows the focus: twice as thick, under a label that comes forward. */
+    &:has(input:focus-visible) {
+      box-shadow: 0 2px 0 var(--focus-ring);
+      & label { color: var(--ink-primary); }
+      @media (forced-colors: active) { outline: 2px solid var(--focus-ring); outline-offset: 4px; }
+    }
+  }
+
+  .sayings {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+
+    & button {
+      min-block-size: 2.75rem;
+      padding-inline: var(--space-4);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-pill);
+      background: var(--bg-surface);
+      color: var(--ink-primary);
+      font: 500 var(--text-title) / 1.25rem var(--font-body);
+      cursor: pointer;
+      transition: background-color var(--duration-micro) var(--ease-out), border-color var(--duration-micro) var(--ease-out);
+
+      &:hover { border-color: var(--ink-muted); background: var(--bg-subtle); }
+      &[aria-pressed='true'] {
+        border-color: var(--ink-primary);
+        background: var(--ink-primary);
+        color: var(--on-ink);
+        @media (forced-colors: active) { background: Highlight; color: HighlightText; forced-color-adjust: none; }
+      }
+    }
+  }
+
+  /* ── The answer ── */
+  .answer {
+    display: grid;
+    gap: var(--space-4);
+    padding-block-start: var(--space-2);
+
+    & > p { font: 500 1.1875rem/1.625rem var(--font-display); text-wrap: balance; }
+  }
+
+  .answer-do {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--space-3);
+
+    & .cv-button { padding-inline: var(--space-4); }
+    & button.cv-button { padding-inline: 0; text-decoration: underline; text-underline-offset: 0.25em; &:hover { background: none; } }
+  }
+
+  /* The line goes on to the window next to it: dotted while anything is possible, drawn once
+     it has somewhere to lead. */
+  .thread {
+    position: absolute;
+    z-index: 1;
+    inset-inline-start: 100%;
+    inset-block-start: 100%;
+    display: none;
+    inline-size: calc(var(--space-8) + var(--between) + 1px);
+    border-block-start: 2px dotted var(--ink-muted);
+    pointer-events: none;
+
+    &::before, &::after { content: ''; position: absolute; opacity: 0; }
+    &::before { inset: -2px 0 auto; border-block-start: 2px solid var(--ink-primary); transform-origin: left; }
+    &::after {
+      inset-block-start: calc(-1px - 0.4375rem);
+      inset-inline-end: -0.4375rem;
+      inline-size: 0.875rem;
+      block-size: 0.875rem;
+      border: 2px solid var(--ink-primary);
+      border-radius: 50%;
+      background: var(--accent-secondary);
+    }
+
+    .ask:has([data-found]:not([hidden])) & {
+      &::before, &::after { opacity: 1; }
+      @media (prefers-reduced-motion: no-preference) {
+        &::before { animation: thread 0.45s var(--ease-spatial) backwards; }
+        &::after { animation: arrive 0.3s 0.35s var(--ease-spatial) backwards; }
+      }
+    }
+  }
+
+  @keyframes thread { from { scale: 0 1; } }
+  @keyframes arrive { from { scale: 0; } }
+
+  /* ── A window: a look into the night of one game ── */
+  .window {
+    --focus-ring: var(--ink-primary);
+    position: relative;
+    container-type: inline-size;
+    overflow: hidden;
+    border: 1px solid var(--border-hairline);
+    border-radius: 1.25rem;
+    background: var(--bg-canvas);
+    color: var(--ink-primary);
+    transition: border-color var(--duration-spatial) var(--ease-out);
+
+    &:hover { border-color: var(--ink-muted); }
+  }
+
+  /* A preview is a .sky, which fills the window, and a picture. */
+  .pane {
+    display: grid;
+    gap: var(--space-4);
+    padding: var(--space-6);
+
+    & > :global(.sky) { position: absolute; inset: 0; }
+    & > :global(svg) { position: relative; display: block; inline-size: 100%; block-size: 13rem; }
+  }
+
+  .words {
+    display: grid;
+    justify-items: start;
+    align-content: center;
+    gap: var(--space-3);
+
+    /* Above the sky, without holding in the link that covers the window. */
+    z-index: 1;
+
+    & h2 { font-size: 2rem; line-height: 1.1; letter-spacing: var(--tracking-display); }
+    & .cv-button { margin-block-start: var(--space-1); }
+    /* The whole window leads to its game. */
+    & .cv-button::after { content: ''; position: absolute; inset: 0; }
+  }
+
+  .hook { font: 500 1.0625rem/1.5rem var(--font-display); text-wrap: balance; }
+  .about { font-size: var(--text-title); line-height: 1.5; color: var(--ink-secondary); }
+  .facts {
+    display: grid;
+    color: var(--ink-secondary);
+    font-size: var(--text-body);
+    line-height: 1.6;
+
+    & span:first-child { color: var(--ink-primary); font-weight: 500; }
+  }
+
+  @container (min-width: 32rem) {
+    .pane {
+      grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+      gap: var(--space-6);
+      min-block-size: 19rem;
+
+      & > :global(svg) { grid-area: 1 / 2; block-size: 100%; max-block-size: 18rem; align-self: center; }
+    }
+    .words { grid-area: 1 / 1; }
+  }
+
+  /* ── Wide: the question beside the first two windows, any others below in pairs ── */
+  @media (min-width: 64rem) {
+    .ground { padding-block: var(--space-12) var(--space-16); }
+
+    .meet {
+      --between: var(--space-6);
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+    }
+
+    .ask { grid-area: 1 / 1 / span 2 / span 5; padding-inline-end: var(--space-8); }
+    .window { grid-column: span 6; }
+    .window:nth-child(-n + 2) { grid-column: 6 / -1; }
+    .window:nth-child(odd):last-child:not(:first-child) { grid-column: 1 / -1; }
+
+    .thread { display: block; }
+
+    .ground::before { mask: linear-gradient(to right, transparent 25%, var(--ink-primary) 62%); }
+  }
+
+  /* Only the windows move. The page stays live under them (someone may be typing), and the bars stay above. */
+  :global(:root) { view-transition-name: none; }
+  :global(.site-header) { view-transition-name: site-header; }
+  :global(.tab-bar) { view-transition-name: tab-bar; }
+
+  /* ── Yours: the same window, still open ── */
+  #create { padding-block: 0 var(--space-16); }
+
+  .open {
+    display: grid;
+    gap: var(--space-8);
+    padding: var(--space-8) var(--space-6);
+    border: 2px dashed var(--ink-muted);
+    border-radius: 1.25rem;
+
+    & header { display: grid; gap: var(--space-3) var(--space-12); & > :not(svg) { max-inline-size: 46rem; } }
+    & header svg {
+      display: none;
+      inline-size: 13.75rem;
+      fill: none;
+      stroke: var(--ink-primary);
+      stroke-width: 2;
+      stroke-linecap: round;
+
+      & circle:not(.yet) { fill: var(--ink-muted); stroke: none; }
+      & .yet { fill: var(--bg-canvas); stroke-dasharray: 1 5.3; }
+    }
+  }
+
+  .ways {
+    display: grid;
+    gap: var(--space-8);
+    list-style: none;
+
+    & li { display: grid; align-content: start; justify-items: start; gap: var(--space-3); }
+    & h3 { font-size: 1.125rem; line-height: 1.35; letter-spacing: var(--tracking-title); }
+    & p { color: var(--ink-secondary); font-size: 1rem; }
+  }
+
+  .night {
+    gap: var(--space-2);
+    inline-size: 100%;
+
+    & label { font-weight: 500; font-size: var(--text-title); }
+    & input {
+      inline-size: 100%;
+      min-block-size: 2.75rem;
+      padding-inline: var(--space-3);
+      border: 1px solid var(--ink-muted);
+      border-radius: var(--radius-control);
+      background: var(--bg-surface);
+      color: var(--ink-primary);
+      font: inherit;
+    }
+    & input::placeholder { color: var(--ink-secondary); }
+    & div { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); font-weight: 500; font-size: var(--text-title); }
+    & .cv-button { padding-inline: var(--space-4); }
+  }
+
+  .later {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-2) var(--space-3);
+    padding-block-start: var(--space-6);
+    border-block-start: 1px solid var(--border-hairline);
+    color: var(--ink-secondary);
+    font-size: 1rem;
+  }
+
+  @media (min-width: 48rem) {
+    .open { padding: var(--space-12); & header { grid-template-columns: minmax(0, 1fr) auto; } & header svg { display: block; grid-area: 1 / 2 / span 2; align-self: center; } }
+    .ways { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+</style>

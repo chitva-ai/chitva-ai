@@ -21,6 +21,10 @@
     <changefreq>monthly</changefreq>
   </url>
   <url>
+    <loc>https://chitvaai.com/play</loc>
+    <changefreq>weekly</changefreq>
+  </url>
+  <url>
     <loc>https://chitvaai.com/play/dawnline</loc>
     <changefreq>monthly</changefreq>
   </url>
