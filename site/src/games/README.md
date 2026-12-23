@@ -31,7 +31,7 @@ A good rule is easy to try and surprising to follow. Play with it on paper or in
 | `src/pages/play/<id>.astro` | Its page: `BaseLayout` with `immersive`, and a title screen. Each way in is a button with an `id`, and a `:target` style that marks it "start here" when the hub sends someone to it |
 | An entry in [`registry.ts`](registry.ts) | Name, hook, what it explores, how long it takes, and its ways in. This is all the hub, its question and the command palette need |
 | `tests/<id>.test.mjs` | What must stay true about your rules |
-| `public/og-<id>.jpg` | A 1200×630 card for when it is shared. The page passes it to `BaseLayout` as `card={{ src, alt }}` |
+| `public/og-<id>.jpg` | A 1200×630 card for when it is shared. The page passes it to `BaseLayout` as `card={{ src, alt }}`. A `video` (a silent MP4) is optional: see `/play` |
 | `public/sitemap.xml` | Its address, added when the game goes live and not before (a test checks) |
 
 Dawnline is a good one to read: `weave.ts` (the mathematics), `night.ts` (the levels), `paint.ts` (the drawing), `game.ts` (the clock and the screens).

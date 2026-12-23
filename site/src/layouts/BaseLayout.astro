@@ -12,6 +12,13 @@ import SiteFooter from '../components/SiteFooter.astro';
 import SitePalette from '../components/SitePalette.astro';
 import SiteTabBar from '../components/SiteTabBar.astro';
 
+interface Card {
+  src: string;
+  alt: string;
+  /** A short silent MP4 (H.264) in public/. Apps that play video in a link preview show it; the rest show `src`. */
+  video?: { src: string; width: number; height: number };
+}
+
 interface Props {
   title: string;
   description: string;
@@ -26,10 +33,10 @@ interface Props {
    */
   immersive?: boolean;
   /** The card shown when the page is shared: a 1200x630 JPEG in public/, and what it shows. */
-  card?: { src: string; alt: string };
+  card?: Card;
 }
 
-const siteCard = {
+const siteCard: Card = {
   src: '/og-image.jpg',
   alt: 'Chitváài emblem and wordmark above warm hills at sunrise, with the lines: Amplify human intelligence. Elevate life experiences.',
 };
@@ -37,6 +44,7 @@ const { title, description, path, noindex = false, experience = false, immersive
 const site = Astro.site ?? new URL('https://chitvaai.com');
 const canonical = path ? new URL(path, site).href : undefined;
 const ogImage = new URL(card.src, site).href;
+const video = card.video && { ...card.video, src: new URL(card.video.src, site).href };
 
 const jsonLd = {
   '@context': 'https://schema.org',
@@ -91,6 +99,15 @@ const jsonLd = {
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     {canonical && <meta property="og:url" content={canonical} />}
+    {video && (
+      <>
+        <meta property="og:video" content={video.src} />
+        <meta property="og:video:secure_url" content={video.src} />
+        <meta property="og:video:type" content="video/mp4" />
+        <meta property="og:video:width" content={String(video.width)} />
+        <meta property="og:video:height" content={String(video.height)} />
+      </>
+    )}
     <meta property="og:image" content={ogImage} />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />

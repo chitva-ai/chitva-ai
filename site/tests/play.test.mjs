@@ -108,6 +108,19 @@ test('what someone types on /play cannot leave the device, even if the script ne
   assert.doesNotMatch(page.match(/<input id="say"[^>]*>/)[0], / name=/);
 });
 
+test('the video for link previews is one that apps can play, and the picture is there for the rest', () => {
+  const layout = read('src/layouts/BaseLayout.astro');
+  assert.ok(layout.indexOf('"og:video"') > 0 && layout.indexOf('"og:video"') < layout.indexOf('"og:image"'));
+  const [, src, width, height] = read('src/pages/play/index.astro').match(/video: \{ src: '([^']+)', width: (\d+), height: (\d+) \}/);
+  const video = readFileSync(new URL(`../public${src}`, import.meta.url));
+  const picture = readFileSync(new URL('../public/og-play.jpg', import.meta.url));
+  // Apple's Messages fetches at most 10 MB for one preview, the icon and picture included (TN3156).
+  assert.ok(video.length + picture.length < 8e6, `${video.length} bytes of video`);
+  assert.ok(video.indexOf('moov') < video.indexOf('mdat'), 'it can start before it has all arrived');
+  const at = video.indexOf('avc1') + 28; // H.264, and its size in the sample entry
+  assert.deepEqual([video.readUInt16BE(at), video.readUInt16BE(at + 2)], [Number(width), Number(height)]);
+});
+
 test('a round with a name travels in the address, and older addresses still work', () => {
   assert.match(read('src/pages/play/index.astro'), /<input id="round" name="round"/);
   const games = { dawnline: [dawnline.named, dawnline.doorstep], wheelsong: [wheelsong.named, wheelsong.sky] };
