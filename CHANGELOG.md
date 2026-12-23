@@ -57,6 +57,7 @@ Notable changes to Chitváài Map and this repository. The format follows [Keep 
 
 ### Fixed
 
+- **A named night is the same for everyone.** Opening `/play/dawnline?night=any-name` (or Wheelsong's) gave a different night to someone who had already finished one that day. The title screen now also says that you are about to play a named night.
 - **Dawnline: the arrow keys reach every gap.** They used to skip the gaps above and below a dot unless you went round by the edge of the field. Left and right now go along a row of gaps, and up and down go to the next row, so a neighbouring gap is never more than two presses away.
 - **Website command palette showed no results on iOS 26.** The result list used `flex: 1` (a 0% basis) inside a dialog with only a maximum height, and Safari 26's WebKit (every iOS 26 browser, Chrome included) collapsed it to nothing, leaving only the search row. The list now sizes from its content and scrolls. Also on touch screens: a tap opens the palette on the list with the keyboard down, and the search box is 16px so iOS does not zoom into it. Keyboard opens and desktop keep focus in the search box.
 - **Website pages at clean URLs were cached for an hour.** Firebase Hosting serves pages such as `/404` or `/manifesto` without `.html`, so the `no-cache` rule for `**/*.html` never matched them and browsers kept them for up to an hour after a deploy. A rule for extension-less paths makes them `no-cache` like the home page.
