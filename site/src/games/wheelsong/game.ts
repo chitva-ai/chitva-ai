@@ -6,7 +6,7 @@
  * own last result per level and the wonders you found are kept, in localStorage.
  */
 import {
-  MOON, LEVELS, SIZES, SKIES, grow, look, nudge, nudgeTo, seeded, sky, slide,
+  MOON, LEVELS, SIZES, SKIES, grow, look, named, nudge, nudgeTo, seeded, sky, slide,
   type Bead, type Level, type Look, type Sky, type Strung,
 } from './skies.ts';
 import { bloom, flower, light, line, moon, readPalette, rings, shades, star, works, type Palette, type Place } from './paint.ts';
@@ -357,17 +357,15 @@ export function mount(root: HTMLElement): { destroy(): void } {
     knobs[picked].focus({ preventScroll: true });
   }
 
-  const address = new URLSearchParams(location.search);
-  // `night` was a round's first name. Links with it are out there, and must keep working.
-  const given = (address.get('round') ?? address.get('night'))?.slice(0, 40);
-  const named: Saved['nights'] = {};
+  const given = named(location.search);
+  const apart: Saved['nights'] = {};
   if (given) {
     part('named').hidden = false;
     part('named').querySelector('strong')!.textContent = given;
   }
   /** How many nights today, by level. The page may stay open past midnight. A named night is the same for everyone, so it is counted apart. */
   const nights = () => {
-    if (given) return named;
+    if (given) return apart;
     if (saved.day !== today()) Object.assign(saved, { day: today(), nights: {} });
     return saved.nights;
   };

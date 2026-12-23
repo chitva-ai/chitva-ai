@@ -6,7 +6,7 @@
  * Everything runs in the browser: no requests, no account. Only preferences and
  * your own last result per level are kept, in localStorage.
  */
-import { CALM, DOORSTEPS, LEVELS, again, doorstep, outcome, reach, step, suggest, weave, type Doorstep, type Level } from './night.ts';
+import { CALM, DOORSTEPS, LEVELS, again, doorstep, named, outcome, reach, step, suggest, weave, type Doorstep, type Level } from './night.ts';
 import { fit, gapPoint, paint, readPalette, still, type Scene } from './paint.ts';
 import { createSound } from './sound.ts';
 import { follow, gapBeside, middleOf, petalOf, traceLines, type Dot, type Side } from './weave.ts';
@@ -199,9 +199,7 @@ export function mount(root: HTMLElement): { destroy(): void } {
     canvas.focus({ preventScroll: true });
   }
 
-  const address = new URLSearchParams(location.search);
-  // `night` was a round's first name. Links with it are out there, and must keep working.
-  const given = (address.get('round') ?? address.get('night'))?.slice(0, 40);
+  const given = named(location.search);
   // A night with a name is the same for everyone, whatever they have played today.
   const nights = given ? {} : saved.nights;
   if (given) {
