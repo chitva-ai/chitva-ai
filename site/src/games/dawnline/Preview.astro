@@ -1,0 +1,97 @@
+---
+/**
+ * Dawnline in its window on /play: a light going once along a whole weave. Drawn at build
+ * time by the game's own rules, so it is a real one: four dots by three with every gap
+ * linked, which is a single unbroken line. CSS lights it (`.window.draw`); at rest, and
+ * without motion, the line is lit already.
+ */
+import { petalCurve, reversed } from './paint';
+import { fieldFrom, follow, petalOf } from './weave';
+
+const field = fieldFrom(['oooo', 'oooo', 'oooo']);
+const linked = new Float32Array(field.gaps.length).fill(1);
+const path = follow(field, linked, { dot: 0, side: 3, spin: 1 });
+const curves = path.map((h) => {
+  const c = petalCurve({ field }, linked, petalOf(h));
+  return h.spin === 1 ? c : reversed(c);
+});
+// Lengths, so that each petal opens as the light passes it.
+const long = curves.map((c) => {
+  let sum = 0;
+  let [x, y] = c;
+  for (let i = 1; i <= 12; i++) {
+    const [u, v] = [i / 12, 1 - i / 12];
+    const at = (k: 0 | 1) => v ** 3 * c[k] + 3 * v * v * u * c[2 + k] + 3 * v * u * u * c[4 + k] + u ** 3 * c[6 + k];
+    sum += Math.hypot(at(0) - x, at(1) - y);
+    [x, y] = [at(0), at(1)];
+  }
+  return sum;
+});
+const whole = long.reduce((a, b) => a + b);
+const n = (v: number) => String(Math.round(v * 100));
+const d = `M${n(curves[0][0])} ${n(curves[0][1])}` + curves.map((c) => `C${c.slice(2).map(n).join(' ')}`).join('') + 'Z';
+let gone = 0;
+const leaves = path.map((h, i) => {
+  gone += long[i];
+  return { ...field.dots[h.dot], turn: (petalOf(h) % 4) * 90 - 45, at: (gone / whole).toFixed(2) };
+});
+---
+<div class="sky" aria-hidden="true"></div>
+<svg class="dawnline" viewBox="-52 -52 404 304" aria-hidden="true" focusable="false">
+  <defs>
+    <path id="dl-line" d={d} pathLength="1" />
+    <path id="dl-leaf" d="M0 0C8-12 21-8 22 0 21 8 8 12 0 0Z" />
+  </defs>
+  <use href="#dl-line" class="quiet" />
+  {leaves.map((l) => <g transform={`translate(${l.x * 100} ${l.y * 100}) rotate(${l.turn})`}><use href="#dl-leaf" class="leaf" style={`--at:${l.at}`} /></g>)}
+  <use href="#dl-line" class="glow" />
+  <use href="#dl-line" class="lit" />
+  <use href="#dl-line" class="halo" />
+  <use href="#dl-line" class="light" />
+  {field.dots.map((dot) => <circle cx={dot.x * 100} cy={dot.y * 100} r="4.5" />)}
+</svg>
+
+<style>
+  /* Before sunrise. */
+  .sky {
+    background: radial-gradient(
+      110% 80% at 62% 118%,
+      color-mix(in oklab, var(--accent-secondary) 46%, transparent),
+      color-mix(in oklab, var(--accent-secondary) 13%, transparent) 48%,
+      transparent 78%
+    );
+  }
+
+  .dawnline {
+    --lap: 4.6s;
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .quiet { stroke: var(--ink-muted); stroke-width: 3; opacity: 0.8; }
+  .glow { stroke: var(--accent-secondary); stroke-width: 13; opacity: 0.16; }
+  .lit { stroke: var(--accent-secondary); stroke-width: 4; }
+  .leaf { fill: var(--accent-secondary); opacity: 0.62; }
+  circle { fill: var(--ink-primary); }
+
+  /* The light is a dash of no length with round ends: a dot that knows its way along the line. */
+  .halo, .light { stroke-dasharray: 0.0001 1; opacity: 0; }
+  .halo { stroke: var(--accent-secondary); stroke-width: 34; }
+  .light { stroke: var(--ink-primary); stroke-width: 12; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :global(.draw) .glow, :global(.draw) .lit { stroke-dasharray: 1.001; animation: dl-light var(--lap) linear backwards; }
+    :global(.draw) .halo { --seen: 0.4; animation: dl-travel var(--lap) linear; }
+    :global(.draw) .light { --seen: 1; animation: dl-travel var(--lap) linear; }
+    :global(.draw) .leaf { animation: dl-open 0.5s calc(var(--at) * var(--lap)) var(--ease-spatial) backwards; }
+  }
+
+  @keyframes dl-light { from { stroke-dashoffset: 1.001; } }
+  @keyframes dl-travel {
+    0%, 96% { opacity: var(--seen); }
+    from { stroke-dashoffset: 0; }
+    to { stroke-dashoffset: -1; opacity: 0; }
+  }
+  @keyframes dl-open { from { opacity: 0; scale: 0.2; } }
+</style>

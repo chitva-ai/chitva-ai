@@ -44,14 +44,14 @@ export function fit(d: Doorstep, w: number, h: number, most = 168): Frame {
 
 export const gapPoint = (d: Doorstep, g: number) => middleOf(d.field, g);
 
-type Curve = [number, number, number, number, number, number, number, number];
+export type Curve = [number, number, number, number, number, number, number, number];
 
 /**
  * A petal as a cubic, clockwise, in field units. `open` says how linked each gap
  * is (0 to 1), so a gap can ease from one state to the other: the ends slide out
  * to the middle of the gap while the tangents turn from "go back" to "cross".
  */
-function petalCurve(d: Doorstep, open: Float32Array, petal: number): Curve {
+export function petalCurve(d: Pick<Doorstep, 'field'>, open: Float32Array, petal: number): Curve {
   const dot = d.field.dots[petal >> 2];
   const s = petal & 3;
   const e = (s + 1) & 3;
@@ -76,7 +76,7 @@ function petalCurve(d: Doorstep, open: Float32Array, petal: number): Curve {
   ];
 }
 
-const reversed = (c: Curve): Curve => [c[6], c[7], c[4], c[5], c[2], c[3], c[0], c[1]];
+export const reversed = (c: Curve): Curve => [c[6], c[7], c[4], c[5], c[2], c[3], c[0], c[1]];
 
 /** The first part of a curve, up to u (de Casteljau). Its last point is the point at u. */
 function upTo(c: Curve, u: number): Curve {

@@ -1,0 +1,107 @@
+---
+/**
+ * Wheelsong in its window on /play: one wheel turns once, one on its rim four times the
+ * other way, and the light they carry draws five petals. The same sum the game uses, traced
+ * at build time. CSS turns the wheels (`.window.draw`); at rest the flower is open.
+ */
+import { lightAt, petals, span, trace } from './wheels';
+
+const wheels = [{ turns: 1, size: 4 }, { turns: -4, size: 3 }];
+const loop = trace(wheels, 300);
+const at = (i: number) => `${loop[i * 2].toFixed(2)} ${loop[i * 2 + 1].toFixed(2)}`;
+const d = `M${Array.from({ length: 300 }, (_, i) => at(i)).join('L')}Z`;
+
+// The wheels turn evenly, but the light hurries and lingers. This easing says how much of
+// the line is drawn at each moment, so that its end stays under the light.
+const STEPS = 80;
+const gone = [0];
+for (let i = 1; i <= 4000; i++) {
+  const [a, b] = [lightAt(wheels, (i - 1) / 4000), lightAt(wheels, i / 4000)];
+  gone.push(gone[i - 1] + Math.hypot(b.x - a.x, b.y - a.y));
+}
+const hurry = `linear(${Array.from({ length: STEPS + 1 }, (_, i) => +(gone[(i * 4000) / STEPS] / gone[4000]).toFixed(4)).join(',')})`;
+
+const half = 180 / petals(wheels);
+const reach = span(wheels);
+---
+<div class="sky" aria-hidden="true"></div>
+<svg class="wheelsong" viewBox={`${-reach - 0.6} ${-reach - 0.6} ${2 * reach + 1.2} ${2 * reach + 1.2}`} aria-hidden="true" focusable="false" style={`--hurry:${hurry}`}>
+  <defs>
+    <path id="ws-line" d={d} pathLength="1" />
+    <radialGradient id="ws-shade" gradientUnits="userSpaceOnUse" cx="0" cy="0" r={reach}>
+      <stop offset="0" class="c2" /><stop offset=".38" class="c3" /><stop offset=".7" class="c1" /><stop offset="1" class="c0" />
+    </radialGradient>
+  </defs>
+  <g class="bloom">
+    {[5, 4, 3, 2, 1, 0].map((k) => <use href="#ws-line" transform={`rotate(${(k % 2) * half}) scale(${(1 - k * 0.15).toFixed(2)})`} />)}
+  </g>
+  <use href="#ws-line" class="glow" />
+  <use href="#ws-line" class="line" />
+  <g class="works">
+    <circle r="4" class="w0" />
+    <g class="turn t0">
+      <path d="M0 0V-4" class="w0" />
+      <g transform="translate(0 -4)">
+        <circle r="3" class="w1" />
+        <g class="turn t1"><path d="M0 0V-3" class="w1" /><circle cy="-3" r=".5" class="halo" /><circle cy="-3" r=".19" class="light" /></g>
+      </g>
+    </g>
+  </g>
+</svg>
+
+<style>
+  .sky, .wheelsong {
+    /* The game's own colours: the long way round the wheel from saffron to green. */
+    --c0: var(--accent-secondary);
+    --c1: color-mix(in oklch longer hue, var(--accent-secondary) 74%, var(--semantic-success));
+    --c2: color-mix(in oklch longer hue, var(--accent-secondary) 20%, var(--semantic-success));
+    --c3: color-mix(in oklch longer hue, var(--accent-secondary) 48%, var(--semantic-success));
+  }
+
+  .sky {
+    background:
+      radial-gradient(70% 80% at 0% 0%, color-mix(in oklab, var(--c3) 20%, transparent), transparent),
+      radial-gradient(60% 90% at 100% 20%, color-mix(in oklab, var(--c2) 20%, transparent), transparent),
+      radial-gradient(70% 60% at 60% 115%, color-mix(in oklab, var(--c1) 20%, transparent), transparent);
+  }
+
+  .wheelsong {
+    --lap: 4s;
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .c0 { stop-color: var(--c0); }
+  .c1 { stop-color: var(--c1); }
+  .c2 { stop-color: var(--c2); }
+  .c3 { stop-color: var(--c3); }
+
+  .bloom use { fill: url(#ws-shade); fill-opacity: 0.17; fill-rule: evenodd; stroke: url(#ws-shade); stroke-opacity: 0.45; stroke-width: 0.04; }
+  .glow, .line { stroke: url(#ws-shade); }
+  .glow { stroke-width: 0.42; opacity: 0.16; }
+  .line { stroke-width: 0.11; }
+  .works { opacity: 0.55; stroke-width: 0.045; }
+  .w0 { stroke: var(--c0); }
+  .w1 { stroke: var(--c1); }
+  .halo { fill: var(--c0); opacity: 0.4; }
+  .light { fill: var(--ink-primary); }
+  .turn { transform-origin: 0 0; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :global(.draw) .glow, :global(.draw) .line {
+      stroke-dasharray: 1.001;
+      animation: ws-draw var(--lap) linear backwards;
+      animation-timing-function: var(--hurry);
+    }
+    :global(.draw) .bloom { animation: ws-bloom 0.9s calc(var(--lap) - 0.1s) var(--ease-spatial) backwards; }
+    :global(.draw) .works { animation: ws-rest 0.6s var(--lap) linear backwards; }
+    :global(.draw) .t0 { animation: ws-turn var(--lap) linear; }
+    :global(.draw) .t1 { --turn: -5turn; animation: ws-turn var(--lap) linear; }
+  }
+
+  @keyframes ws-draw { from { stroke-dashoffset: 1.001; } }
+  @keyframes ws-bloom { from { opacity: 0; scale: 0.6; } }
+  @keyframes ws-rest { from { opacity: 1; } }
+  @keyframes ws-turn { to { rotate: var(--turn, 1turn); } }
+</style>
