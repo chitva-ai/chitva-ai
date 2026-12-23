@@ -18,7 +18,7 @@ interface Saved {
   mute: boolean;
   unhurried: boolean;
   calm: boolean;
-  /** Nights finished today, per level, so "one more night" is a new one after a reload too. */
+  /** Rounds finished today, per level, so "another round" is a new one after a reload too. The code and the saved data still call a round a night. */
   day: string;
   nights: Partial<Record<Level, number>>;
   /** Petals retraced on the last finished night, per level. */
@@ -199,7 +199,9 @@ export function mount(root: HTMLElement): { destroy(): void } {
     canvas.focus({ preventScroll: true });
   }
 
-  const given = new URLSearchParams(location.search).get('night')?.slice(0, 40);
+  const address = new URLSearchParams(location.search);
+  // `night` was a round's first name. Links with it are out there, and must keep working.
+  const given = (address.get('round') ?? address.get('night'))?.slice(0, 40);
   // A night with a name is the same for everyone, whatever they have played today.
   const nights = given ? {} : saved.nights;
   if (given) {
@@ -258,7 +260,7 @@ export function mount(root: HTMLElement): { destroy(): void } {
       (relit ? ` Relit ${plural(relit, 'time')}.` : '');
     const better = part('better');
     better.hidden = last === undefined || last <= t.retraced;
-    if (last !== undefined) better.textContent = `${plural(last - t.retraced, 'petal')} fewer retraced than your last ${level} night.`;
+    if (last !== undefined) better.textContent = `${plural(last - t.retraced, 'petal')} fewer retraced than your last ${level} round.`;
 
     const r = reflect({ level, done, relit });
     part('noticed').textContent = r.noticed;

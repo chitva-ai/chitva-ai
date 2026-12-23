@@ -88,13 +88,13 @@ const sayings = ['a real challenge', 'something calm', 'maths, seen differently'
 
       <ol class="ways" role="list">
         <li>
-          <h3>Name a night</h3>
-          <p>A round here is called a night. Type any name and one grows from it. Share the page’s address, and friends who pick the same level start with the same one.</p>
-          <form class="night" action={`/play/${games.find((g) => g.nights)?.id}`}>
-            <label for="night">Grow a night called</label>
-            <input id="night" name="night" type="text" required maxlength="40" autocomplete="off" placeholder="Grandma’s garden" />
+          <h3>Name a round</h3>
+          <p>Give a round any name, and the game makes its puzzles from it. Share the page’s address, and friends who pick the same level start with the same round.</p>
+          <form class="round" action={`/play/${games.find((g) => g.rounds)?.id}`}>
+            <label for="round">Play a round called</label>
+            <input id="round" name="round" type="text" required maxlength="40" autocomplete="off" placeholder="Grandma’s garden" />
             <div>
-              in {games.filter((g) => g.nights).map((g) => <button class="cv-button cv-button--secondary site-cta" formaction={`/play/${g.id}`} aria-label={`Grow it in ${g.name}`}>{g.name}</button>)}
+              in {games.filter((g) => g.rounds).map((g) => <button class="cv-button cv-button--secondary site-cta" formaction={`/play/${g.id}`} aria-label={`Play it in ${g.name}`}>{g.name}</button>)}
             </div>
           </form>
         </li>
@@ -418,7 +418,7 @@ const sayings = ['a real challenge', 'something calm', 'maths, seen differently'
     & p { color: var(--ink-secondary); font-size: 1rem; }
   }
 
-  .night {
+  .round {
     gap: var(--space-2);
     inline-size: 100%;
 

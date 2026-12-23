@@ -18,7 +18,7 @@ type Mode = 'title' | 'play' | 'draw' | 'bloom' | 'garden' | 'free';
 
 interface Saved {
   mute: boolean;
-  /** Nights finished today, per level, so "another night" is a new one after a reload too. */
+  /** Rounds finished today, per level, so "another round" is a new one after a reload too. The code and the saved data still call a round a night. */
   day: string;
   nights: Partial<Record<Level, number>>;
   /** Tries on the last finished night, per level. */
@@ -357,7 +357,9 @@ export function mount(root: HTMLElement): { destroy(): void } {
     knobs[picked].focus({ preventScroll: true });
   }
 
-  const given = new URLSearchParams(location.search).get('night')?.slice(0, 40);
+  const address = new URLSearchParams(location.search);
+  // `night` was a round's first name. Links with it are out there, and must keep working.
+  const given = (address.get('round') ?? address.get('night'))?.slice(0, 40);
   const named: Saved['nights'] = {};
   if (given) {
     part('named').hidden = false;
@@ -443,7 +445,7 @@ export function mount(root: HTMLElement): { destroy(): void } {
       `Five flowers in ${plural(t.tries, 'try', 'tries')}` +
       (t.first ? `, ${t.first === SKIES ? 'every one' : t.first} at the first try` : '') +
       (t.nudges ? `, with ${plural(t.nudges, 'nudge')}` : '') + '.' +
-      (last !== undefined && last > t.tries ? ` ${plural(last - t.tries, 'try', 'tries')} fewer than your last ${level} night.` : '');
+      (last !== undefined && last > t.tries ? ` ${plural(last - t.tries, 'try', 'tries')} fewer than your last ${level} round.` : '');
     part('idea').textContent = IDEAS[level];
     wonders();
     part<HTMLDetailsElement>('reflection').open = false;

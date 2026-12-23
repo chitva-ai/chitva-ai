@@ -105,3 +105,11 @@ test('what someone types on /play cannot leave the device, even if the script ne
   assert.match(page, /<form data-form method="dialog">/);
   assert.doesNotMatch(page.match(/<input id="say"[^>]*>/)[0], / name=/);
 });
+
+test('a round with a name travels in the address, and older addresses still work', () => {
+  assert.match(read('src/pages/play/index.astro'), /<input id="round" name="round"/);
+  for (const { id } of GAMES.filter((g) => g.rounds)) {
+    const game = read(`src/games/${id}/game.ts`);
+    for (const name of ['round', 'night']) assert.ok(game.includes(`address.get('${name}')`), `${id} reads ?${name}=`);
+  }
+});
