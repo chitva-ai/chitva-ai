@@ -18,7 +18,7 @@ export const WAITING = 'One bell rises, another sinks. Who needs the light now?'
 export const MIDDLE = 'What if you lift the one in the middle, all the way up?';
 export const EVENLY = 'Every bell hangs in the light! Three more snowballs.';
 /** The first time the pine hangs as evenly as it can. From then on there is a button for it. */
-export const TRICK = 'Hung evenly, every bell is near. That is the trick! Tap 2× for double speed.';
+export const TRICK = 'Hung evenly, every bell is near. That is the trick! Tap 2× or press S for double speed.';
 export const PAUSED = 'Paused. You can still lift bells while you think.';
 
 /** One line for each verse: an invitation, never an explanation. */

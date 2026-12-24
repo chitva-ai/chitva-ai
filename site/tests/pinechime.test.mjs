@@ -366,6 +366,7 @@ test('the page has every part the game asks for', () => {
   assert.doesNotMatch(page + game + read('src/games/pinechime/paint.ts') + read('src/games/pinechime/Preview.astro'), /accent-primary/, 'terracotta is kept for AI');
   assert.match(page, /data-pc="pause"[^>]*aria-keyshortcuts="Space P"/, 'the button names its keys');
   assert.match(page, /data-pc="pace"[^>]*aria-label="2× speed"[^>]*><span>2×</, 'the name of the button has the words that can be seen on it');
+  assert.match(TRICK, /2× or press S /, 'and the message that offers it names its key');
   // The seasonal note makes room for a game's title only if it knows its name.
   assert.match(read('public/mathematics-day.js'), /\[data-pc="title-panel"\]/);
 });
