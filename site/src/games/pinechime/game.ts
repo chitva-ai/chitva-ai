@@ -9,12 +9,12 @@
  * in the order of the scale, so touch, keyboard and screen reader all get the same bells.
  */
 import { named, today } from '../shared.ts';
-import { bell as drawBell, bellColour, christmas, clouds, cords, down, lantern, pine, place, puff, readPalette, ring as drawRing, snowfall, snowman, spark, weather, type Hung, type Place } from './paint.ts';
+import { bell as drawBell, bellColour, christmas, clouds, cords, down, flicker, lantern, pine, place, puff, readPalette, ring as drawRing, snowfall, snowman, spark, weather, type Hung, type Place } from './paint.ts';
 import { festive } from './season.ts';
 import { LEVELS, PLANS, VERSES, again, balanced, built, called, coming, elapsed, keep, pass, raise, song, waits, type Level, type Song } from './song.ts';
 import { createSound } from './sound.ts';
 import { depths, splayStep, way } from './tree.ts';
-import { EVENLY, FREE, GOT, HINTS, IDEAS, MIDDLE, PAUSED, RANG, TENDED, TRICK, WAITING, describe, habits, lesson, melted, tally } from './words.ts';
+import { EVENLY, FREE, GOT, MIDDLE, PAUSED, RANG, TENDED, TRICK, WAITING, describe, habits, lesson, melted, tally } from './words.ts';
 
 type Mode = 'title' | 'play' | 'melted' | 'end' | 'free';
 
@@ -128,6 +128,8 @@ export function mount(root: HTMLElement): { destroy(): void } {
   let before = 0;
 
   const say = (text: string) => (hint.textContent = text);
+  /** What the page has to say about this verse. */
+  const line = () => root.querySelector(`[data-hints="${level}"]`)!.children[s.verse].textContent!;
   const tell = (text: string) => (status.textContent = text);
   const live = () => mode === 'play' || mode === 'free';
   const goingRight = () => s.drops[0].bell > s.tree.root;
@@ -231,7 +233,7 @@ export function mount(root: HTMLElement): { destroy(): void } {
     tries = 0;
     dress();
     if (mode !== 'play') return;
-    say(teach < 3 ? '' : HINTS[level][s.verse]);
+    say(teach < 3 ? '' : line());
     tell(`Verse ${s.verse + 1} of ${VERSES}. ${here.length} bells. The light reaches ${s.light} branches. ${hint.textContent}`);
   }
 
@@ -344,13 +346,8 @@ export function mount(root: HTMLElement): { destroy(): void } {
     if (whole) saved.best[level] = Math.max(best ?? 0, s.snow);
     rounds()[level] = (rounds()[level] ?? 0) + 1;
     save();
-    part('ideas').replaceChildren(
-      ...[habits(s, level, pace), ...IDEAS[level]].map((idea) => {
-        const p = document.createElement('p');
-        p.textContent = idea;
-        return p;
-      }),
-    );
+    part('habits').textContent = habits(s, level, pace);
+    root.querySelectorAll<HTMLElement>('[data-ideas]').forEach((e) => (e.hidden = e.dataset.ideas !== level));
     part<HTMLDetailsElement>('reflection').open = false;
     here.forEach((b, i) => sound.bell(b, 0.2 + i * 0.09));
     show('end');
@@ -388,7 +385,7 @@ export function mount(root: HTMLElement): { destroy(): void } {
     if (mark.verse) whole = false;
     mark = again(mark);
     start(keep(mark), 'play');
-    say(HINTS[level][s.verse]);
+    say(line());
   }
 
   /** A song with nothing to lose. On the title screen it plays by itself. */
@@ -525,7 +522,7 @@ export function mount(root: HTMLElement): { destroy(): void } {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.globalAlpha = 1;
     ctx.clearRect(0, 0, w, h);
-    weather(ctx, w, h, time, palette);
+    weather(ctx, w, h, time, palette, p, 0, 70);
     to = { x: man.left + man.width / 2, y: man.top + man.height * 0.6 };
     let floor = man.bottom - 12;
     if (mode !== 'end' && box.height > 40) {
@@ -533,6 +530,8 @@ export function mount(root: HTMLElement): { destroy(): void } {
       floor = p.foot - 6;
     }
     snowman(ctx, man, snow, hop, melt, time, palette);
+    // Flakes right in front of whoever looks, but never in front of a game.
+    if (mode === 'title') weather(ctx, w, h, time, palette, p, 70, 80);
     for (const f of puffs) if (f.gone > 0) puff(ctx, f, to, f.gone, palette);
     ctx.globalAlpha = 1;
     const ground = `${Math.round(h - floor)}px`;
@@ -556,6 +555,7 @@ export function mount(root: HTMLElement): { destroy(): void } {
     }
     ctx.globalAlpha = 1;
     ctx.drawImage(kept, 0, 0, w, canvas.clientHeight);
+    flicker(ctx, p, palette, time);
     if (xmas) christmas(ctx, p, rows, n, palette, time);
 
     const deep = depths(s.tree);
@@ -585,7 +585,7 @@ export function mount(root: HTMLElement): { destroy(): void } {
       b.swing = reduce.matches ? 0 : b.lit * Math.sin(time * 13) * 0.26;
     }
     cords(ctx, s.tree, hung, here, p, palette, bright);
-    for (const i of here) drawBell(ctx, hung[i], p.r, bellColour(palette, i, n), palette);
+    for (const i of here) drawBell(ctx, hung[i], p, bellColour(palette, i, n), palette);
     // Here is the bell to tap, the very first time.
     if (teach === 2 && s.fallen === 1) {
       const b = hung[s.drops[1].bell];

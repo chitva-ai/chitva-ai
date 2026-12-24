@@ -1,38 +1,107 @@
 ---
 /**
- * Where Pinechime's pine stands: three ranges at dusk, with snow on every peak. Drawn once,
- * at build time, so that it costs the game no script and no frame.
+ * Where Pinechime's pine stands: stars, three ranges in the moonlight, and a forest at their
+ * feet, each paler and hazier the further away it is. Drawn once, at build time, so that it
+ * costs the game no script and no frame.
  */
 import { seeded } from '../shared.ts';
 
-const range = (name: string, base: number, tall: number, step: number) => {
+type Point = [x: number, y: number];
+const at = (n: number) => Math.round(n);
+const line = (points: Point[]) => points.map(([x, y]) => `${at(x)} ${at(y)}`).join('L');
+
+/** Breaks a straight line into a worn one: each half is moved a little, then each half of that. */
+const wear = (points: Point[], by: number, random: () => number, times = 3): Point[] =>
+  times
+    ? wear(points.flatMap((p, i): Point[] => {
+        const n = points[i + 1];
+        return n ? [p, [(p[0] + n[0]) / 2 + (random() - 0.5) * by * 0.5, (p[1] + n[1]) / 2 + (random() - 0.5) * by]] : [p];
+      }), by * 0.5, random, times - 1)
+    : points;
+
+const range = (name: string, base: number, tall: number, step: number, rough: number) => {
   const random = seeded(name);
-  const line: [number, number][] = [];
+  const corners: Point[] = [];
   for (let x = -step; x < 1440 + step * 2; x += step) {
-    line.push([x + random() * step * 0.4, base - tall * (0.55 + random() * 0.45)]);
-    line.push([x + step * (0.5 + random() * 0.2), base - tall * (0.1 + random() * 0.2)]);
+    corners.push([x + random() * step * 0.45, base - tall * (0.5 + random() * 0.5)]);
+    corners.push([x + step * (0.55 + random() * 0.2), base - tall * (0.08 + random() * 0.24)]);
   }
-  const at = (n: number) => Math.round(n);
-  const snow = line.flatMap(([x, y], i) => {
-    const [a, b] = [line[i - 1], line[i + 1]];
-    if (i % 2 || !a || !b) return [];
-    // The cap ends in a zigzag, a third of the way down each side.
-    const [l, r] = [[x + (a[0] - x) * 0.42, y + (a[1] - y) * 0.42], [x + (b[0] - x) * 0.36, y + (b[1] - y) * 0.36]];
-    const low = Math.max(l[1], r[1]);
-    return [`M${at(x)} ${at(y)}L${at(l[0])} ${at(l[1])}L${at(x + (l[0] - x) * 0.5)} ${at(low - tall * 0.05)}L${at(x - 4)} ${at(low + tall * 0.05)}L${at(x + (r[0] - x) * 0.5)} ${at(low - tall * 0.04)}L${at(r[0])} ${at(r[1])}Z`];
+  const [ridge, lit, gullies]: [Point[], string[], string[]] = [[], [], []];
+  corners.forEach((peak, i) => {
+    const next = corners[i + 1];
+    if (!next) return;
+    const side = wear([peak, next], rough, random);
+    ridge.push(...side.slice(0, -1));
+    if (i % 2 || !corners[i - 1]) return;
+    // The moon stands on the left, so that side of each peak shines, down to a worn spine under the top.
+    const low = corners[i - 1][1] + tall * 0.34;
+    const spine = wear([peak, [peak[0] + step * 0.07, peak[1] + (low - peak[1]) * 0.5], [peak[0] - step * 0.02, low]], rough * 0.7, random);
+    lit.push(`M${line([corners[i - 1], ...ridge.slice(-side.length - 6, -side.length + 1), ...spine])}Z`);
+    // Snow runs down in thin gullies on the other side.
+    for (let g = 0; g < 5; g++) {
+      const [x, y] = side[Math.min(side.length - 1, 1 + g)];
+      const long = tall * (0.16 + random() * 0.26);
+      const lean = step * (0.03 + random() * 0.08);
+      gullies.push(`M${at(x)} ${at(y)}l${at(lean * 0.4)} ${at(long * 0.45)} ${at(lean * 0.6)} ${at(long * 0.55)} ${at(-lean * 0.1 - 3)} ${at(-long * 0.5)}Z`);
+    }
   });
-  return { ridge: `M-200 900L${line.map(([x, y]) => `${at(x)} ${at(y)}`).join('L')}L1700 900Z`, snow: snow.join('') };
+  return { ridge: `M-300 900L${line(ridge)}L1900 900Z`, lit: lit.join(''), gullies: gullies.join('') };
 };
-const ranges = [range('far', 560, 230, 210), range('middle', 660, 210, 290), range('near', 760, 150, 380)];
+const ranges = [range('far', 600, 300, 250, 46), range('middle', 690, 235, 330, 42), range('near', 770, 130, 420, 26)];
+
+/** The forest at the foot of the mountains: two rows, the nearer one taller and darker. */
+const forest = [
+  { base: 752, tall: 34, gap: 13 },
+  { base: 812, tall: 64, gap: 25 },
+].map(({ base, tall, gap }, row) => {
+  const random = seeded(`forest ${row}`);
+  const ground = (x: number) => base + Math.sin(x * 0.006 + row * 2) * tall * 0.4;
+  const trees = Array.from({ length: Math.ceil(1500 / gap) }, (_, i) => {
+    const x = -30 + (i + random() * 0.8) * gap;
+    return { x: at(x), y: at(ground(x)), size: ((tall * (0.55 + random() * 0.6)) / 100).toFixed(2) };
+  });
+  return { trees, hill: `M-40 990L${line(Array.from({ length: 26 }, (_, i): Point => [i * 62 - 40, ground(i * 62 - 40) - 2]))}L1510 990Z` };
+});
+
+const sky = seeded('stars');
+/** Dots are lines of no length with round ends. Most stars are faint, and there are fewer near the horizon. */
+const stars = [90, 34, 9].map((n) => Array.from({ length: n }, () => `M${at(sky() * 1440)} ${at(sky() ** 1.5 * 470)}h0`).join(''));
 ---
 <svg class="mountains" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
-  {ranges.map((r, i) => <g class={`range-${i + 1}`}><path class="ridge" d={r.ridge} /><path class="snow" d={r.snow} /></g>)}
+  <defs>
+    {ranges.map((_, i) => (
+      <linearGradient id={`pc-rock-${i}`} class={`range-${i}`} gradientUnits="userSpaceOnUse" x1="0" x2="0" y1={300 + i * 155} y2={640 + i * 95}><stop class="rock" /><stop class="mist" offset="1" /></linearGradient>
+      <linearGradient id={`pc-moon-${i}`} class={`range-${i}`} gradientUnits="userSpaceOnUse" x1="0" x2="0" y1={300 + i * 155} y2={590 + i * 95}><stop class="moon" /><stop class="moon gone" offset="1" /></linearGradient>
+    ))}
+    <linearGradient id="pc-haze" x2="0" y2="1"><stop class="air gone" /><stop class="air" offset="0.62" /></linearGradient>
+    <path id="pc-fir" d="M0-100 6-78 3-79 13-58 6-60 20-36 9-39 26-14 11-17 30 4H-30L-12-17-27-14-9-39-21-36-6-60-14-58-3-79-6-78Z" />
+  </defs>
+  {stars.map((d, i) => <path class="stars" d={d} stroke-width={[1.1, 1.7, 2.6][i]} />)}
+  {ranges.map((r, i) => (
+    <path d={r.ridge} fill={`url(#pc-rock-${i})`} />
+    <path d={r.lit + r.gullies} fill={`url(#pc-moon-${i})`} />
+  ))}
+  <rect class="haze" y="520" width="1440" height="380" fill="url(#pc-haze)" />
+  {forest.map(({ trees, hill }, row) => (
+    <g class={`forest-${row}`}>
+      {trees.map((t) => <use href="#pc-fir" transform={`translate(${t.x} ${t.y})scale(${t.size})`} />)}
+      <path class="hill" d={hill} />
+    </g>
+  ))}
 </svg>
 
 <style>
-  .range-1 { --rock: 34%; --cap: 34%; }
-  .range-2 { --rock: 25%; --cap: 26%; }
-  .range-3 { --rock: 16%; --cap: 17%; }
-  .ridge { fill: color-mix(in oklab, var(--dusk) var(--rock), var(--bg-canvas)); }
-  .snow { fill: color-mix(in oklab, var(--shade) var(--cap), color-mix(in oklab, var(--dusk) var(--rock), var(--bg-canvas))); }
+  /* Further away is paler: more of the evening between here and there. */
+  .range-0 { --rock: 40%; --mist: 58%; --moon: 46%; }
+  .range-1 { --rock: 27%; --mist: 46%; --moon: 34%; }
+  .range-2 { --rock: 17%; --mist: 30%; --moon: 20%; }
+  .rock { stop-color: color-mix(in oklab, var(--night) var(--rock), var(--bg-canvas)); }
+  .mist { stop-color: color-mix(in oklab, var(--night) var(--mist), var(--bg-canvas)); }
+  .moon { stop-color: color-mix(in oklab, var(--shade) var(--moon), color-mix(in oklab, var(--night) var(--rock), var(--bg-canvas))); }
+  .air { stop-color: color-mix(in oklab, var(--night) 66%, var(--bg-canvas)); }
+  .gone { stop-opacity: 0; }
+  .stars { fill: none; stroke: var(--shade); stroke-linecap: round; opacity: 0.55; }
+  .forest-0 { --field: 38%; fill: color-mix(in oklab, var(--night) 24%, var(--bg-canvas)); }
+  .forest-1 { --field: 46%; fill: color-mix(in oklab, var(--night) 9%, var(--bg-canvas)); }
+  .hill { fill: color-mix(in oklab, var(--night) var(--field), var(--bg-canvas)); }
 </style>

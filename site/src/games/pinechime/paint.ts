@@ -7,6 +7,7 @@
  * bell. Colours are read from the page's custom properties, which mix them from the design
  * system's tokens. Terracotta is absent on purpose: it means AI, and nothing here is AI.
  */
+import { seeded } from '../shared.ts';
 import { BUILD } from './song.ts';
 import type { Tree } from './tree.ts';
 
@@ -21,6 +22,11 @@ export interface Palette {
   light: string;
   pine: string;
   shade: string;
+  /** Needles far from the light, and close to it. */
+  deep: string;
+  warm: string;
+  /** Snow that the moon does not reach. */
+  dim: string;
   /** From the lowest note to the highest. Taken by bellColour. */
   bells: string[];
   /** Each colour above, all but gone. Fading to `transparent` would fade through black, and leave a dark ring around every glow. */
@@ -39,13 +45,14 @@ export function readPalette(el: Element): Palette {
   };
   const plain = matchMedia('(forced-colors: active)').matches;
   const colours = plain
-    ? { ink: 'CanvasText', quiet: 'GrayText', ground: 'Canvas', light: 'Highlight', pine: 'GrayText', shade: 'CanvasText', bells: ['CanvasText'] }
+    ? { ink: 'CanvasText', quiet: 'GrayText', ground: 'Canvas', light: 'Highlight', pine: 'GrayText', shade: 'CanvasText', deep: 'Canvas', warm: 'GrayText', dim: 'Canvas', bells: ['CanvasText'] }
     : {
         ink: read('var(--ink-primary)'), quiet: read('var(--ink-secondary)'), ground: read('var(--bg-canvas)'),
         light: read('var(--light)'), pine: read('var(--pine)'), shade: read('var(--shade)'),
+        deep: read('color-mix(in oklab, var(--pine) 26%, var(--bg-canvas))'), warm: read('color-mix(in oklab, var(--pine) 58%, var(--light))'), dim: read('color-mix(in oklab, var(--shade) 44%, var(--snow))'),
         bells: Array.from({ length: 9 }, (_, i) => read(`color-mix(in oklch, var(--low), var(--high) ${i * 12.5}%)`)),
       };
-  const faint = new Map([...colours.bells, colours.light, colours.quiet, colours.pine].map((c) => [c, read(`color-mix(in srgb, ${c} 1%, transparent)`)]));
+  const faint = new Map([...colours.bells, colours.light, colours.quiet, colours.ground, colours.ink].map((c) => [c, read(`color-mix(in srgb, ${c} 1%, transparent)`)]));
   probe.remove();
   return { ...colours, faint, plain };
 }
@@ -123,35 +130,98 @@ const disc = (ctx: Ctx, x: number, y: number, r: number) => {
 /** Half the width of the pine at the lower edge of branch k. */
 const reach = (p: Place, k: number, rows: number, bells: number) => ((bells * p.column) / 2 + p.r * 0.3) * (0.5 + 0.55 * Math.min(1, k / rows));
 
+/** Fades from one colour to nothing, or the other way round, along a line or from a middle. */
+function fade(ctx: Ctx, color: Palette, tone: string, from: [number, number], to: [number, number], stops: number[]) {
+  const g = ctx.createLinearGradient(...from, ...to);
+  stops.forEach((full, i) => g.addColorStop(i / (stops.length - 1), full ? tone : color.faint.get(tone)!));
+  return g;
+}
+
+const BOUGH = [560, 200];
 /**
- * The pine, one tier of needles for each branch: green where the lantern reaches, and
+ * One bough, from the trunk at the left to its tip at the right: twigs on both sides of a
+ * stem that bows under the snow, and needles on every twig. The whole pine is made of it.
+ */
+function bough(needles: string[], snow: string, thick: number) {
+  const c = document.createElement('canvas');
+  [c.width, c.height] = BOUGH;
+  const ctx = c.getContext('2d')!;
+  const random = seeded('bough');
+  ctx.lineCap = 'round';
+  const stroke = (x: number, y: number, dx: number, dy: number, tone: string, width: number) => {
+    ctx.strokeStyle = tone;
+    ctx.lineWidth = width;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + dx, y + dy);
+    ctx.stroke();
+  };
+  for (let i = 0; i < 76; i++) {
+    const t = i / 76;
+    const [x, y] = [t * 520, 62 + t * t * 46];
+    const side = i % 2 ? 1 : -1;
+    // Twigs are longest a third of the way out, and all of them lean towards the tip.
+    const long = (30 + 92 * Math.sin(Math.min(1, t * 1.3 + 0.16) * Math.PI)) * (0.75 + random() * 0.4);
+    const [dx, dy] = [long * 0.72, long * (side > 0 ? 0.62 : -0.3) + long * 0.12];
+    for (let n = 0; n < 15; n++) {
+      const u = n / 15;
+      const [nx, ny] = [x + dx * u, y + dy * u + u * u * long * 0.12];
+      for (const way of [-1, 1]) stroke(nx, ny, 9 + random() * 9, way * (6 + random() * 8) * (1 - u * 0.5) + 5, needles[(random() * needles.length) | 0], 2.4);
+    }
+    // Snow lies on top, in lumps.
+    for (let n = 0; n < 5; n++) {
+      const u = random() * 0.8;
+      if (random() < 0.62) stroke(x + dx * u, y + dy * u - 5, 5 + random() * 13, 1 + random() * 3, snow, thick * (0.5 + random()));
+    }
+  }
+  return c;
+}
+let boughs: { by: Palette; dark: HTMLCanvasElement; bright: HTMLCanvasElement } | undefined;
+
+/**
+ * The pine, one tier of boughs for each branch: green and warm where the lantern reaches, and
  * nearly night below. `glee` (0 to 1) makes the lantern burn brighter.
  */
 export function pine(ctx: Ctx, p: Place, rows: number, bells: number, light: number, color: Palette, glee: number) {
   const top = tip(p);
+  const lampY = lamp(p);
+  if (boughs?.by !== color) boughs = { by: color, dark: bough([color.deep, color.ground], color.deep, 6), bright: bough([color.pine, color.warm, color.deep], color.shade, 5) };
+  const tall = p.row * 1.12;
+  /** Hangs a bough with its foot at x, y and its tip at tx, ty. `full`: how thick it may be for its length. */
+  const hangs = (x: number, y: number, tx: number, ty: number, bright: number, full: number) => {
+    const [dx, dy] = [tx - x, ty - y];
+    const long = Math.hypot(dx, dy);
+    ctx.save();
+    ctx.translate(x, y);
+    // Mirrored on the left, so that the snow is always on top.
+    ctx.scale(dx < 0 ? -1 : 1, 1);
+    ctx.rotate(Math.atan2(dy, Math.abs(dx)) - 0.1);
+    const high = Math.min(tall, long * full);
+    const at = [0, -high * 0.31, long * 1.05, high] as const;
+    ctx.globalAlpha = 1;
+    ctx.drawImage(boughs!.dark, ...at);
+    // Light grows weaker with every step away from the lantern.
+    ctx.globalAlpha = bright / (1 + (Math.hypot(tx - p.mid, (ty - lampY) * 1.2) / (p.row * (3 + glee))) ** 2);
+    if (bright) ctx.drawImage(boughs!.bright, ...at);
+    ctx.restore();
+  };
   ctx.globalAlpha = 1;
   ctx.fillStyle = color.ground;
   ctx.fillRect(p.mid - p.r * 0.35, p.foot - p.row * 0.4, p.r * 0.7, p.row * 0.4 + 14);
   // From the ground up, so that each tier lies over the one below it.
-  for (let k = Math.ceil(rows); k >= 1; k--) {
+  // The last one is only half a tier, and makes the point.
+  for (let k = Math.ceil(rows); k > 0; k = k > 1 ? k - 1 : k - 0.55) {
     const low = Math.min(p.foot, p.crown + k * p.row);
-    const wide = reach(p, k, rows, bells);
-    const high = k === 1 ? top : p.crown + (k - 1.3) * p.row;
-    const narrow = k === 1 ? 0 : reach(p, k - 1, rows, bells) * 0.42;
-    const teeth = Math.max(4, Math.round(wide / 26));
-    ctx.beginPath();
-    ctx.moveTo(p.mid - narrow, high);
-    ctx.quadraticCurveTo(p.mid - wide * 0.55, low - p.row * 0.42, p.mid - wide, low);
-    for (let i = 0; i < teeth; i++) {
-      const [x, next] = [p.mid - wide + (i * 2 * wide) / teeth, p.mid - wide + ((i + 1) * 2 * wide) / teeth];
-      const sag = Math.sin(((i + 0.5) / teeth) * Math.PI) * p.row * 0.1;
-      ctx.quadraticCurveTo((x + next) / 2, low - p.row * 0.16 + sag, next, low + (i + 1 < teeth ? Math.sin(((i + 1) / teeth) * Math.PI) * p.row * 0.1 : 0));
-    }
-    ctx.quadraticCurveTo(p.mid + wide * 0.55, low - p.row * 0.42, p.mid + narrow, high);
-    ctx.closePath();
+    const wide = reach(p, k, rows, bells) * (k < 1 ? 0.3 : 1);
+    const high = k < 1 ? top : p.crown + (k - 1.3) * p.row;
     const bright = Math.max(0, Math.min(1, light - k + 1));
+    ctx.beginPath();
+    ctx.moveTo(p.mid, high);
+    ctx.lineTo(p.mid - wide * 0.7, low - p.row * 0.22);
+    ctx.lineTo(p.mid + wide * 0.7, low - p.row * 0.22);
+    ctx.closePath();
     ctx.globalAlpha = 1;
-    ctx.fillStyle = color.ground;
+    ctx.fillStyle = color.deep;
     ctx.fill();
     if (color.plain) {
       ctx.strokeStyle = color.pine;
@@ -161,37 +231,45 @@ export function pine(ctx: Ctx, p: Place, rows: number, bells: number, light: num
       ctx.setLineDash([]);
       continue;
     }
-    ctx.fillStyle = color.pine;
-    ctx.globalAlpha = 0.16 + bright * 0.5;
-    ctx.fill();
-    // Snow lies along the edge of each branch.
-    ctx.strokeStyle = color.shade;
-    ctx.lineWidth = 1.5;
-    ctx.globalAlpha = 0.14 + bright * 0.36;
-    ctx.stroke();
+    // The outer boughs first, then nearer and nearer to whoever looks.
+    const n = 8;
+    for (let i = n; i >= 0; i--) for (const side of [-1, 1]) {
+      const u = (side * i) / n;
+      const up = (i % 2) * p.row * 0.24;
+      hangs(p.mid + u * wide * 0.1, high + (low - high) * (k < 1 ? 0.42 : 0.34) - up, p.mid + u * wide * (i % 2 ? 0.9 : 1), low + (1 - u * u) * p.row * 0.1 - up, bright, k < 1 ? 0.36 : 0.8);
+    }
+    // The youngest shoot stands up behind the lantern.
+    if (k < 1) hangs(p.mid, low, p.mid, top - p.row * 0.2, 1, 0.24);
+    // The tier above will throw its shadow here. It falls on needles only.
+    ctx.globalCompositeOperation = 'source-atop';
+    ctx.globalAlpha = 0.8;
+    ctx.fillStyle = fade(ctx, color, color.ground, [0, high + p.row * 0.3], [0, high + p.row * 0.95], [1, 0]);
+    if (k >= 1) ctx.fillRect(p.mid - wide, high, wide * 2, p.row * 1.3);
+    ctx.globalCompositeOperation = 'source-over';
   }
-  // The light itself: a pool as deep as it reaches, and it ends where the dark begins.
   if (!color.plain) {
-    const y = lamp(p);
-    const deep = p.edge - y;
+    // The light itself: strong at the lantern, and gone where the dark begins.
     const wide = (bells * p.column) / 2 + p.r * 2;
+    const deep = p.edge - lampY;
     ctx.save();
-    ctx.translate(p.mid, y);
+    ctx.translate(p.mid, lampY);
     ctx.scale(wide / deep, 1);
-    const pool = ctx.createRadialGradient(0, 0, 0, 0, 0, deep * 1.12);
-    pool.addColorStop(0, color.light);
-    pool.addColorStop(1, color.faint.get(color.light)!);
-    ctx.fillStyle = pool;
-    ctx.globalAlpha = 0.3 + glee * 0.16;
-    ctx.beginPath();
-    ctx.arc(0, 0, deep * 1.12, 0, TAU);
-    ctx.fill();
+    for (const [size, alpha] of [[1.1, 0.2], [0.6, 0.22]]) glow(ctx, color, color.light, 0, 0, deep * size, alpha + glee * 0.08);
     ctx.restore();
+    // Behind the pine: its shadow on the snow, and a little light around it.
+    ctx.globalCompositeOperation = 'destination-over';
+    ctx.save();
+    ctx.translate(p.mid, p.foot + 6);
+    ctx.scale(1, 0.09);
+    glow(ctx, color, color.ground, 0, 0, wide * 0.95, 0.9);
+    glow(ctx, color, color.light, 0, 0, wide * 1.8, 0.2);
+    ctx.restore();
+    ctx.globalCompositeOperation = 'source-over';
   }
   ctx.strokeStyle = color.light;
-  ctx.lineWidth = 1.5;
-  ctx.globalAlpha = 0.55;
-  ctx.setLineDash([2, 8]);
+  ctx.lineWidth = 1.4;
+  ctx.globalAlpha = 0.7;
+  ctx.setLineDash([1, 9]);
   ctx.beginPath();
   const half = (bells * p.column) / 2 + p.r;
   ctx.moveTo(p.mid - half, p.edge - p.row * 0.12);
@@ -200,28 +278,30 @@ export function pine(ctx: Ctx, p: Place, rows: number, bells: number, light: num
   ctx.setLineDash([]);
 }
 
-/** The lantern at the top of the pine. */
+/** The lantern at the top of the pine: a roof, four panes and a flame. */
 export function lantern(ctx: Ctx, p: Place, color: Palette, glee: number) {
-  const [x, y] = [p.mid, lamp(p) - p.r * 0.35];
-  const s = Math.max(6, p.r * 0.42);
-  glow(ctx, color, color.light, x, y, s * 6, 0.5 + glee * 0.3);
+  const s = Math.max(7, p.r * 0.52);
+  const [x, y] = [p.mid, lamp(p) - s * 0.9];
+  glow(ctx, color, color.light, x, y, s * 7, 0.5 + glee * 0.2);
+  glow(ctx, color, color.light, x, y, s * 2.6, 0.9);
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(s, s);
   ctx.globalAlpha = 1;
   ctx.fillStyle = color.light;
-  ctx.fillRect(x - s * 0.6, y - s * 0.75, s * 1.2, s * 1.5);
-  ctx.strokeStyle = color.ground;
-  ctx.lineWidth = Math.max(1.2, s * 0.18);
-  ctx.strokeRect(x - s * 0.6, y - s * 0.75, s * 1.2, s * 1.5);
-  ctx.beginPath();
-  ctx.moveTo(x - s * 0.85, y - s * 0.75);
-  ctx.lineTo(x, y - s * 1.5);
-  ctx.lineTo(x + s * 0.85, y - s * 0.75);
-  ctx.closePath();
-  ctx.fillStyle = color.ground;
-  ctx.fill();
-  ctx.strokeStyle = color.light;
-  ctx.lineWidth = 1;
-  ctx.stroke();
+  ctx.fillRect(-0.62, -0.8, 1.24, 1.6);
+  ctx.fillStyle = color.ink;
+  ctx.fill(new Path2D('M0-.3Q.36 .3 0 .64-.36 .3 0-.3Z'));
+  ctx.fillStyle = ctx.strokeStyle = color.ground;
+  ctx.lineWidth = 0.14;
+  ctx.stroke(new Path2D('M-.66-.8H.66V.8H-.66ZM-.28-.8V.8M.28-.8V.8M0-1.58A.2 .2 0 1 1 .01-1.58'));
+  ctx.fill(new Path2D('M-1.05-.74Q-.3-1-.16-1.6H.16Q.3-1 1.05-.74ZM-.88 .78H.88v.24H-.88Z'));
+  ctx.restore();
 }
+
+/** The flame is never quite still. */
+export const flicker = (ctx: Ctx, p: Place, color: Palette, time: number) =>
+  glow(ctx, color, color.light, p.mid, lamp(p) - p.r * 0.5, p.row * (2.1 + Math.sin(time * 2.3) * 0.12 + Math.sin(time * 5.9) * 0.07), 0.24);
 
 /** The Christmas touch: a star on the tip, and small lights along the branches. */
 export function christmas(ctx: Ctx, p: Place, rows: number, bells: number, color: Palette, time: number) {
@@ -244,16 +324,13 @@ export function christmas(ctx: Ctx, p: Place, rows: number, bells: number, color
   const [x, y] = [p.mid, tip(p) - 4];
   const s = Math.max(9, p.r * 0.62);
   glow(ctx, color, color.light, x, y, s * 3.4, 0.75);
-  ctx.beginPath();
-  for (let i = 0; i < 10; i++) {
-    const a = (i / 10) * TAU - Math.PI / 2;
-    const r = i % 2 ? s * 0.44 : s;
-    ctx.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r);
-  }
-  ctx.closePath();
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(s, s);
   ctx.globalAlpha = 1;
   ctx.fillStyle = color.light;
-  ctx.fill();
+  ctx.fill(new Path2D('M0-1 .2-.2 .8 0 .2 .2 0 1.3-.2 .2-.8 0-.2-.2Z'));
+  ctx.restore();
 }
 
 /** One bell as it hangs right now. */
@@ -277,62 +354,66 @@ export function cords(ctx: Ctx, tree: Tree, hung: Hung[], here: number[], p: Pla
   here.forEach((i) => {
     const b = hung[i];
     const bright = calls[i] > 0.05;
-    ctx.strokeStyle = bright ? color.light : color.shade;
-    ctx.lineWidth = bright ? 1.6 + calls[i] * 1.8 : 1.6;
-    ctx.globalAlpha = bright ? 0.45 + calls[i] * 0.55 : 0.3 + b.light * 0.45;
     ctx.beginPath();
     ctx.moveTo(b.hx, b.hy);
     if (tree.up[i] < 0) ctx.quadraticCurveTo(b.x + (b.hx - b.x) * 0.2, b.hy, b.x, b.y - p.r);
     else ctx.bezierCurveTo(b.hx + (b.x - b.hx) * 0.75, b.hy + p.r * 0.2, b.x, b.y - p.row * 0.62, b.x, b.y - p.r);
+    // Dark under light, so that every cord can be followed across the needles.
+    ctx.strokeStyle = color.ground;
+    ctx.lineWidth = 3.6;
+    ctx.globalAlpha = 0.4;
+    ctx.stroke();
+    ctx.strokeStyle = bright ? color.light : color.shade;
+    ctx.lineWidth = bright ? 1.6 + calls[i] * 1.8 : 1.5;
+    ctx.globalAlpha = bright ? 0.45 + calls[i] * 0.55 : 0.35 + b.light * 0.45;
     ctx.stroke();
   });
 }
 
-export function bell(ctx: Ctx, b: Hung, r: number, color: string, palette: Palette) {
-  glow(ctx, palette, color, b.x, b.y, r * 2.4, b.light * 0.24 + b.lit * 0.3);
-  glow(ctx, palette, palette.light, b.x, b.y, r * 3.2, b.lit * 0.6);
+export function bell(ctx: Ctx, b: Hung, p: Place, color: string, palette: Palette) {
+  const r = p.r;
+  glow(ctx, palette, color, b.x, b.y, r * 2.6, b.light * 0.3 + b.lit * 0.3);
+  glow(ctx, palette, palette.light, b.x, b.y, r * 3.6, b.lit * 0.7);
   ctx.save();
   ctx.translate(b.x, b.y - r);
   ctx.rotate(b.swing);
   ctx.translate(0, r);
+  // From here on the bell is 1 wide on each side. Its bright side is the one that faces the lantern.
+  ctx.scale(b.x < p.mid ? -r : r, r);
+  const metal = b.light > 0.5 ? palette.light : palette.quiet;
+  ring(ctx, 0, -1.02, 0.15, 0.5 + b.light * 0.5, metal, 0.09);
+  ctx.fillStyle = metal;
+  disc(ctx, 0, 0.78, 0.17);
+  ctx.fill();
+  const body = new Path2D('M-1 .56C-.6 .36-.68 .02-.6-.4-.5-.82-.26-.94 0-.94 .26-.94 .5-.82 .6-.4 .68 .02 .6 .36 1 .56Q0 .92-1 .56Z');
+  const coat = (style: string | CanvasGradient, alpha: number) => {
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = style;
+    ctx.fill(body);
+  };
   // The ground first, so that no cord shows through.
-  ctx.globalAlpha = 1;
-  ctx.fillStyle = b.light > 0.5 ? palette.light : palette.quiet;
-  disc(ctx, 0, r * 0.76, r * 0.17);
-  ctx.fill();
-  ctx.beginPath();
-  ctx.moveTo(-r, r * 0.55);
-  ctx.bezierCurveTo(-r * 0.62, r * 0.3, -r * 0.8, -r * 0.92, 0, -r * 0.95);
-  ctx.bezierCurveTo(r * 0.8, -r * 0.92, r * 0.62, r * 0.3, r, r * 0.55);
-  ctx.quadraticCurveTo(0, r * 0.86, -r, r * 0.55);
-  ctx.fillStyle = palette.ground;
-  ctx.fill();
+  coat(palette.ground, 1);
   if (!palette.plain) {
-    const body = ctx.createLinearGradient(0, -r, 0, r * 0.9);
-    body.addColorStop(0, color);
-    body.addColorStop(1, palette.faint.get(color)!);
-    ctx.fillStyle = color;
-    ctx.globalAlpha = 0.04 + b.light * 0.4;
-    ctx.fill();
-    ctx.fillStyle = body;
-    ctx.globalAlpha = 0.08 + b.light * 0.72;
-    ctx.fill();
+    // Metal: its colour, dark where it turns away, a sharp shine, and the lantern from above.
+    coat(color, 0.1 + b.light * 0.75);
+    coat(fade(ctx, palette, palette.ground, [-0.5, 0], [0.9, 0], [0, 0, 1]), 0.4 + b.light * 0.5);
+    coat(fade(ctx, palette, palette.ground, [-1, 0], [-0.3, 0], [1, 0]), 0.7);
+    coat(fade(ctx, palette, palette.ink, [-0.46, 0], [-0.08, -0.05], [0, 1, 0]), 0.1 + b.light * 0.6);
+    coat(fade(ctx, palette, palette.light, [0, -1], [0, 0.1], [1, 0]), b.light * 0.3);
   }
-  ctx.fillStyle = palette.ink;
-  ctx.globalAlpha = b.lit * 0.6;
-  ctx.fill();
-  ctx.globalAlpha = 0.5 + b.light * 0.5;
+  coat(palette.ink, b.lit * 0.5);
+  ctx.globalAlpha = 0.45 + b.light * 0.2;
   ctx.strokeStyle = b.lit > 0.4 ? palette.ink : b.light > 0.5 ? color : palette.quiet;
-  ctx.lineWidth = 1.6;
-  if (palette.plain && b.light < 0.5) ctx.setLineDash([3, 3]);
-  ctx.stroke();
+  ctx.lineWidth = palette.plain ? 0.06 : 0.04;
+  if (palette.plain && b.light < 0.5) ctx.setLineDash([0.1, 0.1]);
+  ctx.stroke(body);
   ctx.setLineDash([]);
-  // A line around it, as bells have.
-  ctx.beginPath();
-  ctx.moveTo(-r * 0.68, r * 0.12);
-  ctx.quadraticCurveTo(0, r * 0.34, r * 0.68, r * 0.12);
-  ctx.lineWidth = 1;
-  ctx.stroke();
+  // Two lines around it and a bright lip, as bells have.
+  ctx.strokeStyle = metal;
+  ctx.globalAlpha = 0.25 + b.light * 0.5;
+  ctx.stroke(new Path2D('M-.6-.34Q0-.12 .6-.34M-.66 .2Q0 .44 .66 .2'));
+  ctx.lineWidth = 0.1;
+  ctx.stroke(new Path2D('M-.94 .53Q0 .87 .94 .53'));
   ctx.restore();
   // It is called and cannot hear: a ring that closes in as the flake comes down.
   if (b.need) ring(ctx, b.x, b.y, r * (2.4 - b.need * 1), 0.3 + b.need * 0.7, palette.light, 2.2);
@@ -360,10 +441,10 @@ export function snowfall(ctx: Ctx, notes: { x: number; away: number; color: stri
   ctx.lineCap = 'round';
   for (const n of notes) {
     const y = p.crown - 8 - n.away * p.gap;
-    glow(ctx, color, n.dark ? color.light : n.color, n.x, y, s * 2.2, n.dark ? 0.6 : 0.4);
+    glow(ctx, color, n.dark ? color.light : n.color, n.x, y, s * 2.4, n.dark ? 0.55 : 0.35);
     ctx.globalAlpha = 1;
     ctx.strokeStyle = n.dark ? color.light : n.color;
-    ctx.lineWidth = n.dark ? 2.4 : 1.8;
+    ctx.lineWidth = n.dark ? 2 : 1.4;
     flake(ctx, n.x, y, s, time * 0.4 + n.x);
   }
   ctx.lineCap = 'butt';
@@ -380,15 +461,25 @@ export function clouds(ctx: Ctx, w: number, p: Place, sees: number, time: number
   }
 }
 
-/** Snow that is only weather: small, faint, and behind everything. */
-export function weather(ctx: Ctx, w: number, h: number, time: number, color: Palette) {
+/**
+ * Snow that is only weather: small and slow far away, larger and faster near by. What passes
+ * the lantern catches its light. The flakes from `from` on are so near that they are a blur.
+ */
+export function weather(ctx: Ctx, w: number, h: number, time: number, color: Palette, p: Place, from: number, to: number) {
   if (color.plain) return;
-  ctx.fillStyle = color.shade;
-  for (let i = 0; i < 26; i++) {
-    const x = ((i * 0.618 + Math.sin(time * 0.15 + i) * 0.012) % 1) * w;
-    const y = (time * (10 + ((i * 7) % 9)) + i * 131) % h;
-    ctx.globalAlpha = 0.16 + (i % 3) * 0.08;
-    disc(ctx, x, y, 0.9 + (i % 3) * 0.45);
+  for (let i = from; i < to; i++) {
+    const near = (i % 10) / 10 + (i > 69 ? 1 : 0);
+    const x = ((i * 0.618 + Math.sin(time * 0.15 + i) * 0.012 * (1 + near)) % 1) * w;
+    const y = ((time * (9 + near * 22) + i * 131) % (h + 60)) - 30;
+    const warm = Math.max(0, 1 - Math.hypot(x - p.mid, y - p.crown) / (p.row * 3.4));
+    const tone = warm > 0.2 ? color.light : color.ink;
+    if (near >= 1) {
+      glow(ctx, color, tone, x, y, near * p.r * 0.45, 0.16 + warm * 0.2);
+      continue;
+    }
+    ctx.globalAlpha = 0.14 + near * 0.3 + warm * 0.4;
+    ctx.fillStyle = tone;
+    disc(ctx, x, y, 0.6 + near * 1.2);
     ctx.fill();
   }
 }
@@ -431,9 +522,11 @@ export function snowman(ctx: Ctx, box: Box, snow: number, hop: number, melt: num
     disc(ctx, 0, y, r);
     ctx.fill();
     if (!color.plain) {
-      const round = ctx.createRadialGradient(-r * 0.35, y - r * 0.4, r * 0.1, 0, y, r * 1.05);
+      // Lit by the moon, and dark below.
+      const round = ctx.createRadialGradient(-r * 0.45, y - r * 0.5, 0, -r * 0.2, y - r * 0.2, r * 1.25);
       round.addColorStop(0, color.ink);
-      round.addColorStop(1, color.shade);
+      round.addColorStop(0.4, color.shade);
+      round.addColorStop(1, color.dim);
       ctx.fillStyle = round;
       ctx.fill();
     } else {
@@ -465,53 +558,35 @@ export function snowman(ctx: Ctx, box: Box, snow: number, hop: number, melt: num
   ball(-base * 0.94, base);
   if (belly) ball(heart, mid);
   ball(face, head);
-  ctx.fillStyle = color.plain ? color.ink : color.ground;
-  ctx.globalAlpha = 1;
-  for (const [dx, dy, r] of [[-0.34, -0.18, 0.12], [0.34, -0.18, 0.12]]) {
-    disc(ctx, head * dx, face + head * dy, head * r);
-    ctx.fill();
-  }
-  ctx.strokeStyle = ctx.fillStyle;
-  ctx.lineWidth = Math.max(1, head * 0.07);
-  ctx.beginPath();
-  ctx.arc(0, face + head * 0.12, head * 0.5, 0.35, Math.PI - 0.35);
-  ctx.stroke();
-  for (let i = 0; i < 3 && belly; i++) {
-    ctx.globalAlpha = belly;
-    disc(ctx, 0, heart - mid * 0.35 + i * mid * 0.4, size * 0.012);
-    ctx.fill();
-  }
-  ctx.globalAlpha = 1;
-  ctx.fillStyle = color.light;
-  ctx.beginPath();
-  ctx.moveTo(-head * 0.04, face - head * 0.02);
-  ctx.lineTo(head * 0.95, face + head * 0.2);
-  ctx.lineTo(-head * 0.04, face + head * 0.28);
-  ctx.fill();
+  const coal = color.plain ? color.ink : color.ground;
+  const mark = (path: string, tone: string, width = 0) => {
+    ctx.fillStyle = ctx.strokeStyle = tone;
+    ctx.lineWidth = width;
+    if (width) ctx.stroke(new Path2D(path));
+    else ctx.fill(new Path2D(path));
+  };
+  // From here on the head is 1 wide on each side, and its middle is at 0, 0.
+  ctx.translate(0, face);
+  ctx.scale(head, head);
+  ctx.lineCap = 'round';
+  mark('M-.3-.16h.01M.3-.16h.01', coal, 0.16);
+  mark('M-.32 .36Q0 .66 .32 .36', coal, 0.05);
+  mark('M-.04-.02 .7 .16-.04 .18Z', color.light);
+  ctx.globalAlpha = belly;
+  mark('M0 1.3h.01M0 1.8h.01M0 2.3h.01', coal, 0.15);
+  ctx.lineCap = 'butt';
   if (scarf) {
     ctx.globalAlpha = scarf;
-    ctx.strokeStyle = color.bells[color.bells.length >> 2];
-    ctx.lineWidth = head * 0.42;
-    ctx.beginPath();
-    ctx.ellipse(0, face + head * 0.78, head * 0.72, head * 0.2, 0, 0, Math.PI);
-    ctx.moveTo(-head * 0.42, face + head * 0.85);
-    ctx.lineTo(-head * 0.6, face + head * 1.9);
-    ctx.stroke();
+    mark('M.72 .78A.72 .2 0 0 1-.72 .78M-.42 .85-.6 1.9', color.bells[color.bells.length >> 2], 0.42);
   }
   if (hat) {
-    const y = face - head * 0.68 - (1 - hat) * head;
     ctx.globalAlpha = hat;
-    ctx.fillStyle = color.ground;
-    ctx.strokeStyle = color.plain ? color.ink : color.quiet;
-    ctx.lineWidth = 1.2;
-    for (const [w, h, up] of [[1.05, 0.2, 0], [0.66, 0.95, 0.95]]) {
-      ctx.beginPath();
-      ctx.rect(-head * w, y - head * up, head * w * 2, head * h);
-      ctx.fill();
-      ctx.stroke();
+    ctx.translate(0, hat - 1.68);
+    for (const path of ['M-1.05 0H1.05V.2H-1.05Z', 'M-.66-.95H.66V0H-.66Z']) {
+      mark(path, color.ground);
+      mark(path, color.plain ? color.ink : color.quiet, 0.04);
     }
-    ctx.fillStyle = color.light;
-    ctx.fillRect(-head * 0.64, y - head * 0.26, head * 1.28, head * 0.2);
+    mark('M-.64-.26H.64v.2H-.64Z', color.light);
   }
   ctx.restore();
 }

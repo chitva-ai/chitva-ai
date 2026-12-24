@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Mountains from '../../games/pinechime/Mountains.astro';
+import { HINTS, IDEAS } from '../../games/pinechime/words';
 
 /**
  * Pinechime, the third game: about keeping what you need within reach. The page is markup
@@ -14,7 +15,7 @@ const levels = [
   { id: 'beginner', name: 'Beginner', body: 'Starts with three bells, and the first verse waits for you.' },
   { id: 'advanced', name: 'Advanced', body: 'Two flakes at once, and more bells than the lantern can light.' },
   { id: 'expert', name: 'Expert', body: 'Low clouds hide each flake until late. But the tune comes round again.' },
-];
+] as const;
 ---
 <BaseLayout
   immersive
@@ -64,6 +65,7 @@ const levels = [
 
     <section class="pc-desk" data-pc="desk" aria-label="The tune" hidden>
       <p class="pc-hint" data-pc="hint"></p>
+      {levels.map((l) => <ul data-hints={l.id} hidden>{HINTS[l.id].map((hint) => <li>{hint}</li>)}</ul>)}
       <div class="pc-actions">
         <button class="cv-button cv-button--primary" type="button" data-pc="go">Next</button>
         <button class="cv-button cv-button--primary" type="button" data-pc="retry">Try this verse again</button>
@@ -107,7 +109,8 @@ const levels = [
       </div>
       <details class="pc-more" data-pc="reflection">
         <summary>What was I really doing?</summary>
-        <div data-pc="ideas"></div>
+        <p data-pc="habits"></p>
+        {levels.map((l) => <div data-ideas={l.id} hidden>{IDEAS[l.id].map((idea) => <p>{idea}</p>)}</div>)}
         <ul class="pc-links">
           <li><a href="https://visualgo.net/en/avl" target="_blank" rel="noopener">See a tree balance itself<span class="visually-hidden">, opens in a new tab</span></a> <span>VisuAlgo, interactive, best on a wide screen</span></li>
           <li><a href="https://www.youtube.com/watch?v=U1JYwHcFfso" target="_blank" rel="noopener">Go deeper into balanced trees<span class="visually-hidden">, opens in a new tab</span></a> <span>MIT lecture on YouTube, 54 min</span></li>
@@ -145,8 +148,9 @@ const levels = [
     /* The evening: its sky, snow in the shade, and the pine. */
     --dusk: color-mix(in oklch longer hue, var(--accent-secondary) 42%, var(--semantic-success));
     --shade: color-mix(in oklab, var(--low) 34%, var(--ink-primary));
+    --night: color-mix(in oklab, var(--low) 46%, var(--dusk));
     --pine: color-mix(in oklab, var(--semantic-success) 78%, var(--bg-canvas));
-    --snow: color-mix(in oklab, var(--dusk) 26%, color-mix(in oklab, var(--shade) 9%, var(--bg-canvas)));
+    --snow: color-mix(in oklab, var(--night) 26%, color-mix(in oklab, var(--shade) 9%, var(--bg-canvas)));
     position: fixed;
     inset: 0;
     display: grid;
@@ -166,18 +170,23 @@ const levels = [
   /* ── Sky, mountains and snow ── */
   .pc-sky, .pc-canvas, .pc-ground { position: fixed; inset: 0; inline-size: 100%; block-size: 100%; pointer-events: none; }
 
+  /* Moonlight on the horizon: cold, so that the lantern is the one warm thing here. */
   .pc-sky {
     background: linear-gradient(
-      color-mix(in oklab, var(--dusk) 12%, var(--bg-canvas)),
-      color-mix(in oklab, var(--dusk) 34%, var(--bg-canvas)) 42%,
-      color-mix(in oklab, var(--light) 30%, color-mix(in oklab, var(--dusk) 40%, var(--bg-canvas))) 70%
+      color-mix(in oklab, var(--night) 9%, var(--bg-canvas)),
+      color-mix(in oklab, var(--night) 36%, var(--bg-canvas)) 40%,
+      color-mix(in oklab, var(--night) 78%, var(--bg-canvas)) 72%
     );
 
-    & :global(.mountains) { inline-size: 100%; block-size: 100%; fill: revert-layer; stroke: none; }
+    /* They stand where the snow begins, however much of the screen is below it. */
+    & :global(.mountains) { inline-size: 100%; block-size: calc(100% - max(0px, var(--ground) - 10vh)); fill: revert-layer; stroke: none; }
   }
 
   .pc-ground {
     inset-block-start: auto;
+    /* Wider than the screen, so that it bends and never ends. */
+    inset-inline: -20%;
+    inline-size: 140%;
     block-size: var(--ground);
     background: linear-gradient(color-mix(in oklab, var(--shade) 34%, var(--snow)), var(--snow) 4rem);
     border-start-start-radius: 40% 1.5rem;
@@ -449,10 +458,10 @@ const levels = [
 
   /* The title and the end have a panel in place of the desk. */
   .pc[data-mode='title'] {
-    grid-template: auto minmax(11rem, 1fr) auto / minmax(0, 1fr);
+    grid-template: auto minmax(max(11rem, 42vh), 1fr) auto / minmax(0, 1fr);
     grid-template-areas: 'bar' 'stage' 'foot';
 
-    & .pc-man { grid-area: stage; place-self: end; inline-size: 5rem; block-size: min(8rem, 60%); }
+    & .pc-man { grid-area: stage; place-self: end; inline-size: 4rem; block-size: min(7rem, 45%); }
     & .pc-count { display: none; }
   }
   .pc[data-mode='end'] {
@@ -464,10 +473,20 @@ const levels = [
     & .pc-count { display: none; }
   }
 
+  /* The scene comes up out of the dark, and what follows a round comes in softly. The title never waits for it. */
+  @media (prefers-reduced-motion: no-preference) {
+    .pc-canvas { animation: pc-dawn 1.8s var(--ease-out) backwards; }
+    .pc-desk, .pc-end { transition: opacity 0.5s var(--ease-out), translate 0.5s var(--ease-out); }
+    @starting-style {
+      .pc-desk, .pc-end { opacity: 0; translate: 0 0.5rem; }
+    }
+  }
+  @keyframes pc-dawn { from { opacity: 0; } }
+
   /* ── Wide or short screens ── */
   @media (min-width: 56rem) {
     .pc {
-      grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) clamp(11rem, 20vw, 18rem);
+      grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) clamp(11rem, 16vw, 14rem);
       grid-template-areas: 'bar bar' 'stage man' 'foot man';
     }
     .pc-man { padding-block-start: 30vh; }
@@ -482,7 +501,7 @@ const levels = [
       column-gap: var(--space-8);
 
       & .pc-panel { align-self: safe center; justify-self: end; inline-size: min(100%, 30rem); }
-      & .pc-man { inline-size: 7rem; padding: 0; }
+      & .pc-man { inline-size: 6rem; padding: 0; }
     }
     .pc[data-mode='end'] {
       grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1.4fr);
