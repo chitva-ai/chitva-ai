@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
-import { GAMES, LIVE } from '../src/games/registry.ts';
+import { GAMES, LIVE, SHOWN } from '../src/games/registry.ts';
 import { suggest, understand } from '../src/games/discover.ts';
 import * as dawnline from '../src/games/dawnline/night.ts';
 import * as wheelsong from '../src/games/wheelsong/skies.ts';
@@ -38,6 +38,14 @@ test('every way into a game is a button on its title screen, and has reasons wor
 test('pictures on one page never share an id', () => {
   const ids = GAMES.flatMap(({ id }) => [...read(`src/games/${id}/Preview.astro`).matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]));
   assert.equal(new Set(ids).size, ids.length);
+});
+
+test('the newest game leads on the hub, and answers do not depend on that', () => {
+  assert.equal(SHOWN[0], LIVE.at(-1));
+  assert.deepEqual(SHOWN.slice(1), LIVE.slice(0, -1));
+  const [page, script] = [read('src/pages/play/index.astro'), read('src/scripts/play.ts')];
+  assert.match(page, /SHOWN\.map\(\(game\) => \(\{ \.\.\.game, listed: LIVE\.indexOf\(game\)/);
+  assert.match(script, /\.sort\(\(a, b\) => a\.listed - b\.listed\)/);
 });
 
 test('what people say leads to a way in that fits', () => {

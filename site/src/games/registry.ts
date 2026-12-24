@@ -195,3 +195,6 @@ export const GAMES: Game[] = [
 
 /** The games visitors can find. */
 export const LIVE = GAMES.filter((g) => g.status === 'live');
+
+/** How the hub shows them until someone asks for something: the newest first, then the others as listed. */
+export const SHOWN = [...LIVE.slice(-1), ...LIVE.slice(0, -1)];
