@@ -165,18 +165,22 @@ export function pass(s: Song, seconds: number): Happening[] {
   const told: Happening[] = [];
   if (over(s)) return told;
   const until = s.beat + seconds / PLANS[s.level].beat;
-  const next = s.parts[s.verse + 1];
-  if (next && until >= next.from) {
-    s.verse++;
-    s.light = next.light;
-    for (const bell of next.join) {
-      insert(s.tree, bell);
-      told.push({ what: 'join', bell });
+  while (true) {
+    const next = s.parts[s.verse + 1];
+    const drop = s.drops[s.fallen];
+    // A verse begins after the notes before it and ahead of its own, however much time passes at once.
+    if (next && next.from <= until && (!drop || drop.beat >= next.from)) {
+      s.verse++;
+      s.light = next.light;
+      for (const bell of next.join) {
+        insert(s.tree, bell);
+        told.push({ what: 'join', bell });
+      }
+      told.push({ what: 'verse' });
+      continue;
     }
-    told.push({ what: 'verse' });
-  }
-  while (s.fallen < s.drops.length && s.drops[s.fallen].beat <= until) {
-    const { bell, beat } = s.drops[s.fallen];
+    if (!drop || drop.beat > until) break;
+    const { bell, beat } = drop;
     const path = way(s.tree, bell);
     const rings = path.length <= s.light;
     if (!rings && waits(s)) {

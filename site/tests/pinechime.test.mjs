@@ -163,6 +163,22 @@ test('a bell in the light rings and adds a snowball; in the dark it is silent an
   assert.deepEqual([pass(s, 5), raise(s, s.tree.left[s.tree.root])], [[], false], 'it is over');
 });
 
+test('a song goes the same way in one long step as in many short ones', () => {
+  for (const level of LEVELS) {
+    for (const name of ROUNDS) {
+      const [long, short] = [song(level, name), song(level, name)];
+      // Enough snow to hear the song to its end.
+      long.snow = short.snow = 1e9;
+      const told = pass(long, 999);
+      const steps = [];
+      for (let i = 0; i < 4000 && !over(short); i++) steps.push(...pass(short, 0.05));
+      assert.deepEqual(told, steps, `${level}, ${name}`);
+      assert.deepEqual([long.verse, long.fallen, long.rang, long.snow], [short.verse, short.fallen, short.rang, short.snow]);
+      assert.equal(over(long), level !== 'beginner', 'only the first verse of Beginner waits');
+    }
+  }
+});
+
 test('every bell in the light at once is worth some snow, once a verse', () => {
   const s = song('beginner', 'evenly');
   play(s, thinks, 0.5);
