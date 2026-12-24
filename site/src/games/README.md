@@ -10,6 +10,7 @@ Every game here grew from something small enough to say in one breath:
 
 - **Dawnline:** two lines meet between the dots, and either cross or turn back.
 - **Wheelsong:** one wheel rides on the rim of another.
+- **Pinechime:** lifting a bell lets it change places with the one it hangs from.
 
 A good rule is easy to try and surprising to follow. Play with it on paper or in a scrap file first. Then [share it](https://github.com/chitva-ai/chitva-ai/discussions/new?category=ideas) before building much: someone may help, or see further.
 
@@ -68,4 +69,4 @@ Then stop it, or open a second terminal in `site`, and check everything:
 npm run check && npm test && npm run build && npm run budget
 ```
 
-`npm test` tells you if a part is missing. `npm run budget` allows a game 14 KB of compressed script, which is plenty: both games here fit. Colours come from the design tokens ([`DESIGN.md`](../../../docs/design/DESIGN.md)), and terracotta is kept for AI.
+`npm test` tells you if a part is missing. `npm run budget` allows a game 14 KB of compressed script, which is plenty: every game here fits. Colours come from the design tokens ([`DESIGN.md`](../../../docs/design/DESIGN.md)), and terracotta is kept for AI.
