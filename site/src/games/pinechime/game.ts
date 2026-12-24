@@ -640,7 +640,7 @@ export function mount(root: HTMLElement): { destroy(): void } {
   let said = '';
   function hold() {
     paused = !paused;
-    pauseButton.setAttribute('aria-label', paused ? 'Go on' : 'Pause');
+    pauseButton.setAttribute('aria-label', paused ? 'Play' : 'Pause');
     pauseButton.toggleAttribute('data-stopped', paused);
     if (live() && !held) {
       if (paused) said = hint.textContent!;
@@ -703,25 +703,22 @@ export function mount(root: HTMLElement): { destroy(): void } {
   click('same', () => begin(round));
   click('levels', back);
 
-  /** The button in focus because it was clicked or tapped, not because someone went to it with the keyboard. */
-  let clicked: Element | null = null;
-  on(root, 'click', (e: MouseEvent) => {
-    const at = document.activeElement;
-    clicked = e.detail && at?.contains(e.target as Node) ? at : null;
-  });
-  on(root, 'focusin', (e: FocusEvent) => e.target !== clicked && (clicked = null));
+  // A click leaves the focus on the bell where it was, so that the keys go on working. (Safari never moves it to a button.)
+  on(root, 'mousedown', (e: MouseEvent) => (e.target as Element).closest('button:not(.pc-bell)') && e.preventDefault());
+  // The tools show their names on hover and on focus, until Escape.
+  const tools = pauseButton.parentElement!;
+  on(tools, 'mouseover', () => tools.removeAttribute('data-quiet'));
   /** The space bar was ours when it went down, so the button in focus must not be pressed when it comes up. */
   let spaced = false;
   on(document, 'keyup', (e: KeyboardEvent) => {
     if (e.key === ' ' && spaced) e.preventDefault();
   });
   on(document, 'keydown', (e: KeyboardEvent) => {
+    tools.toggleAttribute('data-quiet', e.key === 'Escape');
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     if (e.key === ' ') {
       // Space plays and pauses. A button someone went to with the keyboard is still pressed by it, but a bell is not: it has Enter.
-      // (:focus-visible can't tell: in Chrome a clicked button matches it too, once any key was pressed.)
-      const at = document.activeElement;
-      spaced = !pauseButton.hidden && !(at !== clicked && at?.matches('a, button:not(.pc-bell)'));
+      spaced = !pauseButton.hidden && !document.activeElement?.matches('a, button:not(.pc-bell)');
       if (!spaced) return;
       e.preventDefault();
       if (!e.repeat) held ? go() : hold();

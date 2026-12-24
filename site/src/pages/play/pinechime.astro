@@ -38,16 +38,16 @@ const levels = [
       </a>
       <ol class="pc-pips" data-pc="pips" aria-hidden="true"><li></li><li></li><li></li><li></li><li></li></ol>
       <div class="pc-tools">
-        <button class="pc-tool" type="button" data-pc="mute" aria-pressed="true" aria-label="Sound" title="Sound (M)">
+        <button class="pc-tool" type="button" data-pc="mute" aria-pressed="true" aria-label="Sound" aria-keyshortcuts="M" data-key=" (M)">
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
             <path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5Z" /><path class="pc-on" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11" /><path class="pc-off" d="m16 9.5 5 5m0-5-5 5" />
           </svg>
         </button>
-        <button class="pc-tool pc-pace" type="button" data-pc="pace" aria-pressed="false" aria-keyshortcuts="S" aria-label="2× speed" title="2× speed (S)" hidden><span>2×</span></button>
-        <button class="pc-tool" type="button" data-pc="pause" aria-label="Pause" aria-keyshortcuts="Space P" title="Pause or go on (Space or P)">
+        <button class="pc-tool pc-pace" type="button" data-pc="pace" aria-pressed="false" aria-keyshortcuts="S" aria-label="2× speed" data-key=" (S)" hidden><span>2×</span></button>
+        <button class="pc-tool" type="button" data-pc="pause" aria-label="Pause" aria-keyshortcuts="Space P" data-key=" (Space)">
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="pc-on" d="M9 6v12M15 6v12" /><path class="pc-off" d="M8 6v12l10-6Z" /></svg>
         </button>
-        <button class="pc-tool" type="button" data-pc="leave" aria-label="Close and go back to the levels" title="Back to the levels" hidden>
+        <button class="pc-tool" type="button" data-pc="leave" aria-label="Back to the levels" hidden>
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6.5 6.5 11 11m0-11-11 11" /></svg>
         </button>
       </div>
@@ -220,6 +220,7 @@ const levels = [
   .pc-tools { justify-self: end; display: flex; }
 
   .pc-tool {
+    position: relative;
     display: grid;
     place-items: center;
     inline-size: var(--target);
@@ -235,6 +236,27 @@ const levels = [
     & .pc-off { display: none; }
     &:is([aria-pressed='false'], [data-stopped]) .pc-on { display: none; }
     &:is([aria-pressed='false'], [data-stopped]) .pc-off { display: inline; }
+  }
+
+  /* Its name and its key, on hover and on the way through with the keyboard. It is a part of the button, so the pointer can go there. */
+  .pc-tool::after {
+    content: attr(aria-label) attr(data-key);
+    display: none;
+    position: absolute;
+    inset: 100% 0 auto auto;
+    z-index: 1;
+    padding: var(--space-1) var(--space-2);
+    border: 1px solid transparent;
+    border-radius: var(--radius-control);
+    background: var(--bg-surface);
+    box-shadow: var(--shadow-floating);
+    color: var(--ink-primary);
+    font: 500 var(--text-caption) / 1.4 var(--font-body);
+    white-space: nowrap;
+  }
+  .pc-tools:not([data-quiet], :hover) .pc-tool:focus-visible::after { display: block; }
+  @media (hover: hover) {
+    .pc-tools:not([data-quiet]) .pc-tool:hover::after { display: block; }
   }
 
   .pc-pace span {
