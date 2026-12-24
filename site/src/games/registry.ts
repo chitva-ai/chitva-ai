@@ -144,6 +144,53 @@ export const GAMES: Game[] = [
       },
     ],
   },
+  {
+    id: 'pinechime',
+    name: 'Pinechime',
+    status: 'draft',
+    hook: 'Snowflakes call the bells of a pine, but only the upper branches are in the light. Which bells do you need there?',
+    about: 'You will feel how computers keep things within reach, long before anyone names it.',
+    explores: ['Weighing now against later', 'Noticing patterns'],
+    time: 'About a minute and a half a round',
+    rule: 'lifting a bell lets it change places with the one it hangs from',
+    keywords: 'game brain puzzle bells pine tree snow snowman snowflake winter christmas mountains lantern computers computing science engineering algorithms data search memory',
+    rounds: true,
+    ways: [
+      {
+        id: 'beginner',
+        play: 'Play Pinechime, Beginner',
+        good: [
+          ['learn', 'You will use an idea that every computer uses to find things. Its name can wait.'],
+          ['easy', 'It starts with three bells, and the first verse waits until you are ready.'],
+          ['quick', 'One tune, about a minute and a half, and a snowman at the end.'],
+        ],
+      },
+      {
+        id: 'advanced',
+        play: 'Play Pinechime, Advanced',
+        good: [
+          ['challenge', 'More bells than the lantern can light. Look ahead, and decide who can wait.'],
+          ['learn', 'What is worth keeping close, and for how long? Computers ask this all day.'],
+        ],
+      },
+      {
+        id: 'expert',
+        play: 'Play Pinechime, Expert',
+        good: [
+          ['expert', 'Clouds hide each flake until late. Hear the pattern, and be ready for what you can’t see yet.'],
+          ['challenge', 'Clouds hide each flake until late. Hear the pattern, and be ready.'],
+        ],
+      },
+      {
+        id: 'free',
+        play: 'Listen to the snow in Pinechime',
+        good: [
+          ['calm', 'Nothing melts and every flake waits for you. Let the bells ring, or let the pine tend itself.'],
+          ['music', 'Every bell is a note, and no lift can break the scale. Hang them as you like.'],
+        ],
+      },
+    ],
+  },
 ];
 
 /** The games visitors can find. */

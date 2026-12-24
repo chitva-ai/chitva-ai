@@ -1,0 +1,464 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Mountains from '../../games/pinechime/Mountains.astro';
+
+/**
+ * Pinechime, the third game: about keeping what you need within reach. The page is markup
+ * and styles only; the rules, drawing, sound and controller are in src/games/pinechime/ and
+ * arrive as one script that no other page loads. `data-pc` names the parts the controller uses.
+ *
+ * It is dusk here whatever the site's theme (`immersive`). The controller sets --ground, how
+ * high the snow lies, so that the pine always stands in it.
+ */
+const levels = [
+  { id: 'beginner', name: 'Beginner', body: 'Starts with three bells, and the first verse waits for you.' },
+  { id: 'advanced', name: 'Advanced', body: 'Two flakes at once, and more bells than the lantern can light.' },
+  { id: 'expert', name: 'Expert', body: 'Low clouds hide each flake until late. But the tune comes round again.' },
+];
+---
+<BaseLayout
+  immersive
+  title="Pinechime: keep what you need most within reach · Chitváài"
+  description="A small game about keeping things within reach. Snowflakes fall in time and call the bells of a pine, but only the upper branches hang in the lantern light. Lift the right bells, and the tune builds a snowman. No sign-up, no ads, no code."
+  path="/play/pinechime"
+  card={{
+    src: '/og-pinechime.jpg',
+    alt: 'Pinechime, a game by Chitváài: glowing bells on a snowy pine in the mountains at dusk, snowflakes falling towards them, and a snowman beside it. Keep what you need most within reach.',
+  }}
+>
+  <div class="pc" data-pc-root data-mode="title">
+    <div class="pc-sky" aria-hidden="true"><Mountains /></div>
+    <div class="pc-ground" aria-hidden="true"></div>
+    <canvas class="pc-canvas" data-pc="canvas" aria-hidden="true"></canvas>
+
+    <header class="pc-bar">
+      <a class="pc-home" href="/play">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m14 6-6 6 6 6" /></svg>
+        <span>Chitváài <span>Play</span></span>
+      </a>
+      <ol class="pc-pips" data-pc="pips" aria-hidden="true"><li></li><li></li><li></li><li></li><li></li></ol>
+      <div class="pc-tools">
+        <button class="pc-tool" type="button" data-pc="mute" aria-pressed="true" aria-label="Sound" title="Sound (M)">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5Z" /><path class="pc-on" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11" /><path class="pc-off" d="m16 9.5 5 5m0-5-5 5" />
+          </svg>
+        </button>
+        <button class="pc-tool" type="button" data-pc="pause" aria-label="Pause" title="Pause or go on (P)">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="pc-on" d="M9 6v12M15 6v12" /><path class="pc-off" d="M8 6v12l10-6Z" /></svg>
+        </button>
+        <button class="pc-tool" type="button" data-pc="leave" aria-label="Close and go back to the levels" title="Back to the levels" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6.5 6.5 11 11m0-11-11 11" /></svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="pc-stage" data-pc="stage">
+      <div class="pc-bells" data-pc="bells" role="group" aria-label="The bells, from the lowest note to the highest" aria-describedby="pc-keys"></div>
+    </div>
+
+    <div class="pc-man">
+      <div class="pc-spot" data-pc="snowman"></div>
+      <p class="pc-count"><strong data-pc="count"></strong> snowballs</p>
+    </div>
+
+    <section class="pc-desk" data-pc="desk" aria-label="The tune" hidden>
+      <p class="pc-hint" data-pc="hint"></p>
+      <div class="pc-actions">
+        <button class="cv-button cv-button--primary" type="button" data-pc="go">Next</button>
+        <button class="cv-button cv-button--primary" type="button" data-pc="retry">Try this verse again</button>
+        <button class="cv-button cv-button--secondary" type="button" data-pc="restart">Start over</button>
+        <button class="cv-button cv-button--secondary" type="button" data-pc="tend" aria-pressed="false">Let it tend itself</button>
+        <button class="cv-button cv-button--ghost" type="button" data-pc="tune">Another tune</button>
+      </div>
+      <p id="pc-keys" class="visually-hidden">
+        Left and right arrows go from bell to bell. Up arrow or Enter lifts a bell one branch, and the numbers 1 to 9 lift the bells by their place from the left.
+        P pauses, and you can lift bells while it is paused. M turns sound on or off.
+      </p>
+    </section>
+    <p class="visually-hidden" role="status" data-pc="status"></p>
+
+    <section class="pc-panel pc-title" data-pc="title-panel" aria-labelledby="pc-name">
+      <h1 id="pc-name">Pinechime</h1>
+      <p class="pc-lead">Keep what you need most within reach.</p>
+      <p class="pc-note" data-pc="named" hidden>A round called “<strong></strong>”. Everyone who opens this address starts with the same one at each level.</p>
+      <div class="pc-levels" role="group" aria-label="Choose how to play">
+        {levels.map((l) => (
+          <button type="button" class="pc-level" id={l.id} data-level={l.id}>
+            <strong>{l.name}</strong>
+            <span>{l.body}</span>
+          </button>
+        ))}
+      </div>
+      <p class="pc-note"><button class="pc-link" type="button" id="free" data-pc="free">Just listen to the snow</button></p>
+      <p class="pc-note">About a minute and a half a round. Best with sound.</p>
+      <noscript><p class="pc-note">Pinechime needs JavaScript to play.</p></noscript>
+      <p class="pc-note" data-pc-error hidden>Pinechime could not start in this browser. Reloading the page may help.</p>
+    </section>
+
+    <section class="pc-panel pc-end" data-pc="end-panel" aria-labelledby="pc-end-title" hidden>
+      <h2 id="pc-end-title" data-pc="end-title" tabindex="-1">Your snowman</h2>
+      <p class="pc-lead" data-pc="end-text"></p>
+      <div class="pc-actions">
+        <button class="cv-button cv-button--primary" type="button" data-pc="more">Another round</button>
+        <button class="cv-button cv-button--secondary" type="button" data-pc="levels">Change level</button>
+        <button class="cv-button cv-button--ghost" type="button" data-pc="same">Same round again</button>
+        <button class="cv-button cv-button--ghost" type="button" data-pc="end-free">Just listen to the snow</button>
+      </div>
+      <details class="pc-more" data-pc="reflection">
+        <summary>What was I really doing?</summary>
+        <div data-pc="ideas"></div>
+      </details>
+      <p class="pc-note"><a href="/play">Explore something else</a>, or <a href="/play#create">make something of your own</a>.</p>
+    </section>
+  </div>
+</BaseLayout>
+
+<script>
+  import { mount } from '../../games/pinechime/game';
+
+  const root = document.querySelector<HTMLElement>('[data-pc-root]');
+  if (root) {
+    try {
+      mount(root);
+    } catch (error) {
+      console.error(error);
+      root.querySelector('[data-pc-error]')?.removeAttribute('hidden');
+    }
+  }
+</script>
+
+<style>
+  .pc {
+    /* Tokens derived on :root would keep the page theme's ink; derive them again here. */
+    --focus-ring: var(--ink-primary);
+    --target: 2.75rem;
+    --ground: 20vh;
+    --light: var(--accent-secondary);
+    /* Bells from low to high: blue to rose, from the green token the long way round to saffron. */
+    --low: color-mix(in oklch longer hue, var(--accent-secondary) 26%, var(--semantic-success));
+    --high: color-mix(in oklch longer hue, var(--accent-secondary) 70%, var(--semantic-success));
+    /* The evening: its sky, snow in the shade, and the pine. */
+    --dusk: color-mix(in oklch longer hue, var(--accent-secondary) 42%, var(--semantic-success));
+    --shade: color-mix(in oklab, var(--low) 34%, var(--ink-primary));
+    --pine: color-mix(in oklab, var(--semantic-success) 78%, var(--bg-canvas));
+    --snow: color-mix(in oklab, var(--dusk) 26%, color-mix(in oklab, var(--shade) 9%, var(--bg-canvas)));
+    position: fixed;
+    inset: 0;
+    display: grid;
+    grid-template: auto minmax(0, 1fr) auto / 7.5rem minmax(0, 1fr);
+    grid-template-areas: 'bar bar' 'stage stage' 'man foot';
+    column-gap: var(--space-4);
+    overflow: auto;
+    overscroll-behavior: none;
+    padding: max(var(--space-3), env(safe-area-inset-top, 0px)) max(var(--space-4), env(safe-area-inset-right, 0px))
+      max(var(--space-4), env(safe-area-inset-bottom, 0px)) max(var(--space-4), env(safe-area-inset-left, 0px));
+    background: var(--bg-canvas);
+    color: var(--ink-primary);
+  }
+
+  .pc [hidden] { display: none !important; }
+
+  /* ── Sky, mountains and snow ── */
+  .pc-sky, .pc-canvas, .pc-ground { position: fixed; inset: 0; inline-size: 100%; block-size: 100%; pointer-events: none; }
+
+  .pc-sky {
+    background: linear-gradient(
+      color-mix(in oklab, var(--dusk) 12%, var(--bg-canvas)),
+      color-mix(in oklab, var(--dusk) 34%, var(--bg-canvas)) 42%,
+      color-mix(in oklab, var(--light) 30%, color-mix(in oklab, var(--dusk) 40%, var(--bg-canvas))) 70%
+    );
+
+    & :global(.mountains) { inline-size: 100%; block-size: 100%; fill: revert-layer; stroke: none; }
+  }
+
+  .pc-ground {
+    inset-block-start: auto;
+    block-size: var(--ground);
+    background: linear-gradient(color-mix(in oklab, var(--shade) 34%, var(--snow)), var(--snow) 4rem);
+    border-start-start-radius: 40% 1.5rem;
+    border-start-end-radius: 60% 1.5rem;
+  }
+
+  /* ── Bar ── */
+  .pc-bar {
+    grid-area: bar;
+    position: relative;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: var(--space-2);
+    min-block-size: var(--target);
+  }
+
+  .pc-home {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    justify-self: start;
+    min-block-size: var(--target);
+    color: var(--ink-secondary);
+    font-weight: 500;
+    font-size: var(--text-title);
+    text-decoration: none;
+
+    /* A path, as in the navigation. The empty alternative keeps the mark from being read aloud. */
+    & span span::before { content: '› '; content: '› ' / ''; }
+    &:hover { color: var(--ink-primary); }
+  }
+
+  .pc svg {
+    inline-size: 1.25rem;
+    block-size: 1.25rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.75;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .pc-tools { justify-self: end; display: flex; }
+
+  .pc-tool {
+    display: grid;
+    place-items: center;
+    inline-size: var(--target);
+    block-size: var(--target);
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-control);
+    background: none;
+    color: var(--ink-secondary);
+    cursor: pointer;
+
+    &:hover { color: var(--ink-primary); background: var(--bg-subtle); }
+    & .pc-off { display: none; }
+    &:is([aria-pressed='false'], [data-stopped]) .pc-on { display: none; }
+    &:is([aria-pressed='false'], [data-stopped]) .pc-off { display: inline; }
+  }
+
+  .pc-pips {
+    display: flex;
+    gap: var(--space-3);
+    list-style: none;
+
+    & li {
+      inline-size: 0.5rem;
+      block-size: 0.5rem;
+      border: 1.5px solid var(--ink-muted);
+      border-radius: 50%;
+
+      &[data-state='here'] { border-color: var(--ink-primary); }
+      &[data-state='done'] { background: var(--light); border-color: var(--light); }
+    }
+  }
+
+  .pc:is([data-mode='title'], [data-mode='free'], [data-mode='end']) .pc-pips { visibility: hidden; }
+
+  /* ── Bells: the canvas draws them, these are where they can be touched ── */
+  .pc-stage { grid-area: stage; position: relative; min-block-size: 0; }
+  .pc-bells { position: absolute; inset: 0; }
+  .pc:is([data-mode='title'], [data-mode='end']) .pc-bells { visibility: hidden; }
+
+  .pc-bells :global(.pc-bell) {
+    position: absolute;
+    inset-block-start: calc(var(--h) / -2);
+    inset-inline-start: calc(var(--w) / -2);
+    inline-size: var(--w);
+    block-size: var(--h);
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-panel);
+    background: none;
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+
+    &:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -4px; }
+    &[aria-disabled='true'] { cursor: default; }
+  }
+
+  /* ── Snowman: the canvas draws it in this spot ── */
+  .pc-man { grid-area: man; position: relative; display: grid; grid-template-rows: minmax(0, 1fr) auto; min-block-size: 0; }
+  .pc-count {
+    font-size: var(--text-body);
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+
+    & strong { font-weight: 600; }
+  }
+
+  /* ── Desk ── */
+  .pc-desk {
+    grid-area: foot;
+    position: relative;
+    display: grid;
+    align-content: center;
+    gap: var(--space-2);
+    min-block-size: 9.5rem;
+  }
+
+  .pc-hint { font-size: 1rem; line-height: 1.375rem; text-wrap: pretty; }
+
+  .pc-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+
+    & .cv-button {
+      min-block-size: var(--target);
+      padding-inline: var(--space-4);
+      font-size: var(--text-title);
+    }
+    /* Over the mountains only the brightest ink is easy to read. */
+    & .cv-button--ghost { padding-inline: var(--space-3); color: var(--ink-primary); }
+    & [aria-pressed='true'] { border-color: var(--light); box-shadow: 0 0 0 1px var(--light); }
+  }
+
+  /* ── Panels ── */
+  .pc-panel {
+    grid-area: foot;
+    position: relative;
+    display: grid;
+    gap: var(--space-3);
+    justify-self: center;
+    inline-size: min(100%, 34rem);
+  }
+
+  .pc-panel :is(h1, h2) { font-family: var(--font-display); letter-spacing: var(--tracking-display); }
+  .pc-panel h1 { font-size: clamp(2.5rem, 1.9rem + 3vw, 4.25rem); line-height: 1.05; }
+  .pc-panel h2 { font-size: clamp(1.875rem, 1.6rem + 1.4vw, 2.75rem); line-height: 1.1; }
+  .pc-panel h2:focus { outline: none; }
+  .pc-lead { max-inline-size: 32rem; text-wrap: pretty; }
+  .pc-note { font-size: var(--text-body); & a { color: inherit; } }
+
+  .pc-link {
+    min-block-size: var(--target);
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--ink-primary);
+    font: 500 var(--text-title) / 1.25rem var(--font-body);
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
+    cursor: pointer;
+
+    &:target { padding-inline: var(--space-4); border: 2px solid var(--light); border-radius: var(--radius-node); text-decoration: none; &::after { content: ' · start here'; color: var(--light); } }
+  }
+
+  .pc-levels { display: grid; gap: var(--space-2); }
+
+  .pc-level {
+    display: grid;
+    gap: 0.125rem;
+    min-block-size: var(--target);
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--border-hairline);
+    border-radius: var(--radius-node);
+    background: color-mix(in oklab, var(--bg-surface) 82%, transparent);
+    color: var(--ink-primary);
+    font: 400 var(--text-body) / var(--leading-body) var(--font-body);
+    text-align: start;
+    cursor: pointer;
+    transition: border-color var(--duration-micro) var(--ease-out), background-color var(--duration-micro) var(--ease-out);
+
+    & strong { font: 600 1.0625rem/1.5rem var(--font-display); }
+    & span { color: var(--ink-secondary); }
+    &:hover { border-color: var(--light); background: var(--bg-subtle); }
+    /* Sent here from /play, by its address: /play/pinechime#advanced. */
+    &:target { border-color: var(--light); box-shadow: 0 0 0 1px var(--light); & strong::after { content: ' · start here'; color: var(--light); } }
+  }
+
+  .pc-end { inline-size: min(100%, 44rem); }
+
+  .pc-more {
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--border-hairline);
+    border-radius: var(--radius-node);
+    background: var(--bg-surface);
+
+    & summary { min-block-size: 1.75rem; font-weight: 600; cursor: pointer; }
+    & :global(p) { margin-block-start: var(--space-3); max-inline-size: 40rem; line-height: 1.6; }
+  }
+
+  /* The title and the end have a panel in place of the desk. */
+  .pc[data-mode='title'] {
+    grid-template: auto minmax(11rem, 1fr) auto / minmax(0, 1fr);
+    grid-template-areas: 'bar' 'stage' 'foot';
+
+    & .pc-man { grid-area: stage; place-self: end; inline-size: 5rem; block-size: min(8rem, 60%); }
+    & .pc-count { display: none; }
+  }
+  .pc[data-mode='end'] {
+    grid-template: auto minmax(13rem, 1fr) auto / minmax(0, 1fr);
+    grid-template-areas: 'bar' 'man' 'foot';
+
+    & .pc-stage { display: none; }
+    & .pc-man { inline-size: min(100%, 18rem); justify-self: center; }
+    & .pc-count { display: none; }
+  }
+
+  /* ── Wide or short screens ── */
+  @media (min-width: 56rem) {
+    .pc {
+      grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) clamp(11rem, 20vw, 18rem);
+      grid-template-areas: 'bar bar' 'stage man' 'foot man';
+    }
+    .pc-man { padding-block-start: 30vh; }
+    .pc-desk { min-block-size: 6.5rem; justify-items: center; text-align: center; }
+    .pc-hint { font-size: 1.125rem; line-height: 1.5rem; }
+  }
+
+  @media (min-width: 56rem), (orientation: landscape) and (max-height: 32rem) {
+    .pc[data-mode='title'] {
+      grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1.15fr);
+      grid-template-areas: 'bar bar' 'foot stage';
+      column-gap: var(--space-8);
+
+      & .pc-panel { align-self: safe center; justify-self: end; inline-size: min(100%, 30rem); }
+      & .pc-man { inline-size: 7rem; padding: 0; }
+    }
+    .pc[data-mode='end'] {
+      grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1.4fr);
+      grid-template-areas: 'bar bar' 'man foot';
+      column-gap: var(--space-8);
+
+      & .pc-panel { align-self: safe center; justify-self: start; }
+      & .pc-man { padding: 0; block-size: min(100%, 26rem); align-self: center; justify-self: end; inline-size: min(100%, 22rem); }
+    }
+  }
+
+  @media (orientation: landscape) and (max-height: 32rem) {
+    .pc:is([data-mode='play'], [data-mode='melted'], [data-mode='free']) {
+      grid-template: auto auto minmax(0, 1fr) / minmax(0, 1.7fr) minmax(0, 1fr);
+      grid-template-areas: 'bar bar' 'stage foot' 'stage man';
+    }
+    .pc { padding-block: var(--space-2); }
+    .pc-man { padding: 0; }
+    .pc-desk { min-block-size: 6.5rem; justify-items: start; text-align: start; }
+    .pc-actions .cv-button { padding-inline: var(--space-3); }
+    .pc-title { gap: var(--space-2); & h1 { font-size: 2rem; } & .pc-lead { font-size: var(--text-title); line-height: 1.4; } }
+    .pc-level { padding: var(--space-2) var(--space-3); & span { display: none; } }
+    .pc-levels { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+
+  /* Narrow: the pips take the middle of what is left, and the way home is its arrow. */
+  @media (max-width: 30rem) {
+    .pc:not([data-mode='title'], [data-mode='end']) .pc-home {
+      min-inline-size: var(--target);
+      & span { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
+    }
+    .pc-bar { grid-template-columns: auto minmax(0, 1fr) auto; gap: 0; }
+    .pc-pips { justify-self: center; gap: clamp(0.3125rem, 1.6vw, 0.5rem); }
+    .pc-actions { gap: var(--space-1); & .cv-button { padding-inline: var(--space-3); } & .cv-button--ghost { padding-inline: var(--space-2); } }
+  }
+
+  @media (max-width: 22rem) {
+    .pc { grid-template-columns: 5.5rem minmax(0, 1fr); column-gap: var(--space-3); }
+    .pc-actions .cv-button { padding-inline: var(--space-2); }
+  }
+
+  @media (forced-colors: active) {
+    .pc-sky, .pc-ground { display: none; }
+    .pc-pips li[data-state='done'] { background: Highlight; }
+  }
+</style>

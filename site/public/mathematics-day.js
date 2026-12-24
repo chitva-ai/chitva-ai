@@ -56,7 +56,7 @@ const greeting = 'Happy National Mathematics Day';
 function show() {
   document.head.insertAdjacentHTML('beforeend', `<style>${STYLE}</style>`);
 
-  const title = document.querySelector('[data-ws="title-panel"], [data-dl="title-panel"]');
+  const title = document.querySelector('[data-ws="title-panel"], [data-dl="title-panel"], [data-pc="title-panel"]');
   if (title) {
     title.insertAdjacentHTML('afterbegin', `<p class="day day-line">${flower}${greeting}</p>`);
     return;

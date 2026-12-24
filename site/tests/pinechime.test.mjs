@@ -1,12 +1,14 @@
 /** Pinechime: the pine keeps its promise, the first verse teaches one thing at a time, and every level asks its own question. */
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { festive } from '../src/games/pinechime/season.ts';
 import { BUILD, FIRST_SNOW, LEVELS, PLANS, VERSES, again, built, called, coming, keep, over, pass, raise, song, trial, waits } from '../src/games/pinechime/song.ts';
 import { copy, depths, hang, insert, lift, splayStep, way } from '../src/games/pinechime/tree.ts';
-import { GOT, HINTS, IDEAS, describe, habits, lesson, melted, tally } from '../src/games/pinechime/words.ts';
+import { EVENLY, FREE, GOT, HINTS, IDEAS, MIDDLE, PAUSED, RANG, TENDED, WAITING, describe, habits, lesson, melted, tally } from '../src/games/pinechime/words.ts';
 import { seeded } from '../src/games/shared.ts';
 
+const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 const ROUNDS = Array.from({ length: 40 }, (_, i) => `round ${i}`);
 /** The bells from left to right, read by walking the tree: lower ones first, then the bell, then higher ones. */
 const scale = (t, bell = t.root) => (bell < 0 ? [] : [...scale(t, t.left[bell]), bell, ...scale(t, t.right[bell])]);
@@ -289,4 +291,28 @@ test('there is something to say for every verse, and it says what happened', () 
   assert.match(describe(s, s.tree.root, 2, 1), /^Bell 3, branch 1, in the light, at the top$/);
   assert.match(describe(s, s.tree.left[s.tree.root], 0, 4), /^Bell 1, branch 4, in the dark$/);
   assert.match(melted({ ...s, verse: 2 }), /^The snowman melted in verse 3\./);
+});
+
+test('the idea is felt first: no technical word appears before the reflection', () => {
+  const page = read('src/pages/play/pinechime.astro');
+  const title = page.slice(page.indexOf('<header'), page.indexOf('<details class="pc-more"'));
+  const s = song('expert', 'words');
+  pass(s, 0);
+  const said = [
+    ...LEVELS.flatMap((l) => HINTS[l]), ...lesson(true), ...lesson(false), ...GOT, EVENLY, FREE, MIDDLE, PAUSED, RANG, TENDED, WAITING,
+    melted(s), melted({ ...s, level: 'beginner' }), tally(s, 1, true), describe(s, s.tree.root, 0, 1), title.replace(/<[^>]+>/g, ' '),
+  ].join(' ');
+  assert.doesNotMatch(said, /\b(trees?|nodes?|binary|search|rotat\w+|cach\w+|algorithms?|data|optimal|splay|comput\w+|processor|depth|root)\b/i);
+  assert.match(page, /<p class="pc-lead">Keep what you need most within reach\.<\/p>/);
+});
+
+test('the page has every part the game asks for', () => {
+  const [page, game] = [read('src/pages/play/pinechime.astro'), read('src/games/pinechime/game.ts')];
+  const parts = new Set([...game.matchAll(/(?:part(?:<\w+>)?|click)\('([\w-]+)'/g)].map((m) => m[1]));
+  assert.ok(parts.size > 20);
+  for (const name of parts) assert.ok(page.includes(`data-pc="${name}"`), name);
+  assert.equal(page.match(/<li><\/li>/g).length, VERSES);
+  assert.doesNotMatch(page + game + read('src/games/pinechime/paint.ts') + read('src/games/pinechime/Preview.astro'), /accent-primary/, 'terracotta is kept for AI');
+  // The seasonal note makes room for a game's title only if it knows its name.
+  assert.match(read('public/mathematics-day.js'), /\[data-pc="title-panel"\]/);
 });
