@@ -141,6 +141,8 @@ const levels = [
     --focus-ring: var(--ink-primary);
     --target: 2.75rem;
     --ground: 20vh;
+    /* Quiet, but easy to read under Expert's clouds. */
+    --bar: color-mix(in oklab, var(--ink-primary) 62%, var(--ink-secondary));
     --light: var(--accent-secondary);
     /* Bells from low to high: blue to rose, from the green token the long way round to saffron. */
     --low: color-mix(in oklch longer hue, var(--accent-secondary) 26%, var(--semantic-success));
@@ -210,7 +212,7 @@ const levels = [
     gap: var(--space-1);
     justify-self: start;
     min-block-size: var(--target);
-    color: var(--ink-secondary);
+    color: var(--bar);
     font-weight: 500;
     font-size: var(--text-title);
     text-decoration: none;
@@ -242,7 +244,7 @@ const levels = [
     border: 0;
     border-radius: var(--radius-control);
     background: none;
-    color: var(--ink-secondary);
+    color: var(--bar);
     cursor: pointer;
 
     &:hover { color: var(--ink-primary); background: var(--bg-subtle); }
@@ -394,6 +396,8 @@ const levels = [
   .pc-panel h1 { font-size: clamp(2.5rem, 1.9rem + 3vw, 4.25rem); line-height: 1.05; }
   .pc-panel h2 { font-size: clamp(1.875rem, 1.6rem + 1.4vw, 2.75rem); line-height: 1.1; }
   .pc-panel h2:focus { outline: none; }
+  /* Words that stand on the mountains bring a little night with them. */
+  .pc-hint, .pc-panel > p { text-shadow: 0 0 0.5rem var(--bg-canvas), 0 0 1.25rem var(--bg-canvas); }
   .pc-lead { max-inline-size: 32rem; text-wrap: pretty; }
   .pc-note { font-size: var(--text-body); & a { color: inherit; } }
 

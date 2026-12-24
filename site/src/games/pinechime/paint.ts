@@ -321,9 +321,10 @@ export function christmas(ctx: Ctx, p: Place, rows: number, bells: number, color
       ctx.fill();
     }
   }
-  const [x, y] = [p.mid, tip(p) - 4];
   const s = Math.max(9, p.r * 0.62);
-  glow(ctx, color, color.light, x, y, s * 3.4, 0.75);
+  // Over the lantern, and clear of it.
+  const [x, y] = [p.mid, tip(p) - s * 1.5];
+  glow(ctx, color, color.light, x, y, s * 3, 0.6);
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(s, s);
