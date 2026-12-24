@@ -11,10 +11,10 @@
 import { named, today } from '../shared.ts';
 import { bell as drawBell, bellColour, christmas, clouds, cords, down, lantern, pine, place, puff, readPalette, ring as drawRing, snowfall, snowman, spark, weather, type Hung, type Place } from './paint.ts';
 import { festive } from './season.ts';
-import { LEVELS, PLANS, VERSES, again, built, called, coming, keep, pass, raise, song, waits, type Level, type Song } from './song.ts';
+import { LEVELS, PLANS, VERSES, again, balanced, built, called, coming, keep, pass, raise, song, waits, type Level, type Song } from './song.ts';
 import { createSound } from './sound.ts';
 import { depths, splayStep, way } from './tree.ts';
-import { EVENLY, FREE, GOT, HINTS, IDEAS, MIDDLE, PAUSED, RANG, TENDED, WAITING, describe, habits, lesson, melted, tally } from './words.ts';
+import { EVENLY, FREE, GOT, HINTS, IDEAS, MIDDLE, PAUSED, RANG, TENDED, TRICK, WAITING, describe, habits, lesson, melted, tally } from './words.ts';
 
 type Mode = 'title' | 'play' | 'melted' | 'end' | 'free';
 
@@ -22,6 +22,8 @@ interface Saved {
   mute: boolean;
   /** The first lesson is given once. */
   taught: boolean;
+  /** The pine hung evenly once, so double speed is on offer. */
+  trick: boolean;
   /** Rounds finished today, per level, so "another round" is a new one after a reload too. */
   day: string;
   rounds: Partial<Record<Level, number>>;
@@ -36,7 +38,7 @@ const REACH = 44; // pixels from a bell where a tap still means that bell
 const FLY = 0.6; // seconds the snow of a bell is on its way to the snowman
 
 function load(): Saved {
-  const fresh: Saved = { mute: false, taught: false, day: today(), rounds: {}, best: {} };
+  const fresh: Saved = { mute: false, taught: false, trick: false, day: today(), rounds: {}, best: {} };
   try {
     const r = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Saved> | null;
     if (!r || typeof r !== 'object') return fresh;
@@ -47,7 +49,7 @@ function load(): Saved {
           return Number.isInteger(n) && (n as number) >= 0 ? [[l, n]] : [];
         }),
       ) as Partial<Record<Level, number>>;
-    return { mute: r.mute === true, taught: r.taught === true, day: fresh.day, rounds: r.day === fresh.day ? counts(r.rounds) : {}, best: counts(r.best) };
+    return { mute: r.mute === true, taught: r.taught === true, trick: r.trick === true, day: fresh.day, rounds: r.day === fresh.day ? counts(r.rounds) : {}, best: counts(r.best) };
   } catch {
     return fresh;
   }
@@ -103,6 +105,8 @@ export function mount(root: HTMLElement): { destroy(): void } {
   let tended = false;
   let rest = 0;
   let paused = false;
+  /** Twice as fast, for those who know the trick. */
+  let pace = 1;
   let half = -1;
   let got = 0;
   let alarm = -1;
@@ -147,10 +151,11 @@ export function mount(root: HTMLElement): { destroy(): void } {
 
   /** Buttons, names and numbers say what is true now. */
   function dress() {
-    const shows: Record<string, boolean> = { go: held, retry: mode === 'melted', restart: mode === 'melted' && mark.verse > 0, tend: mode === 'free', tune: mode === 'free' };
+    const shows: Record<string, boolean> = { go: held, retry: mode === 'melted', restart: mode === 'melted' && mark.verse > 0, tend: mode === 'free', tune: mode === 'free', pace: saved.trick && live() };
     for (const [name, is] of Object.entries(shows)) part(name).hidden = !is;
     part('retry').textContent = `Try verse ${mark.verse + 1} again`;
     part('tend').setAttribute('aria-pressed', String(tended));
+    part('pace').setAttribute('aria-pressed', String(pace > 1));
     part('count').textContent = String(s.snow);
     const deep = depths(s.tree);
     here = [...deep.keys()].filter((i) => deep[i]);
@@ -211,7 +216,7 @@ export function mount(root: HTMLElement): { destroy(): void } {
     const h = Math.floor(s.beat * 2);
     if (h !== half) {
       half = h;
-      if (mode !== 'title') sound.band(h, beat / 2);
+      if (mode !== 'title') sound.band(h, beat / 2 / pace);
     }
     const next = called(s);
     if (live() && next && next.beat !== alarm) {
@@ -244,6 +249,13 @@ export function mount(root: HTMLElement): { destroy(): void } {
     } else if (mode === 'play' && waits(s) && teach > 2) say('');
     if (!reduce.matches) rings.push({ x: hung[bell].x, y: hung[bell].y, age: 0, color: bellColour(palette, bell, hung.length) });
     reward(1, bell);
+    if (live() && !tended && !saved.trick && balanced(s)) {
+      saved.trick = true;
+      save();
+      dress();
+      say(TRICK);
+      tell(TRICK);
+    }
   }
 
   /** Snow for the snowman, and what it gets for it. */
@@ -333,7 +345,7 @@ export function mount(root: HTMLElement): { destroy(): void } {
     rounds()[level] = (rounds()[level] ?? 0) + 1;
     save();
     part('ideas').replaceChildren(
-      ...[habits(s, level), ...IDEAS[level]].map((idea) => {
+      ...[habits(s, level, pace), ...IDEAS[level]].map((idea) => {
         const p = document.createElement('p');
         p.textContent = idea;
         return p;
@@ -488,8 +500,9 @@ export function mount(root: HTMLElement): { destroy(): void } {
     before = now;
     if (!paused && !reduce.matches) time += dt;
     if (flows()) {
-      if (tended) tending(dt);
-      step(dt);
+      const on = dt * (live() ? pace : 1);
+      if (tended) tending(on);
+      step(on);
     }
     const busy = animate(dt);
     paint();
@@ -635,6 +648,11 @@ export function mount(root: HTMLElement): { destroy(): void } {
     }
     run();
   }
+  function rush() {
+    pace = 3 - pace;
+    dress();
+    tell(pace > 1 ? 'Double speed.' : 'Normal speed.');
+  }
   function mute() {
     saved.mute = !saved.mute;
     sound.mute(saved.mute);
@@ -672,6 +690,7 @@ export function mount(root: HTMLElement): { destroy(): void } {
   }
   click('mute', mute);
   click('pause', hold);
+  click('pace', rush);
   click('leave', back);
   click('go', go);
   click('retry', retry);
@@ -713,6 +732,7 @@ export function mount(root: HTMLElement): { destroy(): void } {
     if (key === 'p' && !pauseButton.hidden) return hold();
     if (key === 'm') return mute();
     if (!live()) return;
+    if (key === 's' && saved.trick) return rush();
     const i = here.indexOf(buttons.indexOf(document.activeElement as HTMLButtonElement));
     const side = key === 'ArrowLeft' ? -1 : key === 'ArrowRight' ? 1 : 0;
     if (side) {

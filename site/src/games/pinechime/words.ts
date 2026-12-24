@@ -17,6 +17,8 @@ export const WAITING = 'One bell rises, another sinks. Who needs the light now?'
 /** After lifts that went back and forth. */
 export const MIDDLE = 'What if you lift the one in the middle, all the way up?';
 export const EVENLY = 'Every bell hangs in the light! Three more snowballs.';
+/** The first time the pine hangs as evenly as it can. From then on there is a button for it. */
+export const TRICK = 'Hung evenly, every bell is near. That is the trick! Tap 2× for double speed.';
 export const PAUSED = 'Paused. You can still lift bells while you think.';
 
 /** One line for each verse: an invitation, never an explanation. */
@@ -69,10 +71,10 @@ export function tally(s: Song, best: number | undefined, whole: boolean): string
 }
 
 /** The same song, played by two habits. A reason to try the other one. */
-export function habits(s: Song, level: Level): string {
-  const [called, above] = [trial(level, s.name, 'called'), trial(level, s.name, 'above')];
+export function habits(s: Song, level: Level, pace = 1): string {
+  const [called, above] = [trial(level, s.name, 'called', pace), trial(level, s.name, 'above', pace)];
   return (
-    `Someone who lifts only the bell that is called, once a second, rings ${called} of these ${s.drops.length} notes. ` +
+    `${pace > 1 ? 'At double speed, someone' : 'Someone'} who lifts only the bell that is called, once a second, rings ${called} of these ${s.drops.length} notes. ` +
     `Someone who first lifts the bell above it, when both lean the same way, rings ${above}. You rang ${s.rang}.`
   );
 }

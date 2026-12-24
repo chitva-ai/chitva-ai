@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { festive } from '../src/games/pinechime/season.ts';
-import { BUILD, FIRST_SNOW, LEVELS, PLANS, VERSES, again, built, called, coming, keep, over, pass, raise, song, trial, waits } from '../src/games/pinechime/song.ts';
+import { BUILD, FIRST_SNOW, LEVELS, PLANS, VERSES, again, balanced, built, called, coming, keep, over, pass, raise, song, trial, waits } from '../src/games/pinechime/song.ts';
 import { copy, depths, hang, insert, lift, splayStep, way } from '../src/games/pinechime/tree.ts';
-import { EVENLY, FREE, GOT, HINTS, IDEAS, MIDDLE, PAUSED, RANG, TENDED, WAITING, describe, habits, lesson, melted, tally } from '../src/games/pinechime/words.ts';
+import { EVENLY, FREE, GOT, HINTS, IDEAS, MIDDLE, PAUSED, RANG, TENDED, TRICK, WAITING, describe, habits, lesson, melted, tally } from '../src/games/pinechime/words.ts';
 import { seeded } from '../src/games/shared.ts';
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
@@ -242,6 +242,43 @@ test('free play has nothing to lose: it waits for every bell, and the pine that 
   assert.ok(over(t));
 });
 
+test('double speed is for those who know the trick: six bells or more, hung as evenly as they can be', () => {
+  const bells = (up) => ({ tree: hang(up) });
+  assert.ok(balanced(bells([1, 3, 1, -1, 5, 3, 5])), 'seven bells on three branches');
+  assert.ok(balanced(bells([1, 3, 1, -1, 5, 3])), 'six bells on three');
+  assert.ok(!balanced(bells([1, 2, 3, -1, 5, 3, 5])), 'seven bells on four: one more than it takes');
+  assert.ok(!balanced(bells([1, -1, 1])), 'the first lesson is not enough');
+  /** Cares for an even pine first: the lift that brings the bells highest, taken together. Then for the bell that is called. */
+  const evenly = (s) => {
+    const sum = (t) => depths(t).reduce((a, b) => a + b, 0);
+    const after = (bell) => {
+      const t = copy(s.tree);
+      return lift(t, bell) ? sum(t) : Infinity;
+    };
+    const all = scale(s.tree);
+    const best = all.reduce((a, b) => (after(b) < after(a) ? b : a));
+    return after(best) < sum(s.tree) ? best : (called(s)?.bell ?? -1);
+  };
+  const knows = (choose) => {
+    let n = 0;
+    for (const name of ROUNDS) {
+      const s = song('beginner', name);
+      let rest = 1;
+      let got = false;
+      for (let time = 0; !over(s) && time < 200; time += 0.1) {
+        if (pass(s, 0.1).some((h) => h.what === 'ring')) got ||= balanced(s);
+        if ((rest -= 0.1) > 0) continue;
+        const bell = choose(s);
+        if (bell >= 0 && raise(s, bell)) rest = 1;
+      }
+      n += got;
+    }
+    return n / ROUNDS.length;
+  };
+  const [lucky, able] = [knows((s) => called(s)?.bell ?? -1), knows(evenly)];
+  assert.ok(lucky < 0.3 && able > 0.9, `${lucky} and ${able}`);
+});
+
 test('the snowman grows in steps that a round can reach', () => {
   assert.deepEqual(BUILD, [...BUILD].sort((a, b) => a - b));
   assert.equal(GOT.length, BUILD.length);
@@ -274,6 +311,7 @@ test('the two habits in the reflection are really played, and the better one is 
     assert.ok(two > one * 1.05, `${level}: ${two} and ${one}`);
     const s = song(level, 'round 1');
     play(s, thinks, 0.7);
+    assert.match(habits(s, level, 2), new RegExp(`^At double speed, someone .* rings ${trial(level, 'round 1', 'called', 2)} of `));
     const [called, of, first, you] = habits(s, level).match(/\d+/g).map(Number);
     assert.deepEqual([called, of, first, you], [trial(level, 'round 1', 'called'), s.drops.length, trial(level, 'round 1', 'above'), s.rang]);
   }
@@ -299,7 +337,7 @@ test('the idea is felt first: no technical word appears before the reflection', 
   const s = song('expert', 'words');
   pass(s, 0);
   const said = [
-    ...LEVELS.flatMap((l) => HINTS[l]), ...lesson(true), ...lesson(false), ...GOT, EVENLY, FREE, MIDDLE, PAUSED, RANG, TENDED, WAITING,
+    ...LEVELS.flatMap((l) => HINTS[l]), ...lesson(true), ...lesson(false), ...GOT, EVENLY, FREE, MIDDLE, PAUSED, RANG, TENDED, TRICK, WAITING,
     melted(s), melted({ ...s, level: 'beginner' }), tally(s, 1, true), describe(s, s.tree.root, 0, 1), title.replace(/<[^>]+>/g, ' '),
   ].join(' ');
   assert.doesNotMatch(said, /\b(trees?|nodes?|binary|search|rotat\w+|cach\w+|algorithms?|data|optimal|splay|comput\w+|processor|depth|root)\b/i);
@@ -320,6 +358,7 @@ test('the page has every part the game asks for', () => {
   assert.equal(page.match(/<li><\/li>/g).length, VERSES);
   assert.doesNotMatch(page + game + read('src/games/pinechime/paint.ts') + read('src/games/pinechime/Preview.astro'), /accent-primary/, 'terracotta is kept for AI');
   assert.match(page, /data-pc="pause"[^>]*aria-keyshortcuts="Space P"/, 'the button names its keys');
+  assert.match(page, /data-pc="pace"[^>]*aria-label="2× speed"[^>]*><span>2×</, 'the name of the button has the words that can be seen on it');
   // The seasonal note makes room for a game's title only if it knows its name.
   assert.match(read('public/mathematics-day.js'), /\[data-pc="title-panel"\]/);
 });

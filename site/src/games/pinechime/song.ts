@@ -221,6 +221,12 @@ export function raise(s: Song, bell: number): boolean | 'all' {
   return 'all';
 }
 
+/** The trick: six bells or more, on as few branches as can hold them. */
+export function balanced(s: Song): boolean {
+  const deep = depths(s.tree).filter(Boolean);
+  return deep.length > 5 && 2 ** (Math.max(...deep) - 1) <= deep.length;
+}
+
 /** The next note that can be seen and whose bell is in the dark. */
 export function called(s: Song): Drop | undefined {
   const deep = depths(s.tree);
@@ -230,11 +236,11 @@ export function called(s: Song): Drop | undefined {
 /** Two habits. Lifting the bell that is called, or, when it and the bell above lean the same way, the one above first. */
 export type Habit = 'called' | 'above';
 
-/** How many notes ring in this song for someone with nothing but a habit, and one lift a second. */
-export function trial(level: Level, name: string, habit: Habit): number {
+/** How many notes ring in this song for someone with nothing but a habit, and one lift a second. `pace` 2 is double speed. */
+export function trial(level: Level, name: string, habit: Habit, pace = 1): number {
   const s = song(level, name);
   while (!over(s)) {
-    for (let i = 0; i < 10; i++) pass(s, 0.1);
+    for (let i = 0; i < 10; i++) pass(s, 0.1 * pace);
     // Nobody's snowman ever melts here: the question is how many notes ring, not how long it lasts.
     s.snow += 99;
     const bell = called(s)?.bell ?? -1;
