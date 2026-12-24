@@ -111,11 +111,11 @@ const levels = [
         <summary>What was I really doing?</summary>
         <p data-pc="habits"></p>
         {levels.map((l) => <div data-ideas={l.id} hidden>{IDEAS[l.id].map((idea) => <p>{idea}</p>)}</div>)}
-        <ul class="pc-links">
-          <li><a href="https://visualgo.net/en/avl" target="_blank" rel="noopener">See a tree balance itself<span class="visually-hidden">, opens in a new tab</span></a> <span>VisuAlgo, interactive, best on a wide screen</span></li>
-          <li><a href="https://www.youtube.com/watch?v=U1JYwHcFfso" target="_blank" rel="noopener">Go deeper into balanced trees<span class="visually-hidden">, opens in a new tab</span></a> <span>MIT lecture on YouTube, 54 min</span></li>
-        </ul>
       </details>
+      <ul class="pc-links">
+        <li><a href="https://visualgo.net/en/avl" target="_blank" rel="noopener">See a tree balance itself<span class="visually-hidden">, opens in a new tab</span></a> <span>VisuAlgo, interactive, best on a wide screen</span></li>
+        <li><a href="https://www.youtube.com/watch?v=U1JYwHcFfso" target="_blank" rel="noopener">Go deeper into balanced trees<span class="visually-hidden">, opens in a new tab</span></a> <span>MIT lecture on YouTube, 54 min</span></li>
+      </ul>
       <p class="pc-note"><a href="/play">Explore something else</a>, or <a href="/play#create">make something of your own</a>.</p>
     </section>
   </div>
@@ -397,7 +397,7 @@ const levels = [
   .pc-panel h2 { font-size: clamp(1.875rem, 1.6rem + 1.4vw, 2.75rem); line-height: 1.1; }
   .pc-panel h2:focus { outline: none; }
   /* Words that stand on the mountains bring a little night with them. */
-  .pc-hint, .pc-panel > p { text-shadow: 0 0 0.5rem var(--bg-canvas), 0 0 1.25rem var(--bg-canvas); }
+  .pc-hint, .pc-links, .pc-panel > p { text-shadow: 0 0 0.5rem var(--bg-canvas), 0 0 1.25rem var(--bg-canvas); }
   .pc-lead { max-inline-size: 32rem; text-wrap: pretty; }
   .pc-note { font-size: var(--text-body); & a { color: inherit; } }
 
@@ -450,14 +450,15 @@ const levels = [
     & :global(p) { margin-block-start: var(--space-3); max-inline-size: 40rem; line-height: 1.6; }
   }
 
+  /* Outside the reflection, so that nobody has to open it to find them. */
   .pc-links {
     display: grid;
-    gap: var(--space-2);
-    margin-block-start: var(--space-4);
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+    gap: var(--space-2) var(--space-6);
     list-style: none;
 
     & a { display: inline-block; padding-block: var(--space-1); color: var(--ink-primary); font-weight: 600; }
-    & li > span { display: block; color: var(--ink-secondary); }
+    & li > span { display: block; color: var(--bar); font-size: var(--text-body); }
   }
 
   /* The title and the end have a panel in place of the desk. */
