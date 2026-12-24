@@ -1,0 +1,38 @@
+---
+/**
+ * Where Pinechime's pine stands: three ranges at dusk, with snow on every peak. Drawn once,
+ * at build time, so that it costs the game no script and no frame.
+ */
+import { seeded } from '../shared.ts';
+
+const range = (name: string, base: number, tall: number, step: number) => {
+  const random = seeded(name);
+  const line: [number, number][] = [];
+  for (let x = -step; x < 1440 + step * 2; x += step) {
+    line.push([x + random() * step * 0.4, base - tall * (0.55 + random() * 0.45)]);
+    line.push([x + step * (0.5 + random() * 0.2), base - tall * (0.1 + random() * 0.2)]);
+  }
+  const at = (n: number) => Math.round(n);
+  const snow = line.flatMap(([x, y], i) => {
+    const [a, b] = [line[i - 1], line[i + 1]];
+    if (i % 2 || !a || !b) return [];
+    // The cap ends in a zigzag, a third of the way down each side.
+    const [l, r] = [[x + (a[0] - x) * 0.42, y + (a[1] - y) * 0.42], [x + (b[0] - x) * 0.36, y + (b[1] - y) * 0.36]];
+    const low = Math.max(l[1], r[1]);
+    return [`M${at(x)} ${at(y)}L${at(l[0])} ${at(l[1])}L${at(x + (l[0] - x) * 0.5)} ${at(low - tall * 0.05)}L${at(x - 4)} ${at(low + tall * 0.05)}L${at(x + (r[0] - x) * 0.5)} ${at(low - tall * 0.04)}L${at(r[0])} ${at(r[1])}Z`];
+  });
+  return { ridge: `M-200 900L${line.map(([x, y]) => `${at(x)} ${at(y)}`).join('L')}L1700 900Z`, snow: snow.join('') };
+};
+const ranges = [range('far', 560, 230, 210), range('middle', 660, 210, 290), range('near', 760, 150, 380)];
+---
+<svg class="mountains" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
+  {ranges.map((r, i) => <g class={`range-${i + 1}`}><path class="ridge" d={r.ridge} /><path class="snow" d={r.snow} /></g>)}
+</svg>
+
+<style>
+  .range-1 { --rock: 34%; --cap: 34%; }
+  .range-2 { --rock: 25%; --cap: 26%; }
+  .range-3 { --rock: 16%; --cap: 17%; }
+  .ridge { fill: color-mix(in oklab, var(--dusk) var(--rock), var(--bg-canvas)); }
+  .snow { fill: color-mix(in oklab, var(--shade) var(--cap), color-mix(in oklab, var(--dusk) var(--rock), var(--bg-canvas))); }
+</style>
