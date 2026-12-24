@@ -642,6 +642,7 @@ export function mount(root: HTMLElement): { destroy(): void } {
     paused = !paused;
     pauseButton.setAttribute('aria-label', paused ? 'Play' : 'Pause');
     pauseButton.toggleAttribute('data-stopped', paused);
+    root.toggleAttribute('data-stopped', paused);
     if (live() && !held) {
       if (paused) said = hint.textContent!;
       say(paused ? PAUSED : said);

@@ -26,7 +26,7 @@ export const HINTS: Record<Level, string[]> = {
   beginner: [
     'Which bell hangs in the dark? Lift it, and it can ring.',
     'Now the snow falls in time. A silent bell melts the snowman a little.',
-    'A new bell hangs wherever there is room.',
+    'What if you hang them evenly, as many on the left as on the right?',
     'Still too low? Try lifting the bell above it first.',
     'Seven bells, three bright branches. Is there room for all of them?',
   ],
@@ -56,7 +56,7 @@ export const describe = (s: Song, bell: number, nth: number, deep: number) =>
 
 export function melted(s: Song): string {
   return `The snowman melted in verse ${s.verse + 1}. ${
-    s.level === 'expert' ? 'The first bar comes back twice more. Get its bells ready while you can.' : 'When a bell will not stay up, try lifting the one above it first.'
+    s.level === 'expert' ? 'The first bar comes back twice more. Get its bells ready while you can.' : 'Hang the bells evenly first. Then lift the one that is called.'
   }`;
 }
 
@@ -83,7 +83,7 @@ export function habits(s: Song, level: Level, pace = 1): string {
 export const IDEAS: Record<Level, string[]> = {
   beginner: [
     'You were shaping a search tree. Every call starts at the top bell and goes left for a lower note, right for a higher one, so each step rules out everything on the other side.',
-    'Hang the bells evenly, and three branches hold seven of them. A tree 34 branches deep has room for everyone alive. That is how a computer can find one record among billions in a moment.',
+    'Hang the bells evenly, and three branches hold seven of them. That is a balanced tree. One that is 34 branches deep has room for everyone alive. That is how a computer can find one record among billions in a moment.',
     'Did you notice that no lift could ever break the scale? The bells rose and sank, but from left to right they never changed places. Engineers look for a promise like that, one that survives every change, and build on it.',
   ],
   advanced: [

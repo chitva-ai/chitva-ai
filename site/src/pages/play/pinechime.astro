@@ -38,13 +38,13 @@ const levels = [
       </a>
       <ol class="pc-pips" data-pc="pips" aria-hidden="true"><li></li><li></li><li></li><li></li><li></li></ol>
       <div class="pc-tools">
-        <button class="pc-tool" type="button" data-pc="mute" aria-pressed="true" aria-label="Sound" aria-keyshortcuts="M" data-key=" (M)">
+        <button class="pc-tool" type="button" data-pc="mute" aria-pressed="true" aria-label="Sound" aria-keyshortcuts="M" data-key="M">
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
             <path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5Z" /><path class="pc-on" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11" /><path class="pc-off" d="m16 9.5 5 5m0-5-5 5" />
           </svg>
         </button>
-        <button class="pc-tool pc-pace" type="button" data-pc="pace" aria-pressed="false" aria-keyshortcuts="S" aria-label="2× speed" data-key=" (S)" hidden><span>2×</span></button>
-        <button class="pc-tool" type="button" data-pc="pause" aria-label="Pause" aria-keyshortcuts="Space P" data-key=" (Space)">
+        <button class="pc-tool pc-pace" type="button" data-pc="pace" aria-pressed="false" aria-keyshortcuts="S" aria-label="2× speed" data-key="S" hidden><span>2×</span></button>
+        <button class="pc-tool" type="button" data-pc="pause" aria-label="Pause" aria-keyshortcuts="Space P" data-key="Space">
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="pc-on" d="M9 6v12M15 6v12" /><path class="pc-off" d="M8 6v12l10-6Z" /></svg>
         </button>
         <button class="pc-tool" type="button" data-pc="leave" aria-label="Back to the levels" hidden>
@@ -108,6 +108,10 @@ const levels = [
       <details class="pc-more" data-pc="reflection">
         <summary>What was I really doing?</summary>
         <div data-pc="ideas"></div>
+        <ul class="pc-links">
+          <li><a href="https://visualgo.net/en/avl" target="_blank" rel="noopener">See a tree balance itself<span class="visually-hidden">, opens in a new tab</span></a> <span>VisuAlgo, interactive, best on a wide screen</span></li>
+          <li><a href="https://www.youtube.com/watch?v=U1JYwHcFfso" target="_blank" rel="noopener">Go deeper into balanced trees<span class="visually-hidden">, opens in a new tab</span></a> <span>MIT lecture on YouTube, 54 min</span></li>
+        </ul>
       </details>
       <p class="pc-note"><a href="/play">Explore something else</a>, or <a href="/play#create">make something of your own</a>.</p>
     </section>
@@ -240,7 +244,7 @@ const levels = [
 
   /* Its name and its key, on hover and on the way through with the keyboard. It is a part of the button, so the pointer can go there. */
   .pc-tool::after {
-    content: attr(aria-label) attr(data-key);
+    content: attr(aria-label);
     display: none;
     position: absolute;
     inset: 100% 0 auto auto;
@@ -254,9 +258,30 @@ const levels = [
     font: 500 var(--text-caption) / 1.4 var(--font-body);
     white-space: nowrap;
   }
+  .pc-tool[data-key]::after { content: attr(aria-label) ' (' attr(data-key) ')'; }
   .pc-tools:not([data-quiet], :hover) .pc-tool:focus-visible::after { display: block; }
   @media (hover: hover) {
     .pc-tools:not([data-quiet]) .pc-tool:hover::after { display: block; }
+
+    /* While the game is paused there is time to read, so every key shows where it works. The bells are counted from the left. */
+    .pc-bells { counter-reset: bell; }
+    .pc-bells :global(.pc-bell) { counter-increment: bell; }
+    .pc[data-stopped] .pc-tools:not(:hover, :focus-within) .pc-tool[data-key]::before,
+    .pc[data-stopped] .pc-bells :global(.pc-bell::before) {
+      content: attr(data-key);
+      position: absolute;
+      inset: 100% auto auto 50%;
+      translate: -50%;
+      min-inline-size: 1.25rem;
+      padding: 0 var(--space-1);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-control);
+      background: var(--bg-surface);
+      color: var(--ink-primary);
+      font: 600 var(--text-caption) / 1.25rem var(--font-body);
+      text-align: center;
+    }
+    .pc[data-stopped] .pc-bells :global(.pc-bell::before) { content: counter(bell); inset-block-start: 50%; translate: -50% -50%; }
   }
 
   .pc-pace span {
@@ -410,6 +435,16 @@ const levels = [
 
     & summary { min-block-size: 1.75rem; font-weight: 600; cursor: pointer; }
     & :global(p) { margin-block-start: var(--space-3); max-inline-size: 40rem; line-height: 1.6; }
+  }
+
+  .pc-links {
+    display: grid;
+    gap: var(--space-2);
+    margin-block-start: var(--space-4);
+    list-style: none;
+
+    & a { display: inline-block; padding-block: var(--space-1); color: var(--ink-primary); font-weight: 600; }
+    & li > span { display: block; color: var(--ink-secondary); }
   }
 
   /* The title and the end have a panel in place of the desk. */
