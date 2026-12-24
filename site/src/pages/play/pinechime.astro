@@ -129,6 +129,7 @@ const LINKS = [
         {levels.map((l) => <div data-ideas={l.id} hidden>{IDEAS[l.id].map((idea) => <p>{idea}</p>)}</div>)}
       </details>
       <ul class="pc-links">{LINKS.map((link) => <li><a href={link.href} target="_blank" rel="noopener">{link.name}<span class="visually-hidden">, opens in a new tab</span></a> <span>{link.about}</span></li>)}</ul>
+      <p class="pc-note">Real bells have stories too. <a href="https://www.bells.org/" target="_blank" rel="noopener">Explore them at bells.org<span class="visually-hidden">, opens in a new tab</span></a>.</p>
       <p class="pc-note"><a href="/play">Explore something else</a>, or <a href="/play#create">make something of your own</a>.</p>
     </section>
   </div>
