@@ -14,7 +14,7 @@ import { festive } from './season.ts';
 import { LEVELS, PLANS, VERSES, again, balanced, built, called, coming, elapsed, keep, pass, raise, song, waits, type Level, type Song } from './song.ts';
 import { createSound } from './sound.ts';
 import { depths, splayStep, way } from './tree.ts';
-import { EVENLY, FREE, GOT, MIDDLE, PAUSED, RANG, TENDED, TRICK, WAITING, describe, habits, lesson, melted, tally } from './words.ts';
+import { EVENLY, FREE, GOT, MIDDLE, PAUSED, RANG, TENDED, TRICK, WAITING, describe, habits, lesson, melted, remark } from './words.ts';
 
 type Mode = 'title' | 'play' | 'melted' | 'end' | 'free';
 
@@ -72,6 +72,7 @@ export function mount(root: HTMLElement): { destroy(): void } {
   const status = part('status');
   const muteButton = part<HTMLButtonElement>('mute');
   const pauseButton = part<HTMLButtonElement>('pause');
+  const card = part('card');
 
   const off = new AbortController();
   const on = <K extends keyof HTMLElementEventMap>(el: EventTarget, type: K | string, fn: (e: HTMLElementEventMap[K]) => void) =>
@@ -143,7 +144,8 @@ export function mount(root: HTMLElement): { destroy(): void } {
     root.toggleAttribute('data-festive', xmas);
     part('title-panel').hidden = next !== 'title';
     part('end-panel').hidden = next !== 'end';
-    part('desk').hidden = next === 'title' || next === 'end';
+    part('learn').hidden = part('desk').hidden = next === 'title' || next === 'end';
+    card.hidePopover?.();
     part('leave').hidden = next === 'title';
     pauseButton.hidden = next === 'melted' || next === 'end' || (next === 'title' && reduce.matches);
     dress();
@@ -342,7 +344,8 @@ export function mount(root: HTMLElement): { destroy(): void } {
       return step(0);
     }
     const best = saved.best[level];
-    part('end-text').textContent = tally(s, best, whole);
+    for (const [name, n] of Object.entries({ snowballs: s.snow, rang: s.rang, notes: s.drops.length, lifts: s.lifts })) part(name).textContent = String(n);
+    part('end-text').textContent = remark(s, best, whole);
     if (whole) saved.best[level] = Math.max(best ?? 0, s.snow);
     rounds()[level] = (rounds()[level] ?? 0) + 1;
     save();
@@ -643,6 +646,7 @@ export function mount(root: HTMLElement): { destroy(): void } {
     pauseButton.setAttribute('aria-label', paused ? 'Play' : 'Pause');
     pauseButton.toggleAttribute('data-stopped', paused);
     root.toggleAttribute('data-stopped', paused);
+    if (!paused) card.hidePopover?.();
     if (live() && !held) {
       if (paused) said = hint.textContent!;
       say(paused ? PAUSED : said);
@@ -703,6 +707,8 @@ export function mount(root: HTMLElement): { destroy(): void } {
   click('more', () => begin(roundName()));
   click('same', () => begin(round));
   click('levels', back);
+  // Time to read: the round waits as it was left, until the player goes on.
+  on(card, 'toggle', (e: Event) => (e as ToggleEvent).newState === 'open' && live() && !held && !paused && hold());
 
   // A click leaves the focus on the bell where it was, so that the keys go on working. (Safari never moves it to a button.)
   on(root, 'mousedown', (e: MouseEvent) => (e.target as Element).closest('button:not(.pc-bell)') && e.preventDefault());

@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import { festive } from '../src/games/pinechime/season.ts';
 import { BUILD, FIRST_SNOW, LEVELS, PLANS, VERSES, again, balanced, built, called, coming, elapsed, keep, over, pass, raise, song, trial, waits } from '../src/games/pinechime/song.ts';
 import { copy, depths, hang, insert, lift, splayStep, way } from '../src/games/pinechime/tree.ts';
-import { EVENLY, FREE, GOT, HINTS, IDEAS, MIDDLE, PAUSED, RANG, TENDED, TRICK, WAITING, describe, habits, lesson, melted, tally } from '../src/games/pinechime/words.ts';
+import { EVENLY, FREE, GOT, HINTS, IDEAS, MIDDLE, PAUSED, RANG, TENDED, TRICK, WAITING, describe, habits, lesson, melted, remark } from '../src/games/pinechime/words.ts';
 import { seeded } from '../src/games/shared.ts';
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
@@ -328,11 +328,12 @@ test('there is something to say for every verse, and it says what happened', () 
   for (const level of LEVELS) assert.deepEqual([HINTS[level].length, IDEAS[level].length], [VERSES, 3]);
   const s = song('beginner', 'words');
   play(s, thinks, 0.7);
-  assert.match(tally(s, undefined, true), /^Every one of the \d+ notes rang\. It took \d+ lifts? and made a snowman of \d+ snowballs\.$/);
-  assert.match(tally(s, 9, true), /Your largest so far: it was 9\.$/);
-  assert.match(tally(s, 900, true), /Your largest has 900\.$/);
-  assert.match(tally(s, 9, false), /without a fresh start\?$/);
-  assert.match(tally({ ...s, rang: 3, lifts: 1, snow: 1 }, undefined, true), /^3 of \d+ notes rang\. It took 1 lift and made a snowman of 1 snowball\.$/);
+  assert.equal(remark(s, undefined, true), 'Every note rang!');
+  assert.equal(remark(s, 9, true), 'Every note rang! Your largest so far! It was 9.');
+  const some = { ...s, rang: 3 };
+  assert.equal(remark(some, undefined, true), '', 'the figures say it all');
+  assert.equal(remark(some, 900, true), 'Your largest has 900.');
+  assert.equal(remark(some, 9, false), 'Can you build one without a fresh start?');
   assert.match(describe(s, s.tree.root, 2, 1), /^Bell 3, branch 1, in the light, at the top$/);
   assert.match(describe(s, s.tree.left[s.tree.root], 0, 4), /^Bell 1, branch 4, in the dark$/);
   assert.match(melted({ ...s, verse: 2 }), /^The snowman melted in verse 3\./);
@@ -345,7 +346,7 @@ test('the idea is felt first: no technical word appears before the reflection', 
   pass(s, 0);
   const said = [
     ...LEVELS.flatMap((l) => HINTS[l]), ...lesson(true), ...lesson(false), ...GOT, EVENLY, FREE, MIDDLE, PAUSED, RANG, TENDED, TRICK, WAITING,
-    melted(s), melted({ ...s, level: 'beginner' }), tally(s, 1, true), describe(s, s.tree.root, 0, 1), title.replace(/<[^>]+>/g, ' '),
+    melted(s), melted({ ...s, level: 'beginner' }), remark(s, 1, true), describe(s, s.tree.root, 0, 1), title.replace(/<[^>]+>/g, ' '),
   ].join(' ');
   assert.doesNotMatch(said, /\b(trees?|nodes?|binary|search|rotat\w+|cach\w+|algorithms?|data|optimal|splay|comput\w+|processor|depth|root)\b/i);
   assert.match(page, /<p class="pc-lead">Keep what you need most within reach\.<\/p>/);
@@ -368,8 +369,10 @@ test('the page has every part the game asks for', () => {
   assert.match(page, /data-pc="pace"[^>]*aria-label="2× speed"[^>]*><span>2×</, 'the name of the button has the words that can be seen on it');
   // The names that show on hover: each with the key that does the same.
   const tools = [...page.matchAll(/<button class="pc-tool[^>]*>/g)].map(([b]) => (b.match(/aria-label="([^"]*)"/)?.[1] ?? '') + b.replace(/.*data-key="([^"]*)".*|.*/, (_, key) => (key ? ` (${key})` : '')));
-  assert.deepEqual(tools, ['Sound (M)', '2× speed (S)', 'Pause (Space)', 'Back to the levels']);
+  assert.deepEqual(tools, ['How balanced trees work', 'Sound (M)', '2× speed (S)', 'Pause (Space)', 'Back to the levels']);
   assert.match(TRICK, /2× or press S /, 'and the message that offers it names its key');
+  assert.ok(page.includes('popovertarget="pc-learn"') && page.includes('id="pc-learn" data-pc="card" popover'), 'the light bulb opens its links without a script');
+  assert.equal(page.match(/<ul class="pc-links">\{LINKS\.map/g).length, 2, 'the same links during a round and at the end');
   // The seasonal note makes room for a game's title only if it knows its name.
   assert.match(read('public/mathematics-day.js'), /\[data-pc="title-panel"\]/);
 });

@@ -16,6 +16,11 @@ const levels = [
   { id: 'advanced', name: 'Advanced', body: 'Two flakes at once, and more bells than the lantern can light.' },
   { id: 'expert', name: 'Expert', body: 'Low clouds hide each flake until late. But the tune comes round again.' },
 ] as const;
+/** Behind the light bulb during a round, and at the end. Links, not embeds: nothing is asked of either site until someone goes there. */
+const LINKS = [
+  { href: 'https://visualgo.net/en/avl', name: 'See a tree balance itself', about: 'VisuAlgo, interactive, best on a wide screen' },
+  { href: 'https://www.youtube.com/watch?v=U1JYwHcFfso', name: 'Go deeper into balanced trees', about: 'MIT lecture on YouTube, 54 min' },
+];
 ---
 <BaseLayout
   immersive
@@ -39,6 +44,12 @@ const levels = [
       </a>
       <ol class="pc-pips" data-pc="pips" aria-hidden="true"><li></li><li></li><li></li><li></li><li></li></ol>
       <div class="pc-tools">
+        <button class="pc-tool pc-learn" type="button" data-pc="learn" popovertarget="pc-learn" aria-label="How balanced trees work" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9.25 17v-1.25c0-.9-.4-1.5-1.05-2.1a5.75 5.75 0 1 1 7.6 0c-.65.6-1.05 1.2-1.05 2.1V17ZM10 20.25h4" /></svg>
+        </button>
+        <div class="pc-card" id="pc-learn" data-pc="card" popover>
+          <ul class="pc-links">{LINKS.map((link) => <li><a href={link.href} target="_blank" rel="noopener">{link.name}<span class="visually-hidden">, opens in a new tab</span></a> <span>{link.about}</span></li>)}</ul>
+        </div>
         <button class="pc-tool" type="button" data-pc="mute" aria-pressed="true" aria-label="Sound" aria-keyshortcuts="M" data-key="M">
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
             <path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5Z" /><path class="pc-on" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11" /><path class="pc-off" d="m16 9.5 5 5m0-5-5 5" />
@@ -100,6 +111,11 @@ const levels = [
 
     <section class="pc-panel pc-end" data-pc="end-panel" aria-labelledby="pc-end-title" hidden>
       <h2 id="pc-end-title" data-pc="end-title" tabindex="-1">Your snowman</h2>
+      <dl class="pc-stats">
+        <div><dt>Snowballs</dt><dd data-pc="snowballs"></dd></div>
+        <div><dt>Notes that rang</dt><dd><span data-pc="rang"></span> <small>of <span data-pc="notes"></span></small></dd></div>
+        <div><dt>Lifts</dt><dd data-pc="lifts"></dd></div>
+      </dl>
       <p class="pc-lead" data-pc="end-text"></p>
       <div class="pc-actions">
         <button class="cv-button cv-button--primary" type="button" data-pc="more">Another round</button>
@@ -112,10 +128,7 @@ const levels = [
         <p data-pc="habits"></p>
         {levels.map((l) => <div data-ideas={l.id} hidden>{IDEAS[l.id].map((idea) => <p>{idea}</p>)}</div>)}
       </details>
-      <ul class="pc-links">
-        <li><a href="https://visualgo.net/en/avl" target="_blank" rel="noopener">See a tree balance itself<span class="visually-hidden">, opens in a new tab</span></a> <span>VisuAlgo, interactive, best on a wide screen</span></li>
-        <li><a href="https://www.youtube.com/watch?v=U1JYwHcFfso" target="_blank" rel="noopener">Go deeper into balanced trees<span class="visually-hidden">, opens in a new tab</span></a> <span>MIT lecture on YouTube, 54 min</span></li>
-      </ul>
+      <ul class="pc-links">{LINKS.map((link) => <li><a href={link.href} target="_blank" rel="noopener">{link.name}<span class="visually-hidden">, opens in a new tab</span></a> <span>{link.about}</span></li>)}</ul>
       <p class="pc-note"><a href="/play">Explore something else</a>, or <a href="/play#create">make something of your own</a>.</p>
     </section>
   </div>
@@ -295,6 +308,23 @@ const levels = [
     .pc[data-stopped] .pc-bells :global(.pc-bell::before) { content: counter(bell); inset-block-start: 50%; translate: -50% -50%; }
   }
 
+  /* The links behind the light bulb, under the bar. In the corner, so it needs no anchor. */
+  .pc-card {
+    inset: calc(max(var(--space-3), env(safe-area-inset-top, 0px)) + var(--target)) max(var(--space-4), env(safe-area-inset-right, 0px)) auto auto;
+    inline-size: min(22rem, 100vw - 2 * var(--space-4));
+    margin: 0;
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--border-hairline);
+    border-radius: var(--radius-panel);
+    background: var(--bg-surface);
+    box-shadow: var(--shadow-floating);
+    color: var(--ink-primary);
+  }
+  .pc-tools:has(:popover-open) .pc-learn { color: var(--ink-primary); background: var(--bg-subtle); &::after { display: none; } }
+  @supports not selector(:popover-open) {
+    .pc-learn, .pc-card { display: none; }
+  }
+
   .pc-pace span {
     padding: 0.125rem 0.375rem;
     border: 1.5px solid transparent;
@@ -397,8 +427,20 @@ const levels = [
   .pc-panel h2 { font-size: clamp(1.875rem, 1.6rem + 1.4vw, 2.75rem); line-height: 1.1; }
   .pc-panel h2:focus { outline: none; }
   /* Words that stand on the mountains bring a little night with them. */
-  .pc-hint, .pc-links, .pc-panel > p { text-shadow: 0 0 0.5rem var(--bg-canvas), 0 0 1.25rem var(--bg-canvas); }
-  .pc-lead { max-inline-size: 32rem; text-wrap: pretty; }
+  .pc-hint, .pc-end .pc-links, .pc-stats, .pc-panel > p { text-shadow: 0 0 0.5rem var(--bg-canvas), 0 0 1.25rem var(--bg-canvas); }
+  .pc-lead { max-inline-size: 32rem; text-wrap: pretty; &:empty { display: none; } }
+  /* The figures first, large, with their names below them. */
+  .pc-stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-6);
+    margin: 0;
+
+    & div { display: flex; flex-direction: column-reverse; }
+    & dt { font-size: var(--text-body); }
+    & dd { margin: 0; font-family: var(--font-display); font-size: clamp(1.75rem, 1.5rem + 1vw, 2.25rem); font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; }
+    & small { font-size: 0.55em; font-weight: 500; }
+  }
   .pc-note { font-size: var(--text-body); & a { color: inherit; } }
 
   .pc-link {
@@ -546,6 +588,8 @@ const levels = [
   @media (max-width: 22rem) {
     .pc { grid-template-columns: 5.5rem minmax(0, 1fr); column-gap: var(--space-3); }
     .pc-actions .cv-button { padding-inline: var(--space-2); }
+    /* No room for both. The links are at the end too. */
+    .pc-tools:has(.pc-pace:not([hidden])) .pc-learn { display: none; }
   }
 
   @media (forced-colors: active) {
