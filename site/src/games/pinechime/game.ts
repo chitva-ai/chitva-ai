@@ -11,7 +11,7 @@
 import { named, today } from '../shared.ts';
 import { bell as drawBell, bellColour, christmas, clouds, cords, down, lantern, pine, place, puff, readPalette, ring as drawRing, snowfall, snowman, spark, weather, type Hung, type Place } from './paint.ts';
 import { festive } from './season.ts';
-import { LEVELS, PLANS, VERSES, again, balanced, built, called, coming, keep, pass, raise, song, waits, type Level, type Song } from './song.ts';
+import { LEVELS, PLANS, VERSES, again, balanced, built, called, coming, elapsed, keep, pass, raise, song, waits, type Level, type Song } from './song.ts';
 import { createSound } from './sound.ts';
 import { depths, splayStep, way } from './tree.ts';
 import { EVENLY, FREE, GOT, HINTS, IDEAS, MIDDLE, PAUSED, RANG, TENDED, TRICK, WAITING, describe, habits, lesson, melted, tally } from './words.ts';
@@ -496,7 +496,7 @@ export function mount(root: HTMLElement): { destroy(): void } {
 
   function frame(now: number) {
     raf = 0;
-    const dt = Math.min(0.05, (now - before) / 1000 || 0);
+    const dt = elapsed(now, before);
     before = now;
     if (!paused && !reduce.matches) time += dt;
     if (flows()) {

@@ -221,6 +221,12 @@ export function raise(s: Song, bell: number): boolean | 'all' {
   return 'all';
 }
 
+/**
+ * How many seconds a frame lasts, from two times in milliseconds: never more than a twentieth, and never less than none.
+ * On a busy computer a frame can carry a time from before the clock was started.
+ */
+export const elapsed = (now: number, before: number) => Math.max(0, Math.min(0.05, (now - before) / 1000 || 0));
+
 /** The trick: six bells or more, on as few branches as can hold them. */
 export function balanced(s: Song): boolean {
   const deep = depths(s.tree).filter(Boolean);

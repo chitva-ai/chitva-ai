@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { festive } from '../src/games/pinechime/season.ts';
-import { BUILD, FIRST_SNOW, LEVELS, PLANS, VERSES, again, balanced, built, called, coming, keep, over, pass, raise, song, trial, waits } from '../src/games/pinechime/song.ts';
+import { BUILD, FIRST_SNOW, LEVELS, PLANS, VERSES, again, balanced, built, called, coming, elapsed, keep, over, pass, raise, song, trial, waits } from '../src/games/pinechime/song.ts';
 import { copy, depths, hang, insert, lift, splayStep, way } from '../src/games/pinechime/tree.ts';
 import { EVENLY, FREE, GOT, HINTS, IDEAS, MIDDLE, PAUSED, RANG, TENDED, TRICK, WAITING, describe, habits, lesson, melted, tally } from '../src/games/pinechime/words.ts';
 import { seeded } from '../src/games/shared.ts';
@@ -240,6 +240,13 @@ test('free play has nothing to lose: it waits for every bell, and the pine that 
   const told = play(t, (now) => (now.fallen < now.drops.length ? splayStep(now.tree, now.drops[now.fallen].bell) : -1), 0.17);
   assert.equal(told.filter((h) => h.what === 'ring').length, t.drops.length);
   assert.ok(over(t));
+});
+
+test('time never runs backwards, nor in leaps', () => {
+  assert.equal(elapsed(1016, 1000), 0.016);
+  assert.equal(elapsed(9000, 1000), 0.05, 'after a pause');
+  assert.equal(elapsed(1000, 1300), 0, 'a frame from before the clock was started');
+  assert.equal(elapsed(undefined, 1000), 0);
 });
 
 test('double speed is for those who know the trick: six bells or more, hung as evenly as they can be', () => {
