@@ -83,13 +83,16 @@ export interface Box {
   height: number;
 }
 
-/** `rows`: how many branches the pine has. `light`: how many the lantern reaches. `sees`: how many beats of snow the sky has room for. */
-export function place(box: Box, bells: number, rows: number, light: number, sees: number): Place {
+/**
+ * `rows`: how many branches the pine has. `light`: how many the lantern reaches. `sees`: how many beats of snow the sky has room for.
+ * `high`: how high a branch may be. `flat`: how much wider than that a column may be.
+ */
+export function place(box: Box, bells: number, rows: number, light: number, sees: number, high = 136, flat = 1.1): Place {
   const sky = Math.min(210, Math.max(72, box.height * 0.27));
   // In a window too small to play in, it is still a pine.
-  const row = Math.max(8, Math.min(104, (box.height - sky - 26) / (rows + 0.1)));
+  const row = Math.max(8, Math.min(high, (box.height - sky - 26) / (rows + 0.1)));
   // Never much wider than high: where there is little room, as on a phone's title screen, it is a small pine and not a flat one.
-  const column = Math.max(8, Math.min(108, (box.width - 8) / bells, row * 1.7));
+  const column = Math.max(8, Math.min(108, (box.width - 8) / bells, row * flat));
   // It stands on the ground. What is left over is sky.
   const foot = box.top + box.height - 18;
   const crown = foot - (rows + 0.1) * row;

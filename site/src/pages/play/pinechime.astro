@@ -353,6 +353,8 @@ const LINKS = [
 
   /* ── Bells: the canvas draws them, these are where they can be touched ── */
   .pc-stage { grid-area: stage; position: relative; min-block-size: 0; }
+  /* The pine stands a little way into the snow where the words are, so that no strip between them stays empty. */
+  .pc:is([data-mode='play'], [data-mode='melted'], [data-mode='free']) .pc-stage { margin-block-end: calc(-1 * var(--into, 2rem)); }
   /* A bell on its way can hang below the stage. It must not make the page longer: a scroll bar would come and go, and shake everything. */
   .pc-bells { position: absolute; inset: 0; overflow: visible clip; }
   .pc:is([data-mode='title'], [data-mode='end']) .pc-bells { visibility: hidden; }
@@ -390,9 +392,11 @@ const LINKS = [
     grid-area: foot;
     position: relative;
     display: grid;
-    align-content: center;
+    align-content: end;
     gap: var(--space-2);
     min-block-size: 9.5rem;
+    /* Clear of the lowest bell, however much there is to say. */
+    padding-block-start: var(--space-3);
   }
 
   .pc-hint { font-size: 1rem; line-height: 1.375rem; text-wrap: pretty; }
@@ -537,7 +541,11 @@ const LINKS = [
       grid-template-areas: 'bar bar' 'stage man' 'foot man';
     }
     .pc-man { padding-block-start: 30vh; }
-    .pc-desk { min-block-size: 6.5rem; justify-items: center; text-align: center; }
+    /* The words and their buttons in one row: every row here is height that the pine does not get. */
+    .pc { --into: 1.25rem; }
+    .pc-desk { display: flex; align-items: center; justify-content: center; gap: var(--space-4); min-block-size: 4rem; padding-block-start: var(--space-4); }
+    .pc-desk .pc-actions { flex: none; &:not(:has(> :not([hidden]))) { display: none; } }
+    .pc[data-mode='melted'] .pc-desk { padding-block-start: 0; }
     .pc-hint { font-size: 1.125rem; line-height: 1.5rem; }
   }
 
@@ -565,9 +573,9 @@ const LINKS = [
       grid-template: auto auto minmax(0, 1fr) / minmax(0, 1.7fr) minmax(0, 1fr);
       grid-template-areas: 'bar bar' 'stage foot' 'stage man';
     }
-    .pc { padding-block: var(--space-2); }
+    .pc { --into: 0.5rem; padding-block: var(--space-2); }
     .pc-man { padding: 0; }
-    .pc-desk { min-block-size: 6.5rem; justify-items: start; text-align: start; }
+    .pc-desk { display: grid; align-content: center; justify-content: start; min-block-size: 6.5rem; padding: 0; }
     .pc-actions .cv-button { padding-inline: var(--space-3); }
     .pc-title { gap: var(--space-2); & h1 { font-size: 2rem; } & .pc-lead { font-size: var(--text-title); line-height: 1.4; } }
     .pc-level { padding: var(--space-2) var(--space-3); & span { display: none; } }
@@ -582,12 +590,16 @@ const LINKS = [
     }
     .pc-bar { grid-template-columns: auto minmax(0, 1fr) auto; gap: 0; }
     .pc-pips { justify-self: center; gap: clamp(0.3125rem, 1.6vw, 0.5rem); }
+    /* Little is left of the snowman. Its room goes to the two buttons, side by side, and the pine stays where it is. */
+    .pc[data-mode='melted'] { grid-template-columns: 4rem minmax(0, 1fr); column-gap: var(--space-2); }
     .pc-actions { gap: var(--space-1); & .cv-button { padding-inline: var(--space-3); } & .cv-button--ghost { padding-inline: var(--space-2); } }
+    .pc[data-mode='melted'] .cv-button { padding-inline: calc(var(--space-2) + 2px); }
   }
 
   @media (max-width: 22rem) {
     .pc { grid-template-columns: 5.5rem minmax(0, 1fr); column-gap: var(--space-3); }
     .pc-actions .cv-button { padding-inline: var(--space-2); }
+    .pc[data-mode='melted'] { --into: 0.5rem; }
     /* No room for both. The links are at the end too. */
     .pc-tools:has(.pc-pace:not([hidden])) .pc-learn { display: none; }
   }

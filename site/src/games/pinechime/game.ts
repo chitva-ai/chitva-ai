@@ -545,7 +545,8 @@ export function mount(root: HTMLElement): { destroy(): void } {
     const n = hung.length;
     const { sees } = PLANS[s.level];
     const glee = Math.min(1, built(snow) / 4);
-    p = place(box, n, rows, light, sees);
+    // On the title it is a picture beside the words, and may be wider.
+    p = mode === 'title' ? place(box, n, rows, light, sees, 104, 1.7) : place(box, n, rows, light, sees);
     const now = [canvas.width, canvas.height, w, box.top, box.left, box.height, rows, light, glee, n].join();
     if (now !== keptAs) {
       keptAs = now;

@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import { festive } from '../src/games/pinechime/season.ts';
 import { BUILD, FIRST_SNOW, LEVELS, PLANS, VERSES, again, balanced, built, called, coming, elapsed, keep, over, pass, raise, song, trial, waits } from '../src/games/pinechime/song.ts';
 import { copy, depths, hang, insert, lift, splayStep, way } from '../src/games/pinechime/tree.ts';
+import { place } from '../src/games/pinechime/paint.ts';
 import { EVENLY, FREE, GOT, HINTS, IDEAS, MIDDLE, PAUSED, RANG, TENDED, TRICK, WAITING, describe, habits, lesson, melted, remark } from '../src/games/pinechime/words.ts';
 import { seeded } from '../src/games/shared.ts';
 
@@ -350,6 +351,19 @@ test('the idea is felt first: no technical word appears before the reflection', 
   ].join(' ');
   assert.doesNotMatch(said, /\b(trees?|nodes?|binary|search|rotat\w+|cach\w+|algorithms?|data|optimal|splay|comput\w+|processor|depth|root)\b/i);
   assert.match(page, /<p class="pc-lead">Keep what you need most within reach\.<\/p>/);
+});
+
+test('the pine is never flat, and stands on the ground with its snow above it', () => {
+  // The stage on a short laptop window, a large one, a tablet, phones upright and one on its side.
+  for (const [width, height] of [[1027, 484], [1200, 673], [1660, 850], [788, 988], [358, 472], [288, 376], [500, 338]])
+    for (const rows of [4, 5, 6, 8]) for (const bells of [7, 8, 9]) {
+      const p = place({ left: 0, top: 56, width, height }, bells, rows, 2, 4);
+      const what = `${width}x${height}, ${rows} branches, ${bells} bells`;
+      assert.ok(p.column <= p.row * 1.1 + 0.01 && p.row <= 136, what);
+      assert.ok(p.column * bells <= width && p.foot <= 56 + height, `${what} fits`);
+      assert.ok(p.crown - 56 >= 72, `${what}: room for the flakes`);
+      assert.ok(p.x >= 0 && p.gap > 8, what);
+    }
 });
 
 test('nothing on the title screen shakes: its pine keeps its size, and no bell can make the page longer', () => {
