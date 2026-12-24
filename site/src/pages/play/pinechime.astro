@@ -43,7 +43,7 @@ const levels = [
             <path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5Z" /><path class="pc-on" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11" /><path class="pc-off" d="m16 9.5 5 5m0-5-5 5" />
           </svg>
         </button>
-        <button class="pc-tool" type="button" data-pc="pause" aria-label="Pause" title="Pause or go on (P)">
+        <button class="pc-tool" type="button" data-pc="pause" aria-label="Pause" aria-keyshortcuts="Space P" title="Pause or go on (Space or P)">
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="pc-on" d="M9 6v12M15 6v12" /><path class="pc-off" d="M8 6v12l10-6Z" /></svg>
         </button>
         <button class="pc-tool" type="button" data-pc="leave" aria-label="Close and go back to the levels" title="Back to the levels" hidden>
@@ -72,7 +72,7 @@ const levels = [
       </div>
       <p id="pc-keys" class="visually-hidden">
         Left and right arrows go from bell to bell. Up arrow or Enter lifts a bell one branch, and the numbers 1 to 9 lift the bells by their place from the left.
-        P pauses, and you can lift bells while it is paused. M turns sound on or off.
+        Space or P pauses and goes on, and you can lift bells while it is paused. M turns sound on or off.
       </p>
     </section>
     <p class="visually-hidden" role="status" data-pc="status"></p>

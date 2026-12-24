@@ -319,6 +319,7 @@ test('the page has every part the game asks for', () => {
   for (const name of parts) assert.ok(page.includes(`data-pc="${name}"`), name);
   assert.equal(page.match(/<li><\/li>/g).length, VERSES);
   assert.doesNotMatch(page + game + read('src/games/pinechime/paint.ts') + read('src/games/pinechime/Preview.astro'), /accent-primary/, 'terracotta is kept for AI');
+  assert.match(page, /data-pc="pause"[^>]*aria-keyshortcuts="Space P"/, 'the button names its keys');
   // The seasonal note makes room for a game's title only if it knows its name.
   assert.match(read('public/mathematics-day.js'), /\[data-pc="title-panel"\]/);
 });
