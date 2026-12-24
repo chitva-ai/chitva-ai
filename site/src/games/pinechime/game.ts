@@ -88,7 +88,7 @@ export function mount(root: HTMLElement): { destroy(): void } {
   let mode: Mode = 'title';
   let level: Level = 'beginner';
   let round = '';
-  let s: Song = song('free', 'title');
+  let s: Song = song('title', '');
   /** The song as it was when this verse began, to try again from. */
   let mark: Song = s;
   /** No verse was tried again. */
@@ -320,7 +320,7 @@ export function mount(root: HTMLElement): { destroy(): void } {
   function finish(): void {
     if (mode !== 'play') {
       // Here a song has no end: the next one begins, and the snowman stays.
-      const next = song('free', String(Math.random()));
+      const next = song(s.level, String(Math.random()));
       if (mode === 'free') next.snow = s.snow;
       const own = tended;
       put(next);
@@ -383,9 +383,10 @@ export function mount(root: HTMLElement): { destroy(): void } {
   function drift(next: 'title' | 'free') {
     teach = 3;
     sound.tune('free');
-    start(song('free', String(Math.random())), next);
+    start(song(next, String(Math.random())), next);
     if (next === 'free') return void say(FREE);
-    // Nobody should open the page on an empty pine.
+    // Nobody should open the page on an empty pine, or on one that changes its size: six bells need six branches at most.
+    rows = 6;
     for (let i = 0; i < 260; i++) {
       tending(0.1);
       step(0.1);
@@ -436,7 +437,9 @@ export function mount(root: HTMLElement): { destroy(): void } {
       busy = true;
       return from + (till - from) * (1 - Math.exp(-dt * rate));
     };
-    rows = ease(rows, Math.max(4, s.light + 1, ...deep), 7);
+    // Where the pine tends itself its lowest branch comes and goes all the time, so there it does not shrink again.
+    const need = Math.max(4, s.light + 1, ...deep);
+    rows = ease(rows, tended ? Math.max(rows, need) : need, 7);
     light = ease(light, s.light, 4);
     for (const i of here) {
       const b = hung[i];

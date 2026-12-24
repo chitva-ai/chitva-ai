@@ -90,7 +90,7 @@ test('a call never looks around, and a new bell hangs where its call will look f
 });
 
 test('the same name gives the same song, and other names give others', () => {
-  for (const level of [...LEVELS, 'free']) {
+  for (const level of [...LEVELS, 'free', 'title']) {
     assert.deepEqual(song(level, 'orchid'), song(level, 'orchid'));
     assert.notDeepEqual(song(level, 'orchid').drops, song(level, 'lotus').drops);
     assert.equal(song(level, 'orchid').parts.length, VERSES);
@@ -304,6 +304,12 @@ test('the idea is felt first: no technical word appears before the reflection', 
   ].join(' ');
   assert.doesNotMatch(said, /\b(trees?|nodes?|binary|search|rotat\w+|cach\w+|algorithms?|data|optimal|splay|comput\w+|processor|depth|root)\b/i);
   assert.match(page, /<p class="pc-lead">Keep what you need most within reach\.<\/p>/);
+});
+
+test('nothing on the title screen shakes: its pine keeps its size, and no bell can make the page longer', () => {
+  for (const name of ROUNDS) assert.equal(song('title', name).tree.up.length, 6);
+  assert.match(read('src/games/pinechime/game.ts'), /\n    rows = 6;\n/, 'a branch for each bell, from the start');
+  assert.match(read('src/pages/play/pinechime.astro'), /\.pc-bells \{[^}]*overflow: visible clip;/, 'a bell below the stage would bring a scroll bar');
 });
 
 test('the page has every part the game asks for', () => {

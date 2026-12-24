@@ -256,7 +256,8 @@ const levels = [
 
   /* ── Bells: the canvas draws them, these are where they can be touched ── */
   .pc-stage { grid-area: stage; position: relative; min-block-size: 0; }
-  .pc-bells { position: absolute; inset: 0; }
+  /* A bell on its way can hang below the stage. It must not make the page longer: a scroll bar would come and go, and shake everything. */
+  .pc-bells { position: absolute; inset: 0; overflow: visible clip; }
   .pc:is([data-mode='title'], [data-mode='end']) .pc-bells { visibility: hidden; }
 
   .pc-bells :global(.pc-bell) {

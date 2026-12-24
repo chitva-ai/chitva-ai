@@ -8,8 +8,11 @@
  */
 import type { Air } from './song.ts';
 
+/** The title screen is silent, so it has no scale of its own. */
+type Tune = Exclude<Air, 'title'>;
+
 /** Five notes to the octave, so that whatever rings together sounds well together. */
-const SCALES: Record<Air, number[]> = {
+const SCALES: Record<Tune, number[]> = {
   beginner: [0, 2, 4, 7, 9],
   advanced: [0, 2, 4, 7, 11],
   expert: [0, 3, 5, 8, 10],
@@ -22,7 +25,7 @@ export interface Sound {
   /** Browsers allow sound only after a touch or a key: call this from one. */
   wake(): void;
   mute(on: boolean): void;
-  tune(to: Air): void;
+  tune(to: Tune): void;
   bell(bell: number, delay?: number): void;
   /** A call passes a bell on its way. */
   pass(bell: number): void;

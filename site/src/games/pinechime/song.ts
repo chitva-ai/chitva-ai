@@ -18,7 +18,7 @@ import { AWAY, copy, depths, hang, insert, lift, splayStep, way, type Tree } fro
 export type Level = 'beginner' | 'advanced' | 'expert';
 export const LEVELS: Level[] = ['beginner', 'advanced', 'expert'];
 /** Free play is a song without anything to lose: it waits for every bell. */
-export type Air = Level | 'free';
+export type Air = Level | 'free' | 'title';
 const BAR = 4;
 /** Beats of rest before a verse. New bells are hung in them. */
 const BREATH = 4;
@@ -43,12 +43,15 @@ interface Plan {
  * Beginner: the light has room for every bell, if they hang evenly. The first verse waits for you.
  * Advanced: chords, more bells than the light has room for, and at the end the lantern burns low.
  * Expert: hardly any room, and clouds. You see a flake late, but the tune comes round again.
+ * Free: nothing melts. The title screen plays the same with fewer bells, so that its pine is never deeper than six branches.
  */
+const free: Plan = { beat: 0.8, sees: 7, melts: 0, least: 0, keeps: 4, rhythms: [[0, 1, 2, 3], [0, 1, 2], [0, 0, 2, 3], [0, 1, 1.5, 2, 3]], verses: [[5, 3], [7, 3], [8, 3], [8, 3], [8, 3]] };
 export const PLANS: Record<Air, Plan> = {
   beginner: { beat: 0.8, sees: 7, melts: 0.12, least: 1, keeps: 3, rhythms: [[0, 1, 2], [0, 2, 3], [0, 1, 2, 3]], verses: [[3, 2], [4, 3], [5, 3], [6, 3], [7, 3]] },
   advanced: { beat: 0.68, sees: 7, melts: 0.2, least: 2, keeps: 4, rhythms: [[0, 1, 2, 2], [0, 1, 1.5, 2, 3], [0, 0, 2, 3], [0, 1, 2, 3, 3]], verses: [[5, 3], [7, 3], [8, 3], [9, 3], [9, 2]] },
   expert: { beat: 0.62, sees: 2.25, melts: 0.2, least: 2, keeps: 5, rhythms: [[0, 1, 2, 3], [0, 1, 2, 2.5, 3], [0, 1, 1.5, 2, 3]], verses: [[6, 3], [8, 3], [8, 2], [9, 2], [9, 2]] },
-  free: { beat: 0.8, sees: 7, melts: 0, least: 0, keeps: 4, rhythms: [[0, 1, 2, 3], [0, 1, 2], [0, 0, 2, 3], [0, 1, 1.5, 2, 3]], verses: [[5, 3], [7, 3], [8, 3], [8, 3], [8, 3]] },
+  free,
+  title: { ...free, verses: [[5, 3], [6, 3], [6, 3], [6, 3], [6, 3]] },
 };
 export const VERSES = 5;
 /** Snowballs to begin with, and the fewest to try a verse again with. */
@@ -149,7 +152,7 @@ export const keep = (s: Song): Song => ({ ...s, tree: copy(s.tree) });
 export const again = (mark: Song): Song => ({ ...keep(mark), snow: Math.max(FIRST_SNOW, mark.snow) });
 
 /** The time stands still at a note whose bell is in the dark: in free play, and while Beginner is new. */
-export const waits = (s: Song) => s.level === 'free' || (s.level === 'beginner' && !s.verse);
+export const waits = (s: Song) => !PLANS[s.level].melts || (s.level === 'beginner' && !s.verse);
 
 /** The notes that can be seen coming. */
 export const coming = (s: Song): Drop[] => {
