@@ -1,0 +1,276 @@
+/** Pinechime: the pine keeps its promise, the first verse teaches one thing at a time, and every level asks its own question. */
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { festive } from '../src/games/pinechime/season.ts';
+import { BUILD, FIRST_SNOW, LEVELS, PLANS, VERSES, again, built, called, coming, keep, over, pass, raise, song, trial, waits } from '../src/games/pinechime/song.ts';
+import { copy, depths, hang, insert, lift, splayStep, way } from '../src/games/pinechime/tree.ts';
+import { GOT, HINTS, IDEAS, describe, habits, lesson, melted, tally } from '../src/games/pinechime/words.ts';
+import { seeded } from '../src/games/shared.ts';
+
+const ROUNDS = Array.from({ length: 40 }, (_, i) => `round ${i}`);
+/** The bells from left to right, read by walking the tree: lower ones first, then the bell, then higher ones. */
+const scale = (t, bell = t.root) => (bell < 0 ? [] : [...scale(t, t.left[bell]), bell, ...scale(t, t.right[bell])]);
+const line = (n) => hang(Array.from({ length: n }, (_, i) => i - 1));
+/** Plays a song to its end, asking `choose` for a bell to lift every `pause` seconds. Tells what happened. */
+const play = (s, choose, pause = 1) => {
+  const told = [];
+  let rest = 1;
+  for (let time = 0; !over(s) && time < 200; time += 0.05) {
+    told.push(...pass(s, 0.05));
+    if ((rest -= 0.05) > 0) continue;
+    const bell = choose(s);
+    if (bell >= 0 && raise(s, bell)) rest = pause;
+  }
+  return told;
+};
+const above = (s) => (called(s) ? splayStep(s.tree, called(s).bell) : -1);
+/** What each lift does to everything that can be seen, the soonest weighing most. */
+const thinks = (s) => {
+  const list = coming(s);
+  const trouble = (t) => {
+    const deep = depths(t);
+    return list.reduce((n, d) => n + Math.max(0, deep[d.bell] - s.light) / (1 + (d.beat - s.beat) * 0.35) + deep[d.bell] * 0.01, 0);
+  };
+  let [least, best] = [trouble(s.tree) - 0.05, -1];
+  const bells = [...s.tree.up.keys()];
+  for (const a of bells) {
+    const one = copy(s.tree);
+    if (!lift(one, a)) continue;
+    if (trouble(one) + 0.05 < least) [least, best] = [trouble(one) + 0.05, a];
+    for (const b of bells) {
+      const two = copy(one);
+      if (lift(two, b) && trouble(two) + 0.12 < least) [least, best] = [trouble(two) + 0.12, a];
+    }
+  }
+  return best;
+};
+const share = (level, choose, pause, rounds = 15) => {
+  const played = ROUNDS.slice(0, rounds).map((name) => {
+    const s = song(level, name);
+    play(s, choose, pause);
+    return s;
+  });
+  return { whole: played.filter((s) => s.snow > 0 && over(s)).length / rounds, rang: played.reduce((n, s) => n + s.rang / s.drops.length, 0) / rounds };
+};
+
+test('no lift can ever break the scale, and lifting the other bell takes it back', () => {
+  const random = seeded('lifts');
+  const t = line(9);
+  for (let i = 0; i < 2000; i++) {
+    const bell = Math.floor(random() * 9);
+    const [upper, before] = [t.up[bell], t.up.join()];
+    assert.equal(lift(t, bell), upper >= 0, 'only the top bell stays');
+    assert.deepEqual(scale(t), [0, 1, 2, 3, 4, 5, 6, 7, 8]);
+    assert.deepEqual(hang(t.up), t, 'up, left and right agree');
+    if (upper < 0) continue;
+    const after = copy(t);
+    lift(t, upper);
+    assert.equal(t.up.join(), before);
+    Object.assign(t, after);
+  }
+});
+
+test('a call never looks around, and a new bell hangs where its call will look for it', () => {
+  const random = seeded('new bells');
+  const t = hang(new Array(9).fill(-2));
+  const order = [4, 1, 8, 2, 0, 7, 3, 6, 5];
+  order.forEach((bell, n) => {
+    insert(t, bell);
+    lift(t, order[Math.floor(random() * (n + 1))]);
+    assert.deepEqual(scale(t), order.slice(0, n + 1).sort());
+    const deep = depths(t);
+    for (const b of order.slice(0, n + 1)) {
+      assert.equal(way(t, b).at(-1), b);
+      assert.equal(way(t, b).length, deep[b]);
+    }
+    for (const b of order.slice(n + 1)) assert.deepEqual([deep[b], lift(t, b)], [0, false], 'not here yet');
+  });
+});
+
+test('the same name gives the same song, and other names give others', () => {
+  for (const level of [...LEVELS, 'free']) {
+    assert.deepEqual(song(level, 'orchid'), song(level, 'orchid'));
+    assert.notDeepEqual(song(level, 'orchid').drops, song(level, 'lotus').drops);
+    assert.equal(song(level, 'orchid').parts.length, VERSES);
+  }
+});
+
+test('a verse is one bar, the same again, something new, and the first once more', () => {
+  for (const level of LEVELS) for (const name of ROUNDS) {
+    const s = song(level, name);
+    s.parts.forEach(({ from }) => {
+      const bar = (n) => s.drops.filter((d) => d.beat >= from + 4 + n * 4 && d.beat < from + 8 + n * 4).map((d) => `${d.bell}@${d.beat - from - n * 4}`).join();
+      assert.ok(bar(0));
+      assert.equal(bar(1), bar(0));
+      assert.equal(bar(3), bar(0));
+    });
+    assert.deepEqual([...s.drops].sort((a, b) => a.beat - b.beat), s.drops, 'in time');
+    assert.ok(s.drops.every((d, i) => !i || d.beat > s.drops[i - 1].beat || d.bell !== s.drops[i - 1].bell), 'no bell twice in a chord');
+    assert.ok(s.drops.every((d) => s.parts.some((p) => p.join.includes(d.bell) && p.from < d.beat)), 'every bell hangs before it is called');
+  }
+});
+
+test('the first verse waits, and shows one thing at a time: a call, a dark bell, a lift', () => {
+  const sides = new Set();
+  for (const name of ROUNDS) {
+    const s = song('beginner', name);
+    pass(s, 0);
+    const [side, mid, top] = s.drops.map((d) => d.bell);
+    assert.equal(s.tree.root, top);
+    // The call goes to one side, and its bell is in the light.
+    assert.deepEqual(way(s.tree, side), [top, side]);
+    // The next goes there and back again, into the dark.
+    assert.deepEqual(way(s.tree, mid), [top, side, mid]);
+    assert.equal(s.light, 2);
+    const right = side > top;
+    sides.add(right);
+    const [first, second] = lesson(right);
+    assert.match(first, right ? /right to a higher note/ : /left to a lower note/);
+    assert.match(second, right ? /right, then left/ : /left, then right/);
+    // It waits there as long as it takes, and nothing melts.
+    const told = play(s, () => -1);
+    assert.deepEqual([s.fallen, s.rang, s.snow, s.beat], [1, 1, FIRST_SNOW + 1, s.drops[1].beat], name);
+    assert.ok(!told.some((h) => h.what === 'miss'));
+    // One lift, and it rings.
+    raise(s, mid);
+    assert.deepEqual(pass(s, 0.05).map((h) => [h.what, h.bell]), [['ring', mid]]);
+    // The middle bell all the way up brings all three into the light.
+    assert.equal(raise(s, mid), 'all');
+    assert.equal(Math.max(...depths(s.tree)), 2);
+  }
+  assert.equal(sides.size, 2, 'some first calls go left and some go right');
+});
+
+test('a bell in the light rings and adds a snowball; in the dark it is silent and some snow melts', () => {
+  const s = song('advanced', 'rings');
+  let [rang, snow] = [0, s.snow];
+  while (!over(s)) {
+    const deep = depths(s.tree);
+    const next = s.drops[s.fallen];
+    const [now, ...more] = pass(s, 0.05).filter((h) => h.what === 'ring' || h.what === 'miss');
+    if (!now || more.length) { snow = s.snow; rang = s.rang; continue; }
+    if (now.what === 'ring') {
+      assert.ok(deep[next.bell] <= s.light);
+      assert.deepEqual([s.rang, s.snow, now.path.at(-1)], [rang + 1, snow + 1, next.bell]);
+    } else {
+      assert.ok(deep[next.bell] > s.light);
+      assert.ok(s.snow < snow && s.snow >= 0);
+      assert.equal(now.path.length, s.light, 'the call stops where the light ends');
+    }
+    [rang, snow] = [s.rang, s.snow];
+  }
+  assert.equal(s.snow, 0, 'nobody lifted a bell');
+  assert.deepEqual([pass(s, 5), raise(s, s.tree.left[s.tree.root])], [[], false], 'it is over');
+});
+
+test('every bell in the light at once is worth some snow, once a verse', () => {
+  const s = song('beginner', 'evenly');
+  play(s, thinks, 0.5);
+  const gifts = s.snow - FIRST_SNOW - s.drops.length;
+  assert.equal(s.rang, s.drops.length);
+  assert.ok(gifts > 0 && gifts <= VERSES * 3 && gifts % 3 === 0);
+});
+
+test('a verse can be tried again, just as it began', () => {
+  const s = song('advanced', 'again');
+  pass(s, 0);
+  const mark = keep(s);
+  play(s, () => -1);
+  assert.equal(s.snow, 0);
+  assert.deepEqual([mark.snow, mark.fallen, mark.beat], [FIRST_SNOW, 0, 0]);
+  const second = again(mark);
+  play(second, thinks, 0.7);
+  assert.ok(second.snow > 0);
+  assert.deepEqual([again({ ...mark, snow: 1 }).snow, again({ ...mark, snow: 40 }).snow], [FIRST_SNOW, 40]);
+  assert.equal(depths(mark.tree).filter(Boolean).length, 5, 'the mark is not changed by playing on');
+});
+
+test('Beginner: any honest try finishes, and there is always a way to hang every bell in the light', () => {
+  for (const [bells, light] of PLANS.beginner.verses) assert.ok(2 ** light - 1 >= bells);
+  assert.equal(share('beginner', (s) => called(s)?.bell ?? -1, 1.4).whole, 1, 'even the simplest habit, without haste');
+  assert.ok(share('beginner', thinks, 1.4).rang > 0.99);
+  assert.ok(waits(song('beginner', 'x')) === false && PLANS.beginner.verses[0][0] === 3);
+});
+
+test('Advanced: there is not room for everyone, chords ask for two, and looking ahead pays', () => {
+  const [bells, light] = PLANS.advanced.verses.at(-1);
+  assert.ok(2 ** light - 1 < bells);
+  assert.ok(PLANS.advanced.rhythms.some((r) => new Set(r).size < r.length));
+  const [habit, ahead] = [share('advanced', (s) => called(s)?.bell ?? -1, 1), share('advanced', thinks, 1)];
+  assert.ok(ahead.whole > 0.9 && habit.whole < 0.6, `${ahead.whole} and ${habit.whole}`);
+});
+
+test('Expert: you see less than one bar ahead, so what comes back has to be remembered', () => {
+  assert.ok(PLANS.expert.sees < 3 && PLANS.expert.sees < PLANS.advanced.sees);
+  const s = song('expert', 'late');
+  pass(s, 0);
+  while (!over(s)) {
+    assert.ok(coming(s).every((d) => d.beat - s.beat <= PLANS.expert.sees));
+    s.snow = 50;
+    pass(s, 0.3);
+  }
+  const [habit, ahead] = [share('expert', above, 1), share('expert', thinks, 0.7)];
+  assert.ok(habit.rang < 0.7 && ahead.rang > 0.8 && ahead.whole > 0.8, `${habit.rang}, ${ahead.rang} and ${ahead.whole}`);
+});
+
+test('free play has nothing to lose: it waits for every bell, and the pine that tends itself never needs you', () => {
+  const s = song('free', 'calm');
+  const alone = play(s, () => -1);
+  assert.ok(waits(s) && !alone.some((h) => h.what === 'miss' || h.what === 'melted'));
+  const t = song('free', 'calm');
+  // A splay tree: what is called comes all the way to the top.
+  const told = play(t, (now) => (now.fallen < now.drops.length ? splayStep(now.tree, now.drops[now.fallen].bell) : -1), 0.17);
+  assert.equal(told.filter((h) => h.what === 'ring').length, t.drops.length);
+  assert.ok(over(t));
+});
+
+test('the snowman grows in steps that a round can reach', () => {
+  assert.deepEqual(BUILD, [...BUILD].sort((a, b) => a - b));
+  assert.equal(GOT.length, BUILD.length);
+  assert.equal(built(FIRST_SNOW), 0);
+  for (const level of LEVELS) assert.equal(built(FIRST_SNOW + song(level, 'most').drops.length), BUILD.length);
+});
+
+test('the Christmas touch is there from 20 December to 1 January, and on no other day', () => {
+  const days = Array.from({ length: 366 }, (_, i) => new Date(2028, 0, 1 + i, 12)).filter(festive).map((d) => `${d.getMonth() + 1}-${d.getDate()}`);
+  assert.deepEqual(days, ['1-1', ...Array.from({ length: 12 }, (_, i) => `12-${20 + i}`)]);
+  // By the clock on the wall: from the first minute to the last.
+  for (const [day, is] of [[[2026, 11, 19, 23, 59], false], [[2026, 11, 20, 0, 0], true], [[2027, 0, 1, 23, 59], true], [[2027, 0, 2, 0, 0], false]]) assert.equal(festive(new Date(...day)), is, String(day));
+});
+
+test('what the game says about computers is true', () => {
+  assert.match(IDEAS.beginner[1], /34 branches deep has room for everyone alive/);
+  // A tree of depth d has room for 2^d - 1. The United Nations expects at most about 10.3 billion people this century, so this stays true.
+  assert.ok(2 ** 34 - 1 > 10.3e9);
+  assert.equal(Math.max(...depths(hang([1, 3, 1, -1, 5, 3, 5]))), 3, 'seven bells, three branches');
+});
+
+test('the two habits in the reflection are really played, and the better one is better', () => {
+  for (const level of LEVELS) {
+    let [one, two] = [0, 0];
+    for (const name of ROUNDS) {
+      const [a, b] = [trial(level, name, 'called'), trial(level, name, 'above')];
+      assert.ok(a <= song(level, name).drops.length && b <= song(level, name).drops.length);
+      [one, two] = [one + a, two + b];
+    }
+    assert.ok(two > one * 1.05, `${level}: ${two} and ${one}`);
+    const s = song(level, 'round 1');
+    play(s, thinks, 0.7);
+    const [called, of, first, you] = habits(s, level).match(/\d+/g).map(Number);
+    assert.deepEqual([called, of, first, you], [trial(level, 'round 1', 'called'), s.drops.length, trial(level, 'round 1', 'above'), s.rang]);
+  }
+});
+
+test('there is something to say for every verse, and it says what happened', () => {
+  for (const level of LEVELS) assert.deepEqual([HINTS[level].length, IDEAS[level].length], [VERSES, 3]);
+  const s = song('beginner', 'words');
+  play(s, thinks, 0.7);
+  assert.match(tally(s, undefined, true), /^Every one of the \d+ notes rang\. It took \d+ lifts? and made a snowman of \d+ snowballs\.$/);
+  assert.match(tally(s, 9, true), /Your largest so far: it was 9\.$/);
+  assert.match(tally(s, 900, true), /Your largest has 900\.$/);
+  assert.match(tally(s, 9, false), /without a fresh start\?$/);
+  assert.match(tally({ ...s, rang: 3, lifts: 1, snow: 1 }, undefined, true), /^3 of \d+ notes rang\. It took 1 lift and made a snowman of 1 snowball\.$/);
+  assert.match(describe(s, s.tree.root, 2, 1), /^Bell 3, branch 1, in the light, at the top$/);
+  assert.match(describe(s, s.tree.left[s.tree.root], 0, 4), /^Bell 1, branch 4, in the dark$/);
+  assert.match(melted({ ...s, verse: 2 }), /^The snowman melted in verse 3\./);
+});
