@@ -22,6 +22,7 @@ on:
     paths:
       - "site/**"
       - "packages/ui/**"
+      - "packages/analytics/**"
       # The site renders these documents at build time (ADR-0005).
       - "docs/MANIFESTO.md"
       - "docs/rfcs/**"
@@ -32,6 +33,7 @@ on:
     paths:
       - "site/**"
       - "packages/ui/**"
+      - "packages/analytics/**"
       # The site renders these documents at build time (ADR-0005).
       - "docs/MANIFESTO.md"
       - "docs/rfcs/**"
