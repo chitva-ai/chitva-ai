@@ -53,6 +53,10 @@ test('what people say leads to a way in that fits', () => {
     ['stars and flowers', ['wheelsong#free']],
     ['kolam', ['dawnline#beginner']],
     ['wheelsong', ['wheelsong#lesson']],
+    ['something about computers', ['pinechime#beginner']],
+    ['algorithms', ['pinechime#beginner']],
+    ['a snowman', ['pinechime#beginner', 'pinechime#free']],
+    ['bells for christmas', ['pinechime#beginner', 'pinechime#free']],
   ]) assert.ok(ways.includes(first(said)), `"${said}" gave ${first(said)}`);
 });
 

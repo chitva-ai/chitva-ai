@@ -147,7 +147,7 @@ export const GAMES: Game[] = [
   {
     id: 'pinechime',
     name: 'Pinechime',
-    status: 'draft',
+    status: 'live',
     hook: 'Snowflakes call the bells of a pine, but only the upper branches are in the light. Which bells do you need there?',
     about: 'You will feel how computers keep things within reach, long before anyone names it.',
     explores: ['Weighing now against later', 'Noticing patterns'],
