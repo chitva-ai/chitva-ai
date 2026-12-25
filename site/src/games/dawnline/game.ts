@@ -6,6 +6,7 @@
  * Everything runs in the browser: no requests, no account. Only preferences and
  * your own last result per level are kept, in localStorage.
  */
+import { track } from '../../../../packages/analytics/events.ts';
 import { CALM, DOORSTEPS, LEVELS, again, doorstep, named, outcome, reach, step, suggest, weave, type Doorstep, type Level } from './night.ts';
 import { fit, gapPoint, paint, readPalette, still, type Scene } from './paint.ts';
 import { createSound } from './sound.ts';
@@ -197,6 +198,7 @@ export function mount(root: HTMLElement): { destroy(): void } {
     sound.level(level);
     arrive(doorstep(level, night, index));
     canvas.focus({ preventScroll: true });
+    track('game_start', { game: 'dawnline', way: level });
   }
 
   const given = named(location.search);
@@ -214,6 +216,7 @@ export function mount(root: HTMLElement): { destroy(): void } {
 
   function celebrate() {
     done.push(d);
+    track('round_step', { game: 'dawnline', way: level, step: done.length });
     scene.showLights = false;
     wait = LINGER;
     progress();
@@ -245,6 +248,7 @@ export function mount(root: HTMLElement): { destroy(): void } {
   }
 
   function morning() {
+    track('round_complete', { game: 'dawnline', way: level });
     const t = tally({ level, done, relit });
     const last = saved.last[level];
     saved.last[level] = t.retraced;

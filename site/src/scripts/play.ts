@@ -3,8 +3,10 @@
  * window that answers it to the front.
  *
  * What was said and which ways were opened stay in localStorage, so that a returning
- * visitor is not asked again and is shown something they have not tried. Nothing is sent.
+ * visitor is not asked again and is shown something they have not tried. The words are never
+ * sent: people who agreed to be counted only add whether a game fitted (packages/analytics).
  */
+import { track } from '../../../packages/analytics/events';
 import { suggest, type Known, type Suggestion } from '../games/discover';
 import { newIdea } from '../lib/site';
 
@@ -27,6 +29,8 @@ let tried: string[] = [];
 let found: Suggestion[] = [];
 let place = 0;
 let typing = 0;
+/** The wish that was last counted. Asking the same again, or finding it still here after a game, is not a new one. */
+let told = '';
 
 /** Looks again each time, because another tab may have opened a game since. */
 function recall() {
@@ -102,15 +106,26 @@ function ask(sure = true, aloud = sure) {
   show(aloud);
 }
 
+/** Counted when someone means it: a wish they sent or picked, or half-typed words whose answer they follow. */
+function count() {
+  const said = input.value.trim();
+  if (!said || said === told) return;
+  told = said;
+  track('play_ask', { result: found.length ? 'found' : 'none', how: sayings.some((s) => s.dataset.say === said) ? 'picked' : 'typed' });
+}
+
 function say(words: string) {
   input.value = words;
   ask();
+  count();
 }
 
 form.addEventListener('submit', (e) => {
   e.preventDefault();
-  if (input.value.trim()) ask();
-  else input.focus();
+  if (input.value.trim()) {
+    ask();
+    count();
+  } else input.focus();
 });
 input.addEventListener('input', () => {
   clearTimeout(typing);
@@ -124,6 +139,7 @@ another.addEventListener('click', () => {
   show();
 });
 go.addEventListener('click', () => {
+  count();
   const s = found[place];
   if (!s) return;
   recall();
@@ -150,4 +166,5 @@ addEventListener('pageshow', (e) => e.persisted && ask(true, false));
 
 const before = recall();
 if (typeof before === 'string') input.value = before.slice(0, 80);
+told = input.value.trim();
 if (input.value) ask(true, false);

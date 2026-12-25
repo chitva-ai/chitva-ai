@@ -5,6 +5,7 @@
  * Everything runs in the browser: no requests, no account. Only preferences, your
  * own last result per level and the wonders you found are kept, in localStorage.
  */
+import { track } from '../../../../packages/analytics/events.ts';
 import {
   MOON, LEVELS, SIZES, SKIES, grow, look, named, nudge, nudgeTo, seeded, sky, slide,
   type Bead, type Level, type Look, type Sky, type Strung,
@@ -355,6 +356,7 @@ export function mount(root: HTMLElement): { destroy(): void } {
     sound.tune(level);
     arrive();
     knobs[picked].focus({ preventScroll: true });
+    track('game_start', { game: 'wheelsong', way: level });
   }
 
   const given = named(location.search);
@@ -407,6 +409,7 @@ export function mount(root: HTMLElement): { destroy(): void } {
   function celebrate() {
     if (!s || !seen) return;
     done.push(s);
+    track('round_step', { game: 'wheelsong', way: level, step: done.length });
     u = 0;
     open = reduce.matches ? 1 : 0;
     loop = trace(s.beads);
@@ -434,6 +437,7 @@ export function mount(root: HTMLElement): { destroy(): void } {
   }
 
   function evening() {
+    track('round_complete', { game: 'wheelsong', way: level });
     const t = tally({ level, done });
     const last = saved.last[level];
     saved.last[level] = t.tries;
@@ -847,6 +851,7 @@ export function mount(root: HTMLElement): { destroy(): void } {
   click('next', () => (lesson ? beginner() : onward()));
   click('watch', () => {
     lesson = true;
+    track('game_start', { game: 'wheelsong', way: 'lesson' });
     sound.tune('free');
     wander([bead(1, 4), bead(LESSON[0][0], LESSON[0][1])]);
     part('next').textContent = 'Play Beginner';
@@ -870,11 +875,13 @@ export function mount(root: HTMLElement): { destroy(): void } {
   click('surprise', surprise);
   click('leave', back);
   click('free', () => {
+    track('game_start', { game: 'wheelsong', way: 'free' });
     sound.tune('free');
     wander([bead(1, 4), bead(-2, 3)]);
     knobs[1].focus({ preventScroll: true });
   });
   click('garden-free', () => {
+    track('game_start', { game: 'wheelsong', way: 'free' });
     const last = done[done.length - 1];
     sound.tune('free');
     wander(last.beads.map((b) => bead(b.turns, b.size)));

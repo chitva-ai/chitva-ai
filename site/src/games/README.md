@@ -20,7 +20,7 @@ A good rule is easy to try and surprising to follow. Play with it on paper or in
 - **What it says is true.** If it teaches, a test proves it.
 - **It is comfortable for everyone.** It can be paused and muted, holds still when someone prefers reduced motion, and never relies on colour or sound alone.
 - **It shares the common words.** One go is a **round** in every game, so people know what "Another round" and "Play a round called…" mean wherever they are. Your game's own world (a night, a garden, a tide) belongs in its scenery.
-- **It stays on the device.** No requests, no tracking. What it remembers is in `localStorage`.
+- **It stays on the device.** No requests of its own, and what it remembers is in `localStorage`. It only says that a round began, how far it got and that it finished, with `track()` from [`packages/analytics`](../../../packages/analytics/README.md): that is sent for people who agreed to be counted, and never holds a round's name or a score.
 
 ## The parts
 

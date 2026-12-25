@@ -5,7 +5,7 @@
  * README.md. Values come from short, fixed lists. Never put in a parameter anything a person
  * typed, said or named, or anything that could tell one person from another.
  *
- * Google Analytics adds page_view, session_start, first_visit and user_engagement by itself.
+ * page_view comes from analytics.ts; Google adds session_start, first_visit and user_engagement.
  */
 export interface Events {
   /** A link to another page, to the Map or to another site. */

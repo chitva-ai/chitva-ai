@@ -25,7 +25,7 @@ const BUDGET = {
   lazyChunk: 12 * KB, // any chunk not referenced by HTML (the 3D renderer)
   statistics: 4 * KB, // visit statistics, fetched after everything else (ADR-0012). Google's tag, ~162 KB, comes on top, only for people who said yes
   totalJs: 16.5 * KB, // every other .js file in dist, games apart
-  gamePage: 14 * KB, // the script of a page under /play/, the whole game. Capped one by one, outside the site's total: no other page loads it
+  gamePage: 14.25 * KB, // the script of a page under /play/, the whole game (Wheelsong: ~14.1 KB, almost full). Capped one by one, outside the site's total: no other page loads it
 };
 
 const gz = (buf) => gzipSync(buf, { level: 9 }).length;

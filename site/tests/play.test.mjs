@@ -137,3 +137,15 @@ test('a round with a name travels in the address, and older addresses still work
     assert.match(read(`src/games/${id}/game.ts`), /= named\(location\.search\)/, id);
   }
 });
+
+test('every way into a game that is counted is a way in the registry', () => {
+  for (const game of ['dawnline', 'wheelsong']) {
+    const code = read(`src/games/${game}/game.ts`);
+    assert.ok(!/track\([^)]*(night|given|name)/.test(code), 'a round’s name is never counted');
+    const ways = GAMES.find((g) => g.id === game).ways.map((w) => w.id);
+    for (const [, id, way] of code.matchAll(/track\('game_start', \{ game: '(\w+)', way: '(\w+)'/g)) {
+      assert.equal(id, game);
+      assert.ok(ways.includes(way), way);
+    }
+  }
+});
