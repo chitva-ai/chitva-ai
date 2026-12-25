@@ -381,6 +381,7 @@ export function mount(root: HTMLElement): { destroy(): void } {
 
   function start(next: Song, to: Mode) {
     if (paused) hold();
+    lasts = 0; // what it felt in the last round
     mode = to;
     put(next);
     step(0);
@@ -494,6 +495,7 @@ export function mount(root: HTMLElement): { destroy(): void } {
     hop = Math.max(0, hop - dt * 3);
     melt = quick ? 0 : Math.max(0, melt - dt * 1.8);
     lasts -= dt;
+    busy ||= lasts > 0; // with reduced motion too, or it would never end
     // It sees a dark bell being called, perhaps before you do, and looks there. While the game is paused it rests.
     face.mood = ease(face.mood, paused ? MOOD.well : lasts > 0 ? felt : mode === 'end' ? MOOD.glad : here.some((i) => hung[i].need > 0.4) ? MOOD.oh : MOOD.well, 9);
     face.x = ease(face.x, gaze[0], 6);

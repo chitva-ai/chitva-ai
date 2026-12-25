@@ -586,19 +586,22 @@ export function snowman(ctx: Ctx, box: Box, snow: number, hop: number, melt: num
   ctx.lineCap = 'round';
   ctx.save();
   ctx.translate(turn * 0.14, tilt * 0.07);
-  const laughs = mood > 0.85;
-  if (shut || laughs) mark(`M-.41-.13q.11 ${laughs ? -0.2 : 0.1} .22 0M.19-.13q.11 ${laughs ? -0.2 : 0.1} .22 0`, coal, 0.06);
-  else mark('M-.3-.16h.01M.3-.16h.01', coal, 0.16);
+  // Its eyes and its mouth grow from one shape into the next, whatever it felt before. Only a blink is sudden.
+  const laugh = Math.max(0, (mood - MOOD.glad) / (MOOD.laughs - MOOD.glad));
+  const oh = Math.max(0, 1 - Math.abs(mood - MOOD.oh) * 4);
+  const flat = shut ? 1 : laugh;
+  const eye = 0.005 + flat * 0.105;
+  const lid = `${flat * 0.03 - 0.16}q${eye} ${shut && !laugh ? 0.1 : laugh * -0.2} ${eye * 2} 0`;
+  mark(`M${-0.3 - eye} ${lid}M${0.3 - eye} ${lid}`, coal, 0.16 - flat * 0.1);
   // The inner ends of its brows go up when it worries.
   ctx.globalAlpha = Math.max(0, Math.min(1, (0.2 - mood) * 3));
   mark('M-.46-.3-.2-.41M.46-.3 .2-.41', coal, 0.05);
+  const [wide, low, bend] = [0.31 - oh * 0.3, 0.46 + oh * 0.04, mood * (1 - oh)];
+  const mouth = `M${-wide} ${low - bend * 0.1}Q0 ${low + bend * 0.27} ${wide} ${low - bend * 0.1}`;
+  ctx.globalAlpha = laugh;
+  mark(mouth, coal);
   ctx.globalAlpha = 1;
-  if (mood < 0 && mood > -0.5) mark('M0 .5h.01', coal, 0.2);
-  else {
-    const mouth = `M-.31 ${0.46 - mood * 0.1}Q0 ${0.46 + mood * 0.27} .31 ${0.46 - mood * 0.1}`;
-    if (laughs) mark(mouth, coal);
-    mark(mouth, coal, 0.05);
-  }
+  mark(mouth, coal, 0.05 + oh * 0.15);
   mark(`M${turn * 0.06 - 0.04}-.02 ${0.7 + turn * 0.1} ${0.16 + tilt * 0.1} ${turn * 0.06 - 0.04} .18Z`, color.light);
   ctx.restore();
   ctx.globalAlpha = belly;
