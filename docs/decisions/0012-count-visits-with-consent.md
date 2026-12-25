@@ -27,6 +27,7 @@ We can't tell how people find Chitváài, what they try, or where they stop befo
 ## 4. Consequences
 
 - **We see only people who say yes.** Read the numbers as proportions and changes, not as totals. Those who agree may differ from those who don't.
+- **Some people are never asked.** A game is not interrupted, nor is an artwork on the Live Art Stage, and the greeting of the day comes before the question. Someone who lands on a game and leaves is not counted.
 - **ADR-0010 and ADR-0011 said games send nothing.** With a yes, they now say that a round started, how far it got and that it finished; and whether the question on /play found a game. The words typed there still never leave the device.
 - **A click towards GitHub is not a contribution.** What happens there is counted there.
 - **Setup of Chitanion MCP is counted, its use is not.** The server logs no arguments ([ADR-0008](0008-hosted-chitanion-mcp.md)), and that stays.

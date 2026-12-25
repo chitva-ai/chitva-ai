@@ -12,13 +12,16 @@ A short list of events for chitvaai.com and the Map, sent to Google Analytics on
 
 | Question | Events |
 |---|---|
-| Which links and sites bring people, and where do they land? | `page_view`, `session_start` (Google's own) |
+| Which links and sites bring people, and where do they land? | `page_view`, and `session_start` (Google's own) |
 | Which way do people take from page to page? | `link_click` |
 | Does search find what they look for? | `site_search` |
-| Which parts of the home page are tried? | `feature_use` |
+| Which parts of the home page and the Map are tried? | `feature_use` |
 | Does the question on /play lead to a game? How often does nothing fit? | `play_ask`, then `game_start` |
 | Which level is too hard, and at which step do people stop? | `game_start`, `round_step`, `round_complete` |
 | Do people who read about Chitanion MCP set it up? | `mcp_copy` |
+| Do people get from the guided first run to a map of their own? At which step do they stop? | `guide_step`, then `map_turn` |
+| Does the AI help? How often do people keep what it drafts, and how often does it answer nothing or fail? | `map_turn`, `map_decide` |
+| Is a map worth taking away? | `map_export` |
 | Where does the way to contributing break off? | `page_view` of `/contribute`, then `community_click` |
 
 ## Parameters
@@ -28,9 +31,9 @@ A short list of events for chitvaai.com and the Map, sent to Google Analytics on
 | `destination` | A path on chitvaai.com, `map`, or another site's name |
 | `area` | Where the link was: `header`, `tab_bar`, `footer`, `palette`, or a section of the page |
 | `action` | `introduce`, `suggest_idea`, `propose_work`… (`CommunityAction` in `events.ts`) |
-| `feature`, `item`, `result`, `how` | See `events.ts` |
+| `feature`, `item`, `result`, `how`, `input`, `decision`, `format` | See `events.ts` |
 | `game`, `way` | Ids from `site/src/games/registry.ts` |
-| `step` | 1 to 5 |
+| `step` | 1 to 5 in a round, 1 to 3 in Chitanion's guided first run |
 
 To see a parameter in reports, register it once in Google Analytics: Admin → Custom definitions → Create custom dimension, scope *Event*.
 

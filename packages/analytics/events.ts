@@ -3,7 +3,8 @@
  *
  * An event is here because it answers a question someone will act on; the questions are in
  * README.md. Values come from short, fixed lists. Never put in a parameter anything a person
- * typed, said or named, or anything that could tell one person from another.
+ * typed, said or named, or anything that could tell one person from another. Don't name one
+ * source, medium, campaign, term or content: Google uses those names for where a visit came from.
  *
  * page_view comes from analytics.ts; Google adds session_start, first_visit and user_engagement.
  */
@@ -25,13 +26,20 @@ export interface Events {
   /** One of the steps of a round was finished, counted from 1. */
   round_step: { game: string; way: string; step: number };
   round_complete: { game: string; way: string };
+  /** Something was said to the Map, or it was asked for insights, and the AI answered. Never what was said. */
+  map_turn: { input: 'typed' | 'voice' | 'sample' | 'insights'; result: 'drafts' | 'nothing' | 'limited' | 'failed' };
+  /** A person decided on an AI draft. */
+  map_decide: { decision: 'accept' | 'dismiss' };
+  map_export: { format: 'markdown' | 'json' };
+  /** A step of Chitanion's guided first run was applied, counted from 1. The third is the last. */
+  guide_step: { step: number };
 }
 
 export type CommunityAction =
   | 'introduce' | 'suggest_idea' | 'explore_ideas' | 'discuss' | 'propose_work' | 'browse_work'
   | 'roadmap' | 'edit_document' | 'read_document' | 'view_source' | 'follow' | 'email';
 
-export type Feature = 'origins' | '3d_view' | 'pronunciation';
+export type Feature = 'origins' | '3d_view' | 'pronunciation' | 'add_node' | 'connect' | 'stage_session';
 
 type Sent = { [E in keyof Events]: [E, Events[E]] }[keyof Events];
 

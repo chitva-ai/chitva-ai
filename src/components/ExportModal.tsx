@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Check, Copy, Download, X } from 'lucide-react';
+import { track } from '../../packages/analytics/events';
 import {
   exportSnapshotToMarkdown,
   type CanvasSnapshot,
@@ -28,6 +29,7 @@ export function ExportModal({ open, snapshot, onClose }: ExportModalProps) {
   const handleCopy = async () => {
     try {
       await navigator.clipboard.writeText(output);
+      track('map_export', { format });
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1800);
     } catch {
@@ -51,6 +53,7 @@ export function ExportModal({ open, snapshot, onClose }: ExportModalProps) {
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
+    track('map_export', { format });
     URL.revokeObjectURL(url);
   };
 

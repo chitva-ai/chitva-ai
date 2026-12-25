@@ -45,11 +45,13 @@ export async function requestTurnSynthesis(params: {
 
   const data = (await res.json().catch(() => ({}))) as Partial<SynthesisResult> & {
     error?: string;
+    kind?: string;
   };
 
   if (!res.ok) {
     throw new Error(
-      data.error || `Synthesis request failed with status ${res.status}.`
+      data.error || `Synthesis request failed with status ${res.status}.`,
+      { cause: data.kind }
     );
   }
 
@@ -73,11 +75,13 @@ export async function requestGraphInsights(
 
   const data = (await res.json().catch(() => ({}))) as Partial<SynthesisResult> & {
     error?: string;
+    kind?: string;
   };
 
   if (!res.ok) {
     throw new Error(
-      data.error || `Insight synthesis failed with status ${res.status}.`
+      data.error || `Insight synthesis failed with status ${res.status}.`,
+      { cause: data.kind }
     );
   }
 
@@ -86,4 +90,9 @@ export async function requestGraphInsights(
     model: data.model || 'gemini-4-hydrogen',
     latencyMs: typeof data.latencyMs === 'number' ? data.latencyMs : 0,
   };
+}
+
+/** Whether the AI was held back by a usage limit, rather than broken. The kinds are the server's (server.ts). */
+export function wasLimited(err: unknown): boolean {
+  return err instanceof Error && (err.cause === 'rate_limited' || err.cause === 'budget');
 }

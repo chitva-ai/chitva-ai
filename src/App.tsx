@@ -21,7 +21,8 @@ import { SpatialCanvas } from './components/SpatialCanvas';
 import { TopBar, type NodeFilter } from './components/TopBar';
 import { hasSeenChitanionWarmup, useChitanion } from './hooks/useChitanion';
 import { useChitvaStore, type PresetKey } from './hooks/useChitvaStore';
-import { requestGraphInsights, requestTurnSynthesis } from './lib/api';
+import { track } from '../packages/analytics/events';
+import { requestGraphInsights, requestTurnSynthesis, wasLimited } from './lib/api';
 
 export default function App() {
   const {
@@ -281,6 +282,7 @@ export default function App() {
             targetId: nodeId,
             relation: 'relates_to',
           });
+          track('feature_use', { feature: 'connect' });
           setConnectSourceId(null);
           setConnectMode(false);
         }
@@ -310,6 +312,7 @@ export default function App() {
         anchorNodeId: selectedNodeId ?? undefined,
         position: fallbackPos,
       });
+      track('feature_use', { feature: 'add_node' });
       setSelectedNodeId(created.id);
       setSelectedEdgeId(null);
       if (activeFilter !== 'all' && activeFilter !== kind) {
@@ -367,6 +370,7 @@ export default function App() {
         });
         setLastLatencyMs(result.latencyMs);
         const applied = store.applyAIDeltas(result.deltas, turn.id);
+        track('map_turn', { input: params.source, result: applied.appliedNodeIds.length > 0 ? 'drafts' : 'nothing' });
         flashRecentNodes(applied.appliedNodeIds);
         if (applied.appliedNodeIds.length > 0) {
           setHighlightedNodeIds(new Set(applied.appliedNodeIds));
@@ -377,6 +381,7 @@ export default function App() {
             ? err.message
             : 'Unable to synthesize turn right now.'
         );
+        track('map_turn', { input: params.source, result: wasLimited(err) ? 'limited' : 'failed' });
       } finally {
         setIsSynthesizing(false);
       }
@@ -392,6 +397,7 @@ export default function App() {
       const result = await requestGraphInsights(store.getSnapshot());
       setLastLatencyMs(result.latencyMs);
       const applied = store.applyAIDeltas(result.deltas);
+      track('map_turn', { input: 'insights', result: applied.appliedNodeIds.length > 0 ? 'drafts' : 'nothing' });
       flashRecentNodes(applied.appliedNodeIds);
       if (applied.appliedNodeIds.length > 0) {
         focusNodeInViewport(applied.appliedNodeIds[0]);
@@ -402,10 +408,28 @@ export default function App() {
           ? err.message
           : 'Unable to surface cross-graph insights right now.'
       );
+      track('map_turn', { input: 'insights', result: wasLimited(err) ? 'limited' : 'failed' });
     } finally {
       setIsSurfacingInsights(false);
     }
   }, [store, flashRecentNodes, focusNodeInViewport]);
+
+  const handleAcceptDraft = useCallback(
+    (id: string) => {
+      store.acceptNodeSuggestion(id);
+      track('map_decide', { decision: 'accept' });
+    },
+    [store]
+  );
+
+  const handleDismissDraft = useCallback(
+    (id: string) => {
+      store.dismissNodeSuggestion(id);
+      track('map_decide', { decision: 'dismiss' });
+      setSelectedNodeId((selected) => (selected === id ? null : selected));
+    },
+    [store]
+  );
 
   const handleZoomStep = useCallback(
     (factor: number) => {
@@ -486,11 +510,8 @@ export default function App() {
             onInlineUpdateTitle={(id, title) =>
               store.updateNodeByHuman(id, { title })
             }
-            onAcceptDraft={(id) => store.acceptNodeSuggestion(id)}
-            onDismissDraft={(id) => {
-              store.dismissNodeSuggestion(id);
-              if (selectedNodeId === id) setSelectedNodeId(null);
-            }}
+            onAcceptDraft={handleAcceptDraft}
+            onDismissDraft={handleDismissDraft}
             onBranchChild={handleBranchChild}
             onStartConnect={handleStartConnect}
             onToggleParkingLot={(id) => store.toggleParkingLot(id)}
@@ -522,11 +543,8 @@ export default function App() {
               setSelectedEdgeId(null);
             }}
             onUpdateNode={(id, patch) => store.updateNodeByHuman(id, patch)}
-            onAcceptNode={(id) => store.acceptNodeSuggestion(id)}
-            onDismissNode={(id) => {
-              store.dismissNodeSuggestion(id);
-              setSelectedNodeId(null);
-            }}
+            onAcceptNode={handleAcceptDraft}
+            onDismissNode={handleDismissDraft}
             onDeleteNode={(id) => {
               store.deleteNodeByHuman(id);
               setSelectedNodeId(null);

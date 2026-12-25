@@ -16,3 +16,6 @@ createRoot(document.getElementById('root')!).render(
     <App />
   )
 );
+
+// Visit statistics (packages/analytics), after everything the app itself needs.
+window.addEventListener('load', () => void import('./analytics').catch(() => {}));
