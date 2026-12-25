@@ -1,0 +1,101 @@
+---
+/**
+ * Pinechime in its window on /play: a flake lands, and its call runs from the lantern down
+ * through the bells to the one it is for, higher, lower, there. The bells are hung by the
+ * game's own rules at build time. CSS lets the call run (`.window.draw`); at rest the way
+ * it took is lit already.
+ */
+import { depths, hang, way } from './tree';
+
+const tree = hang([1, 5, 3, 1, 3, -1, 5]);
+const deep = depths(tree);
+const at = [...deep].map((d, i) => ({ x: i * 50, y: (d - 1) * 54, over: tree.up[i] }));
+const path = way(tree, 4).slice(0, 3);
+const cord = (i: number) => {
+  const [b, o] = [at[i], at[at[i].over]];
+  return o ? `M${o.x} ${o.y + 8}C${o.x + (b.x - o.x) * 0.75} ${o.y + 14} ${b.x} ${b.y - 38} ${b.x} ${b.y - 15}` : `M150 -36Q${b.x - 20} -36 ${b.x} ${b.y - 15}`;
+};
+/** One tier of the pine: its needles end in points, and snow lies along them. */
+const tier = (k: number) => {
+  const [low, wide] = [k * 54 - 18, 96 + k * 26];
+  const teeth = Array.from({ length: 8 }, (_, i) => `q${wide / 8}-9 ${wide / 4} ${i < 4 ? 2 : -2}`).join('');
+  return `M${150 - (k ? 30 : 0)} ${low - 72}Q${150 - wide * 0.55} ${low - 22} ${150 - wide} ${low}${teeth}Q${150 + wide * 0.55} ${low - 22} ${150 + (k ? 30 : 0)} ${low - 72}Z`;
+};
+---
+<div class="sky" aria-hidden="true"></div>
+<svg class="pinechime" viewBox="-62 -84 424 304" aria-hidden="true" focusable="false">
+  <defs>
+    <path id="pc-dome" d="M-16 9C-10 4-12-14 0-15 12-14 10 4 16 9Q0 14-16 9Z" />
+    <path id="pc-flake" d="M0-9V9M-7.8-4.5 7.8 4.5M-7.8 4.5 7.8-4.5M-3-8 0-5 3-8M-3 8 0 5 3 8" />
+    <linearGradient id="pc-snow" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="222" y2="330"><stop class="deep" /><stop class="gone" offset="1" /></linearGradient>
+    <radialGradient id="pc-glow"><stop class="near" /><stop class="far" offset="1" /></radialGradient>
+  </defs>
+  <path class="far-range" d="M-1000 222V60l90 70 70-54 80 62 90-76 100 80 90-52 80-60 60 44 90-92 70 66 60-40 70 60 80-84 90 100 70-54 80 62 90-76 100 80v90Z" />
+  <path class="near-range" d="M-1000 222V120l100-40 110 66 120-54 90 44 90-36 90 50 110-50 90 40 100-54 90 60 120-30 110 34 100-70 90 56 90-36 100 40v70Z" />
+  <path class="snow-ground" d="M-1000 330V214Q-500 200-400 206 150 176 700 206V330Z" />
+  {[4, 3, 2, 1, 0].map((k) => <path class:list={['tier', { bright: k < 3 }]} d={tier(k)} />)}
+  <circle cx="150" cy="-30" r="150" fill="url(#pc-glow)" class="pool" />
+  {at.map((_, i) => <path class="cord" d={cord(i)} />)}
+  {path.map((i, k) => <path class="lit" d={cord(i)} pathLength="1" style={`--k:${k}`} />)}
+  {at.map((b, i) => {
+    const k = path.indexOf(i);
+    return (
+      <g transform={`translate(${b.x} ${b.y})`} class:list={[{ dim: deep[i] > 3 }]} style={`--bell:color-mix(in oklch, var(--low), var(--high) ${Math.round((i / 6) * 100)}%)${k < 0 ? '' : `;--k:${k}`}`}>
+        {k === path.length - 1 && <circle class="halo" r="46" fill="url(#pc-glow)" />}
+        <circle class="clapper" cy="13" r="3" />
+        <use href="#pc-dome" class="bell" />
+      </g>
+    );
+  })}
+  <path class="lamp" d="M144-44h12v16h-12ZM141-44 150-53 159-44Z" />
+  <use href="#pc-flake" class="flake" x={at[path[2]].x} y="-68" />
+  <g class="man" transform="translate(322 204)">
+    <circle cy="-16" r="19" /><circle cy="-45" r="14" /><circle cy="-67" r="10.5" />
+    <path class="face" d="M-4-70h.1M4-70h.1" /><path class="nose" d="M0-68 11-65 0-63Z" />
+  </g>
+</svg>
+
+<style>
+  .sky, .pinechime {
+    /* The game's own colours: from the green token, the long way round towards saffron. */
+    --low: color-mix(in oklch longer hue, var(--accent-secondary) 26%, var(--semantic-success));
+    --high: color-mix(in oklch longer hue, var(--accent-secondary) 70%, var(--semantic-success));
+    --dusk: color-mix(in oklch longer hue, var(--accent-secondary) 42%, var(--semantic-success));
+    --shade: color-mix(in oklab, var(--low) 34%, var(--ink-primary));
+  }
+
+  .sky { background: linear-gradient(color-mix(in oklab, var(--dusk) 12%, transparent), color-mix(in oklab, var(--dusk) 20%, transparent)); }
+
+  .pinechime { overflow: visible; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+  .far-range { fill: color-mix(in oklab, var(--dusk) 22%, var(--bg-canvas)); }
+  .near-range { fill: color-mix(in oklab, var(--dusk) 14%, var(--bg-canvas)); }
+  .snow-ground { fill: url(#pc-snow); }
+  .deep, .gone { stop-color: color-mix(in oklab, var(--shade) 26%, var(--bg-canvas)); }
+  .gone { stop-opacity: 0; }
+  .tier { fill: color-mix(in oklab, var(--semantic-success) 20%, var(--bg-canvas)); stroke: color-mix(in oklab, var(--shade) 24%, var(--bg-canvas)); stroke-width: 1.2; }
+  .bright { fill: color-mix(in oklab, var(--semantic-success) 46%, var(--bg-canvas)); stroke: color-mix(in oklab, var(--shade) 55%, var(--bg-canvas)); }
+  .near { stop-color: var(--accent-secondary); }
+  .far { stop-color: var(--accent-secondary); stop-opacity: 0; }
+  .pool { opacity: 0.34; }
+  .cord { stroke: var(--shade); stroke-opacity: 0.55; stroke-width: 1.5; }
+  .lit { stroke: var(--accent-secondary); stroke-width: 2.6; }
+  .bell { fill: color-mix(in oklab, var(--bell) 62%, var(--bg-canvas)); stroke: var(--bell); stroke-width: 1.8; }
+  .dim { opacity: 0.45; }
+  .clapper, .lamp, .nose { fill: var(--accent-secondary); }
+  .flake { stroke: var(--ink-primary); stroke-width: 1.8; }
+  .man { fill: var(--shade); }
+  .face { stroke: var(--bg-canvas); stroke-width: 3; }
+  .halo { opacity: 0.85; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :global(.draw) .flake { animation: pc-fall 0.8s ease-in backwards; }
+    :global(.draw) .lit { stroke-dasharray: 1.001; animation: pc-call 0.5s calc(0.8s + var(--k) * 0.55s) ease-in-out backwards; }
+    :global(.draw) .halo { animation: pc-shine 0.6s 2.3s ease-out backwards; }
+    :global(.draw) .man { animation: pc-grow 0.6s 2.6s ease-out backwards; transform-box: fill-box; transform-origin: 50% 100%; }
+  }
+
+  @keyframes pc-fall { from { opacity: 0; translate: 0 -30px; } }
+  @keyframes pc-call { from { stroke-dashoffset: 1.001; } }
+  @keyframes pc-shine { from { opacity: 0; scale: 0.4; } }
+  @keyframes pc-grow { from { scale: 0.8; } }
+</style>
