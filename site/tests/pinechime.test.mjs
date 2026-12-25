@@ -450,7 +450,7 @@ function listen(muted = false) {
       made.push(this);
       for (const kind of ['Gain', 'DynamicsCompressor', 'BiquadFilter', 'Convolver', 'Delay', 'StereoPanner', 'Oscillator', 'BufferSource'])
         this[`create${kind}`] = () => {
-          const node = { kind, connect: (to) => ((node.to = to), to), start: (at = 0) => Object.assign(node, { on: true, at }), stop: (at = 0) => Object.assign(node, { on: false, until: at }) };
+          const node = { kind, connect: (to) => ((node.to = to), to), disconnect: () => delete node.to, start: (at = 0) => Object.assign(node, { on: true, at }), stop: (at = 0) => Object.assign(node, { on: false, until: at }) };
           for (const name of ['gain', 'frequency', 'detune', 'Q', 'delayTime', 'pan', 'playbackRate']) node[name] = param();
           nodes.push(node);
           return node;
@@ -490,6 +490,23 @@ test('winter begins with the first touch, and is switched off whenever nobody li
   sound.outside(true);
   sound.close();
   assert.deepEqual([loops(), voices(), timers.size], [0, 0, 0]);
+});
+
+test('what was sung before a mute does not come back with the sound, and a pause lets it fade', () => {
+  for (const [off, on, gone] of [['mute', 'mute', true], ['outside', 'outside', false]]) {
+    const { sound, nodes } = listen();
+    sound.wake();
+    // Voices and echo all go through the choir's sum.
+    const sum = nodes.find((n) => n.kind === 'Convolver').to.to;
+    const singers = nodes.filter((n) => n.kind === 'Oscillator');
+    assert.ok(sum.to);
+    sound[off](off === 'mute');
+    assert.equal(!sum.to, gone);
+    assert.ok(singers.every((n) => (n.until === 0) === gone), 'at once, or once it has faded');
+    sound[on](on !== 'mute');
+    assert.equal(!sum.to, gone, 'and it stays so');
+    sound.close();
+  }
 });
 
 test('someone who has switched the sound off never starts it', () => {

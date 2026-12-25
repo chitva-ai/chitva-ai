@@ -55,7 +55,8 @@ export interface Chant {
   behind(on: boolean): void;
   /** The scale has changed: whatever is held slides to its place on the new one. */
   retune(): void;
-  stop(): void;
+  /** Lets it die away. `now`: the sound is off already, and nothing of it may come back when that is on again. */
+  stop(now: boolean): void;
 }
 
 /** The echo of the valley, kept, because the choir begins anew after every pause. */
@@ -192,9 +193,10 @@ export function choir(ctx: BaseAudioContext, out: AudioNode, pitch: (step: numbe
         frequency.setTargetAtTime(pitch(step), ctx.currentTime, 0.12);
       }
     },
-    stop() {
+    stop(now) {
+      if (now) bus.disconnect();
       bus.gain.setTargetAtTime(0, ctx.currentTime, 0.3);
-      for (const voice of running) voice.stop(ctx.currentTime + 2.5);
+      for (const voice of running) voice.stop(ctx.currentTime + (now ? 0 : 2.5));
     },
   };
 }

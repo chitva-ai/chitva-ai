@@ -195,7 +195,7 @@ export function createSound(muted: boolean): Sound {
     still = () => {
       clearTimeout(later);
       clearTimeout(breath);
-      voices.stop();
+      voices.stop(muted);
       bed.gain.setTargetAtTime(0, here.currentTime, 0.3);
       for (const source of sources) source.stop(here.currentTime + 2);
     };
