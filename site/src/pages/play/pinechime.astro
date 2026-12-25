@@ -363,6 +363,9 @@ const LINKS = [
   .pc-stage { grid-area: stage; position: relative; min-block-size: 0; }
   /* The pine stands a little way into the snow where the words are, so that no strip between them stays empty. */
   .pc:is([data-mode='play'], [data-mode='melted'], [data-mode='free']) .pc-stage { margin-block-end: calc(-1 * var(--into, 2rem)); }
+  /* There the lowest bells hang behind the words and the snowman, which must not catch their taps. */
+  .pc-man, .pc-desk { pointer-events: none; }
+  .pc-desk button { pointer-events: auto; }
   /* A bell on its way can hang below the stage. It must not make the page longer: a scroll bar would come and go, and shake everything. */
   .pc-bells { position: absolute; inset: 0; overflow: visible clip; }
   .pc:is([data-mode='title'], [data-mode='end']) .pc-bells { visibility: hidden; }
@@ -598,15 +601,19 @@ const LINKS = [
     }
     .pc-bar { grid-template-columns: auto minmax(0, 1fr) auto; gap: 0; }
     .pc-pips { justify-self: center; gap: clamp(0.3125rem, 1.6vw, 0.5rem); }
-    /* Little is left of the snowman. Its room goes to the two buttons, side by side, and the pine stays where it is. */
-    .pc[data-mode='melted'] { grid-template-columns: 4rem minmax(0, 1fr); column-gap: var(--space-2); }
     .pc-actions { gap: var(--space-1); & .cv-button { padding-inline: var(--space-3); } & .cv-button--ghost { padding-inline: var(--space-2); } }
     .pc[data-mode='melted'] .cv-button { padding-inline: calc(var(--space-2) + 2px); }
   }
 
-  /* Six tools and the way home fill the bar, so the pips go under it. */
+  /* Little is left of the snowman. Its room goes to the two buttons, side by side, and the pine stays where it is. Sideways, the first column is the pine's. */
+  @media (max-width: 30rem) and (orientation: portrait) {
+    .pc[data-mode='melted'] { grid-template-columns: 4rem minmax(0, 1fr); column-gap: var(--space-2); }
+  }
+
+  /* Six tools and the way home fill the bar, so the pips go under it. With a mouse, the keys show there while the game is paused. */
   @media (max-width: 26rem) {
     .pc-pips { position: absolute; inset: 100% 0 auto; justify-content: center; }
+    @media (hover: hover) { .pc[data-stopped] .pc-pips { visibility: hidden; } }
   }
 
   @media (max-width: 22rem) {

@@ -70,7 +70,6 @@ export function mount(root: HTMLElement): { destroy(): void } {
   const bells = part('bells');
   const hint = part('hint');
   const status = part('status');
-  const muteButton = part<HTMLButtonElement>('mute');
   const pauseButton = part<HTMLButtonElement>('pause');
   const card = part('card');
 
@@ -158,6 +157,7 @@ export function mount(root: HTMLElement): { destroy(): void } {
     part('retry').textContent = `Try verse ${mark.verse + 1} again`;
     part('tend').setAttribute('aria-pressed', String(tended));
     part('pace').setAttribute('aria-pressed', String(pace > 1));
+    part('mute').setAttribute('aria-pressed', String(!saved.mute));
     part('count').textContent = String(s.snow);
     const deep = depths(s.tree);
     here = [...deep.keys()].filter((i) => deep[i]);
@@ -314,6 +314,7 @@ export function mount(root: HTMLElement): { destroy(): void } {
   function go() {
     if (!held) return;
     held = false;
+    card.hidePopover?.();
     teach++;
     say('');
     dress();
@@ -660,7 +661,7 @@ export function mount(root: HTMLElement): { destroy(): void } {
   function mute() {
     saved.mute = !saved.mute;
     sound.mute(saved.mute);
-    muteButton.setAttribute('aria-pressed', String(!saved.mute));
+    dress();
     save();
   }
   function back() {
@@ -726,8 +727,8 @@ export function mount(root: HTMLElement): { destroy(): void } {
     tools.toggleAttribute('data-quiet', e.key === 'Escape');
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     if (e.key === ' ') {
-      // Space plays and pauses. A button someone went to with the keyboard is still pressed by it, but a bell is not: it has Enter.
-      spaced = !pauseButton.hidden && !document.activeElement?.matches('a, button:not(.pc-bell)');
+      // Space plays and pauses. A button someone went to with the keyboard is still pressed by it. A bell or a link is not: it has Enter.
+      spaced = !pauseButton.hidden && !document.activeElement?.matches('button:not(.pc-bell)');
       if (!spaced) return;
       e.preventDefault();
       if (!e.repeat) held ? go() : hold();
@@ -775,7 +776,6 @@ export function mount(root: HTMLElement): { destroy(): void } {
   const watcher = new ResizeObserver(resize);
   watcher.observe(stage);
 
-  muteButton.setAttribute('aria-pressed', String(!saved.mute));
   drift('title');
   root.dataset.ready = '';
 
