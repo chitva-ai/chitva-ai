@@ -417,6 +417,7 @@ export function mount(root: HTMLElement): { destroy(): void } {
       step(0.1);
     }
     [calls, rings, puffs] = [[], [], []];
+    lasts = 0;
     snow = s.snow;
     const deep = depths(s.tree);
     hung.forEach((b, i) => Object.assign(b, { depth: deep[i], speed: 0, lit: 0 }));
