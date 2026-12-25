@@ -75,9 +75,9 @@ export function keyStatus(envValue, dotenvValues) {
 /** Which optional check groups a set of changed paths affects. */
 export function classifyChanges(files) {
   const norm = files.map((f) => f.replaceAll('\\', '/'));
-  // The site imports packages/ui/tokens.css and components.css, and renders
-  // docs/MANIFESTO.md and docs/rfcs/ at build time (ADR-0005).
-  const SITE_INPUTS = ['site/', 'packages/ui/', 'docs/rfcs/'];
+  // The site imports packages/ui/tokens.css and components.css and packages/analytics/
+  // (ADR-0012), and renders docs/MANIFESTO.md and docs/rfcs/ at build time (ADR-0005).
+  const SITE_INPUTS = ['site/', 'packages/ui/', 'packages/analytics/', 'docs/rfcs/'];
   // Chitanion MCP answers from these documents, and its tests check the parts
   // it relies on, so editing one can break it (ADR-0006).
   const MCP_INPUTS = ['mcp/', 'docs/rfcs/', 'docs/community/'];
@@ -96,12 +96,12 @@ const ANY_COLOUR = /#[0-9a-fA-F]{3,8}\b|(?<![\w-])(?:rgba?|hsla?|hwb|lab|lch|okl
 /**
  * Raw colour values outside the design tokens. App code (`src/`, ui
  * components) may not use hex (CONTRIBUTING "Design-system rule"); the
- * website may not use any raw colour (site/README). `packages/ui/tokens.css`
+ * website, and the note shared by both, may not use any raw colour (site/README). `packages/ui/tokens.css`
  * is where values live and is never scanned.
  */
 export function colourRuleFor(relPath) {
   const p = relPath.replaceAll('\\', '/');
-  if (p.startsWith('site/src/')) return ANY_COLOUR;
+  if (p.startsWith('site/src/') || p.startsWith('packages/analytics/')) return ANY_COLOUR;
   if (/^src\/.*\.(tsx?|css)$/.test(p)) return HEX;
   if (/^packages\/ui\/(components\.(tsx|css)|tailwind\.css)$/.test(p)) return HEX;
   return null;
@@ -506,7 +506,7 @@ function changedFiles(base) {
 }
 
 function colourGuard() {
-  const roots = ['src', 'site/src', 'packages/ui'];
+  const roots = ['src', 'site/src', 'packages/ui', 'packages/analytics'];
   const hits = [];
   for (const r of roots) {
     const abs = path.join(ROOT, r);
