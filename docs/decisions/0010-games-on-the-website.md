@@ -23,7 +23,7 @@ Chitváài wants people to feel what amplified thinking is like, through play, a
 4. **Every doorstep is proved possible when it is made.** The generator plays it with one simple touch every six steps and rejects it unless that finishes with at least 15% of the light left.
 5. **Local only.** Preferences, today's count and the last result per level stay in `localStorage`. No requests, analytics, accounts or leaderboards.
 6. **No terracotta.** That colour means AI, and nothing in the game is AI. The line is ink, light is saffron.
-7. **A budget per game:** 14 KB of script for a page under `/play/`, outside the site's 16 KB total, because no other page loads it.
+7. **A budget per game:** 16 KB of script for a page under `/play/`, outside the site's 16 KB total, because no other page loads it. (14 KB until 25 December 2026, when Pinechime got a choir: made in the browser, it takes 1.1 KB, where a recording would be a download many times that size.)
 
 ## 4. Consequences
 
