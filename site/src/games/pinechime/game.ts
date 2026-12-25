@@ -14,7 +14,7 @@ import { festive } from './season.ts';
 import { LEVELS, PLANS, VERSES, again, balanced, built, called, coming, elapsed, keep, pass, raise, song, waits, type Level, type Song } from './song.ts';
 import { createSound } from './sound.ts';
 import { depths, splayStep, way } from './tree.ts';
-import { EVENLY, FREE, GOT, MIDDLE, PAUSED, RANG, TENDED, TRICK, WAITING, describe, habits, lesson, melted, remark } from './words.ts';
+import { describe, fill, habits, melted, remark, type Line } from './words.ts';
 
 type Mode = 'title' | 'play' | 'melted' | 'end' | 'free';
 
@@ -128,11 +128,11 @@ export function mount(root: HTMLElement): { destroy(): void } {
   let before = 0;
 
   const say = (text: string) => (hint.textContent = text);
-  /** What the page has to say about this verse. */
-  const line = () => root.querySelector(`[data-hints="${level}"]`)!.children[s.verse].textContent!;
+  /** One of the lines the page keeps: `lines` in words.ts has their names. */
+  const line: Line = (name, ...numbers) => fill(root.querySelector(`[data-line="${name}"]`)!.textContent!, numbers);
+  const teaching = () => line((s.drops[0].bell > s.tree.root ? 'right' : 'left') + teach);
   const tell = (text: string) => (status.textContent = text);
   const live = () => mode === 'play' || mode === 'free';
-  const goingRight = () => s.drops[0].bell > s.tree.root;
 
   /* ── Screens ──────────────────────────────────────────────────────────── */
 
@@ -201,7 +201,7 @@ export function mount(root: HTMLElement): { destroy(): void } {
       if (held) return;
       held = true;
       shown = 0;
-      say(lesson(goingRight())[teach]);
+      say(teaching());
       tell(hint.textContent!);
       dress();
       part('go').focus({ preventScroll: true });
@@ -225,7 +225,7 @@ export function mount(root: HTMLElement): { destroy(): void } {
       alarm = next.beat;
       tell(`Bell ${here.indexOf(next.bell) + 1} is called, and hangs in the dark.`);
     }
-    if (mode === 'play' && waits(s) && next && next.beat <= s.beat && teach > 1) say(teach === 2 ? lesson(goingRight())[2] : tries > 3 ? MIDDLE : WAITING);
+    if (mode === 'play' && waits(s) && next && next.beat <= s.beat && teach > 1) say(teach === 2 ? teaching() : line(tries > 3 ? 'middle' : 'waiting'));
   }
 
   function verse() {
@@ -233,7 +233,7 @@ export function mount(root: HTMLElement): { destroy(): void } {
     tries = 0;
     dress();
     if (mode !== 'play') return;
-    say(teach < 3 ? '' : line());
+    say(teach < 3 ? '' : line(level + s.verse));
     tell(`Verse ${s.verse + 1} of ${VERSES}. ${here.length} bells. The light reaches ${s.light} branches. ${hint.textContent}`);
   }
 
@@ -247,7 +247,7 @@ export function mount(root: HTMLElement): { destroy(): void } {
       teach = 3;
       saved.taught = true;
       save();
-      say(RANG);
+      say(line('rang'));
     } else if (mode === 'play' && waits(s) && teach > 2) say('');
     if (!reduce.matches) rings.push({ x: hung[bell].x, y: hung[bell].y, age: 0, color: bellColour(palette, bell, hung.length) });
     reward(1, bell);
@@ -255,8 +255,7 @@ export function mount(root: HTMLElement): { destroy(): void } {
       saved.trick = true;
       save();
       dress();
-      say(TRICK);
-      tell(TRICK);
+      tell(say(line('trick')));
     }
   }
 
@@ -265,7 +264,7 @@ export function mount(root: HTMLElement): { destroy(): void } {
     if (!reduce.matches && hung[bell].x) for (let i = 0; i < n; i++) puffs.push({ x: hung[bell].x, y: hung[bell].y, gone: -i * 0.15 });
     const now = built(s.snow);
     if (now > got) {
-      if (mode === 'play') say(GOT[now - 1]);
+      if (mode === 'play') say(line('got' + now));
       got = now;
     }
     sound.parts(Math.min(3, now));
@@ -293,7 +292,7 @@ export function mount(root: HTMLElement): { destroy(): void } {
         if (mode !== 'title') sound.bell(b, 0.1 + i * 0.07);
         hung[b].lit = 0.8;
       });
-      if (mode === 'play' && teach > 2) say(EVENLY);
+      if (mode === 'play' && teach > 2) say(line('evenly'));
       reward(3, bell);
     }
     return true;
@@ -305,7 +304,7 @@ export function mount(root: HTMLElement): { destroy(): void } {
     if (teach < 2) return held ? go() : undefined;
     // A hand on the bells takes over: the pine stops tending itself.
     if (tended) tend();
-    if (!hoist(bell)) return void say('This one is at the top already.');
+    if (!hoist(bell)) return void say(line('top'));
     tell(`Lifted. ${buttons[bell].getAttribute('aria-label')}.`);
     run();
   }
@@ -344,11 +343,11 @@ export function mount(root: HTMLElement): { destroy(): void } {
     }
     const best = saved.best[level];
     for (const [name, n] of Object.entries({ snowballs: s.snow, rang: s.rang, notes: s.drops.length, lifts: s.lifts })) part(name).textContent = String(n);
-    part('end-text').textContent = remark(s, best, whole);
+    part('end-text').textContent = remark(s, best, whole, line);
     if (whole) saved.best[level] = Math.max(best ?? 0, s.snow);
     rounds()[level] = (rounds()[level] ?? 0) + 1;
     save();
-    part('habits').textContent = habits(s, level, pace);
+    part('habits').textContent = habits(s, level, pace, line);
     root.querySelectorAll<HTMLElement>('[data-ideas]').forEach((e) => (e.hidden = e.dataset.ideas !== level));
     part<HTMLDetailsElement>('reflection').open = false;
     here.forEach((b, i) => sound.bell(b, 0.2 + i * 0.09));
@@ -358,7 +357,7 @@ export function mount(root: HTMLElement): { destroy(): void } {
   }
 
   function fade() {
-    say(melted(s));
+    say(melted(s, line));
     tell(hint.textContent!);
     show('melted');
     part('retry').focus({ preventScroll: true });
@@ -387,7 +386,7 @@ export function mount(root: HTMLElement): { destroy(): void } {
     if (mark.verse) whole = false;
     mark = again(mark);
     start(keep(mark), 'play');
-    say(line());
+    say(line(level + s.verse));
   }
 
   /** A song with nothing to lose. On the title screen it plays by itself. */
@@ -395,7 +394,7 @@ export function mount(root: HTMLElement): { destroy(): void } {
     teach = 3;
     sound.tune('free');
     start(song(next, String(Math.random())), next);
-    if (next === 'free') return void say(FREE);
+    if (next === 'free') return void say(line('free'));
     // Nobody should open the page on an empty pine, or on one that changes its size: six bells need six branches at most.
     rows = 6;
     for (let i = 0; i < 260; i++) {
@@ -411,7 +410,7 @@ export function mount(root: HTMLElement): { destroy(): void } {
 
   function tend() {
     tended = !tended;
-    say(tended ? TENDED : FREE);
+    say(line(tended ? 'tended' : 'free'));
     dress();
   }
 
@@ -646,10 +645,11 @@ export function mount(root: HTMLElement): { destroy(): void } {
     pauseButton.setAttribute('aria-label', paused ? 'Play' : 'Pause');
     pauseButton.toggleAttribute('data-stopped', paused);
     root.toggleAttribute('data-stopped', paused);
+    sound.outside(!paused);
     if (!paused) card.hidePopover?.();
     if (live() && !held) {
       if (paused) said = hint.textContent!;
-      say(paused ? PAUSED : said);
+      say(paused ? line('paused') : said);
     }
     run();
   }
@@ -661,6 +661,7 @@ export function mount(root: HTMLElement): { destroy(): void } {
   function mute() {
     saved.mute = !saved.mute;
     sound.mute(saved.mute);
+    sound.wake();
     dress();
     save();
   }
@@ -677,19 +678,14 @@ export function mount(root: HTMLElement): { destroy(): void } {
     const near = Math.min(...far);
     // Keys and screen readers press the button itself, and bring no place with them.
     const i = !e.detail ? buttons.indexOf(e.target as HTMLButtonElement) : near < Math.max(REACH, p.r * 1.5) || held ? here[far.indexOf(near)] : -1;
-    if (i < 0) return;
-    sound.wake();
-    pull(i);
+    if (i >= 0) pull(i);
   });
-  const click = (name: string, fn: () => void) =>
-    on(part(name), 'click', () => {
-      sound.wake();
-      fn();
-    });
+  const click = (name: string, fn: () => void) => on(part(name), 'click', fn);
+  // Browsers allow sound only once someone has touched the page. From then on it is winter.
+  on(root, 'click', sound.wake);
   for (const button of root.querySelectorAll<HTMLButtonElement>('[data-level]')) {
     on(button, 'click', () => {
       level = button.dataset.level as Level;
-      sound.wake();
       begin(roundName());
     });
   }
@@ -757,6 +753,7 @@ export function mount(root: HTMLElement): { destroy(): void } {
   });
 
   on(document, 'visibilitychange', () => {
+    sound.outside(!document.hidden && !paused);
     if (document.hidden) {
       cancelAnimationFrame(raf);
       raf = 0;
