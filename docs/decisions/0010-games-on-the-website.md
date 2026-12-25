@@ -21,7 +21,7 @@ Chitváài wants people to feel what amplified thinking is like, through play, a
 2. **Rules are pure and seeded.** They know nothing about time, drawing or sound. The clock calls `step`, a touch calls `weave`. The same name gives the same night, which is what a daily game needs.
 3. **Levels differ in kind.** Beginner changes one gap at a time and shows the whole way ahead. Advanced mirrors every touch and shows a little of the way. Expert turns every touch around the centre and shows nothing. Levels are never described as a measure of the player.
 4. **Every doorstep is proved possible when it is made.** The generator plays it with one simple touch every six steps and rejects it unless that finishes with at least 15% of the light left.
-5. **Local only.** Preferences, today's count and the last result per level stay in `localStorage`. No requests, analytics, accounts or leaderboards.
+5. **Local only.** Preferences, today's count and the last result per level stay in `localStorage`. No requests, analytics, accounts or leaderboards. (Changed by [ADR-0012](0012-count-visits-with-consent.md): for people who agree, that a round began, how far it got and that it finished.)
 6. **No terracotta.** That colour means AI, and nothing in the game is AI. The line is ink, light is saffron.
 7. **A budget per game:** 14 KB of script for a page under `/play/`, outside the site's 16 KB total, because no other page loads it.
 
