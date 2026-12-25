@@ -5,7 +5,8 @@ import { test } from 'node:test';
 import { festive } from '../src/games/pinechime/season.ts';
 import { BUILD, FIRST_SNOW, LEVELS, PLANS, VERSES, again, balanced, built, called, coming, elapsed, keep, over, pass, raise, song, trial, waits } from '../src/games/pinechime/song.ts';
 import { copy, depths, hang, insert, lift, splayStep, way } from '../src/games/pinechime/tree.ts';
-import { EVENLY, FREE, GOT, HINTS, IDEAS, MIDDLE, PAUSED, RANG, TENDED, TRICK, WAITING, describe, habits, lesson, melted, tally } from '../src/games/pinechime/words.ts';
+import { place } from '../src/games/pinechime/paint.ts';
+import { EVENLY, FREE, GOT, HINTS, IDEAS, MIDDLE, PAUSED, RANG, TENDED, TRICK, WAITING, describe, habits, lesson, melted, remark } from '../src/games/pinechime/words.ts';
 import { seeded } from '../src/games/shared.ts';
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
@@ -249,12 +250,15 @@ test('time never runs backwards, nor in leaps', () => {
   assert.equal(elapsed(undefined, 1000), 0);
 });
 
-test('double speed is for those who know the trick: six bells or more, hung as evenly as they can be', () => {
-  const bells = (up) => ({ tree: hang(up) });
+test('double speed is for those who know the trick: an even pine in two verses, or with six bells or more', () => {
+  const bells = (up, verses = 0) => ({ tree: hang(up), tidy: 2 ** verses - 1 });
   assert.ok(balanced(bells([1, 3, 1, -1, 5, 3, 5])), 'seven bells on three branches');
   assert.ok(balanced(bells([1, 3, 1, -1, 5, 3])), 'six bells on three');
   assert.ok(!balanced(bells([1, 2, 3, -1, 5, 3, 5])), 'seven bells on four: one more than it takes');
-  assert.ok(!balanced(bells([1, -1, 1])), 'the first lesson is not enough');
+  assert.ok(!balanced(bells([1, -1, 1], 2)), 'the first lesson is not enough');
+  assert.ok(!balanced(bells([1, -1, 1, 2], 1)), 'nor are four bells in one verse');
+  assert.ok(balanced(bells([1, -1, 1, 2], 2)), 'but they are in a second');
+  assert.ok(!balanced(bells([1, 2, 3, -1], 2)), 'if they hang evenly now');
   /** Cares for an even pine first: the lift that brings the bells highest, taken together. Then for the bell that is called. */
   const evenly = (s) => {
     const sum = (t) => depths(t).reduce((a, b) => a + b, 0);
@@ -266,24 +270,39 @@ test('double speed is for those who know the trick: six bells or more, hung as e
     const best = all.reduce((a, b) => (after(b) < after(a) ? b : a));
     return after(best) < sum(s.tree) ? best : (called(s)?.bell ?? -1);
   };
-  const knows = (choose) => {
+  /** The share of rounds in which someone gets it by a verse. */
+  const knows = (choose, by) => {
     let n = 0;
     for (const name of ROUNDS) {
       const s = song('beginner', name);
       let rest = 1;
-      let got = false;
+      let got = Infinity;
       for (let time = 0; !over(s) && time < 200; time += 0.1) {
-        if (pass(s, 0.1).some((h) => h.what === 'ring')) got ||= balanced(s);
+        if (pass(s, 0.1).some((h) => h.what === 'ring') && balanced(s)) got = Math.min(got, s.verse + 1);
         if ((rest -= 0.1) > 0) continue;
         const bell = choose(s);
         if (bell >= 0 && raise(s, bell)) rest = 1;
       }
-      n += got;
+      n += got <= by;
     }
     return n / ROUNDS.length;
   };
-  const [lucky, able] = [knows((s) => called(s)?.bell ?? -1), knows(evenly)];
-  assert.ok(lucky < 0.3 && able > 0.9, `${lucky} and ${able}`);
+  const [lucky, able] = [knows((s) => called(s)?.bell ?? -1, VERSES), knows(evenly, 3)];
+  assert.ok(lucky < 0.3 && able === 1, `${lucky} and ${able}`);
+});
+
+test('a verse counts once towards double speed, however often it is tried', () => {
+  const s = song('beginner', 'again');
+  const mark = keep(s);
+  const ring = (t, verse) => {
+    Object.assign(t, { tree: hang([1, -1, 1, 2]), verse, light: 3, fallen: 0, beat: 0, drops: [{ bell: 0, beat: 1 }, { bell: 2, beat: 2 }, { bell: 1, beat: 99 }], parts: [] });
+    pass(t, 3 * PLANS.beginner.beat);
+    return t.tidy.toString(2).replaceAll('0', '').length;
+  };
+  assert.equal(ring(s, 1), 1, 'two notes in one verse');
+  assert.equal(mark.tidy, 0, 'and the verse to come back to is as it was');
+  assert.equal(ring(again(mark), 1), 1);
+  assert.equal(ring(s, 2), 2);
 });
 
 test('the snowman grows in steps that a round can reach', () => {
@@ -328,11 +347,12 @@ test('there is something to say for every verse, and it says what happened', () 
   for (const level of LEVELS) assert.deepEqual([HINTS[level].length, IDEAS[level].length], [VERSES, 3]);
   const s = song('beginner', 'words');
   play(s, thinks, 0.7);
-  assert.match(tally(s, undefined, true), /^Every one of the \d+ notes rang\. It took \d+ lifts? and made a snowman of \d+ snowballs\.$/);
-  assert.match(tally(s, 9, true), /Your largest so far: it was 9\.$/);
-  assert.match(tally(s, 900, true), /Your largest has 900\.$/);
-  assert.match(tally(s, 9, false), /without a fresh start\?$/);
-  assert.match(tally({ ...s, rang: 3, lifts: 1, snow: 1 }, undefined, true), /^3 of \d+ notes rang\. It took 1 lift and made a snowman of 1 snowball\.$/);
+  assert.equal(remark(s, undefined, true), 'Every note rang!');
+  assert.equal(remark(s, 9, true), 'Every note rang! Your largest so far! It was 9.');
+  const some = { ...s, rang: 3 };
+  assert.equal(remark(some, undefined, true), '', 'the figures say it all');
+  assert.equal(remark(some, 900, true), 'Your largest has 900.');
+  assert.equal(remark(some, 9, false), 'Can you build one without a fresh start?');
   assert.match(describe(s, s.tree.root, 2, 1), /^Bell 3, branch 1, in the light, at the top$/);
   assert.match(describe(s, s.tree.left[s.tree.root], 0, 4), /^Bell 1, branch 4, in the dark$/);
   assert.match(melted({ ...s, verse: 2 }), /^The snowman melted in verse 3\./);
@@ -345,10 +365,23 @@ test('the idea is felt first: no technical word appears before the reflection', 
   pass(s, 0);
   const said = [
     ...LEVELS.flatMap((l) => HINTS[l]), ...lesson(true), ...lesson(false), ...GOT, EVENLY, FREE, MIDDLE, PAUSED, RANG, TENDED, TRICK, WAITING,
-    melted(s), melted({ ...s, level: 'beginner' }), tally(s, 1, true), describe(s, s.tree.root, 0, 1), title.replace(/<[^>]+>/g, ' '),
+    melted(s), melted({ ...s, level: 'beginner' }), remark(s, 1, true), describe(s, s.tree.root, 0, 1), title.replace(/<[^>]+>/g, ' '),
   ].join(' ');
   assert.doesNotMatch(said, /\b(trees?|nodes?|binary|search|rotat\w+|cach\w+|algorithms?|data|optimal|splay|comput\w+|processor|depth|root)\b/i);
   assert.match(page, /<p class="pc-lead">Keep what you need most within reach\.<\/p>/);
+});
+
+test('the pine is never flat, and stands on the ground with its snow above it', () => {
+  // The stage on a short laptop window, a large one, a tablet, phones upright and one on its side.
+  for (const [width, height] of [[1027, 484], [1200, 673], [1660, 850], [788, 988], [358, 472], [288, 376], [500, 338]])
+    for (const rows of [4, 5, 6, 8]) for (const bells of [7, 8, 9]) {
+      const p = place({ left: 0, top: 56, width, height }, bells, rows, 2, 4);
+      const what = `${width}x${height}, ${rows} branches, ${bells} bells`;
+      assert.ok(p.column <= p.row * 1.1 + 0.01 && p.row <= 136, what);
+      assert.ok(p.column * bells <= width && p.foot <= 56 + height, `${what} fits`);
+      assert.ok(p.crown - 56 >= 72, `${what}: room for the flakes`);
+      assert.ok(p.x >= 0 && p.gap > 8, what);
+    }
 });
 
 test('nothing on the title screen shakes: its pine keeps its size, and no bell can make the page longer', () => {
@@ -367,9 +400,12 @@ test('the page has every part the game asks for', () => {
   assert.match(page, /data-pc="pause"[^>]*aria-keyshortcuts="Space P"/, 'the button names its keys');
   assert.match(page, /data-pc="pace"[^>]*aria-label="2× speed"[^>]*><span>2×</, 'the name of the button has the words that can be seen on it');
   // The names that show on hover: each with the key that does the same.
-  const tools = [...page.matchAll(/<button class="pc-tool[^>]*>/g)].map(([b]) => (b.match(/aria-label="([^"]*)"/)?.[1] ?? '') + b.replace(/.*data-key="([^"]*)".*|.*/, (_, key) => (key ? ` (${key})` : '')));
-  assert.deepEqual(tools, ['Sound (M)', '2× speed (S)', 'Pause (Space)', 'Back to the levels']);
+  const tools = [...page.matchAll(/<(?:a|button) class="pc-tool[^>]*>/g)].map(([b]) => (b.match(/aria-label="([^"]*)"/)?.[1] ?? '') + b.replace(/.*data-key="([^"]*)".*|.*/, (_, key) => (key ? ` (${key})` : '')));
+  assert.deepEqual(tools, ['How balanced trees work', 'Real bells at bells.org (new tab)', 'Sound (M)', '2× speed (S)', 'Pause (Space)', 'Back to the levels']);
   assert.match(TRICK, /2× or press S /, 'and the message that offers it names its key');
+  assert.ok(page.includes('popovertarget="pc-learn"') && page.includes('id="pc-learn" data-pc="card" popover'), 'the light bulb opens its links without a script');
+  assert.match(page, /<a class="pc-tool pc-real"[^>]*href="https:\/\/www\.bells\.org\/" target="_blank" rel="noopener"/, 'and the bell is a link, so it works without one too');
+  assert.equal(page.match(/<ul class="pc-links">\{LINKS\.map/g).length, 2, 'the same links during a round and at the end');
   // The seasonal note makes room for a game's title only if it knows its name.
   assert.match(read('public/mathematics-day.js'), /\[data-pc="title-panel"\]/);
 });

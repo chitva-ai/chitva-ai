@@ -9,12 +9,12 @@
  * in the order of the scale, so touch, keyboard and screen reader all get the same bells.
  */
 import { named, today } from '../shared.ts';
-import { bell as drawBell, bellColour, christmas, clouds, cords, down, lantern, pine, place, puff, readPalette, ring as drawRing, snowfall, snowman, spark, weather, type Hung, type Place } from './paint.ts';
+import { bell as drawBell, bellColour, christmas, clouds, cords, down, flicker, lantern, pine, place, puff, readPalette, ring as drawRing, snowfall, snowman, spark, weather, type Hung, type Place } from './paint.ts';
 import { festive } from './season.ts';
 import { LEVELS, PLANS, VERSES, again, balanced, built, called, coming, elapsed, keep, pass, raise, song, waits, type Level, type Song } from './song.ts';
 import { createSound } from './sound.ts';
 import { depths, splayStep, way } from './tree.ts';
-import { EVENLY, FREE, GOT, HINTS, IDEAS, MIDDLE, PAUSED, RANG, TENDED, TRICK, WAITING, describe, habits, lesson, melted, tally } from './words.ts';
+import { EVENLY, FREE, GOT, MIDDLE, PAUSED, RANG, TENDED, TRICK, WAITING, describe, habits, lesson, melted, remark } from './words.ts';
 
 type Mode = 'title' | 'play' | 'melted' | 'end' | 'free';
 
@@ -22,7 +22,7 @@ interface Saved {
   mute: boolean;
   /** The first lesson is given once. */
   taught: boolean;
-  /** The pine hung evenly once, so double speed is on offer. */
+  /** The player knows how to hang the pine evenly, so double speed is on offer. */
   trick: boolean;
   /** Rounds finished today, per level, so "another round" is a new one after a reload too. */
   day: string;
@@ -70,8 +70,8 @@ export function mount(root: HTMLElement): { destroy(): void } {
   const bells = part('bells');
   const hint = part('hint');
   const status = part('status');
-  const muteButton = part<HTMLButtonElement>('mute');
   const pauseButton = part<HTMLButtonElement>('pause');
+  const card = part('card');
 
   const off = new AbortController();
   const on = <K extends keyof HTMLElementEventMap>(el: EventTarget, type: K | string, fn: (e: HTMLElementEventMap[K]) => void) =>
@@ -128,6 +128,8 @@ export function mount(root: HTMLElement): { destroy(): void } {
   let before = 0;
 
   const say = (text: string) => (hint.textContent = text);
+  /** What the page has to say about this verse. */
+  const line = () => root.querySelector(`[data-hints="${level}"]`)!.children[s.verse].textContent!;
   const tell = (text: string) => (status.textContent = text);
   const live = () => mode === 'play' || mode === 'free';
   const goingRight = () => s.drops[0].bell > s.tree.root;
@@ -141,8 +143,7 @@ export function mount(root: HTMLElement): { destroy(): void } {
     root.toggleAttribute('data-festive', xmas);
     part('title-panel').hidden = next !== 'title';
     part('end-panel').hidden = next !== 'end';
-    part('desk').hidden = next === 'title' || next === 'end';
-    part('leave').hidden = next === 'title';
+    card.hidePopover?.();
     pauseButton.hidden = next === 'melted' || next === 'end' || (next === 'title' && reduce.matches);
     dress();
     resize();
@@ -156,6 +157,7 @@ export function mount(root: HTMLElement): { destroy(): void } {
     part('retry').textContent = `Try verse ${mark.verse + 1} again`;
     part('tend').setAttribute('aria-pressed', String(tended));
     part('pace').setAttribute('aria-pressed', String(pace > 1));
+    part('mute').setAttribute('aria-pressed', String(!saved.mute));
     part('count').textContent = String(s.snow);
     const deep = depths(s.tree);
     here = [...deep.keys()].filter((i) => deep[i]);
@@ -231,7 +233,7 @@ export function mount(root: HTMLElement): { destroy(): void } {
     tries = 0;
     dress();
     if (mode !== 'play') return;
-    say(teach < 3 ? '' : HINTS[level][s.verse]);
+    say(teach < 3 ? '' : line());
     tell(`Verse ${s.verse + 1} of ${VERSES}. ${here.length} bells. The light reaches ${s.light} branches. ${hint.textContent}`);
   }
 
@@ -312,6 +314,7 @@ export function mount(root: HTMLElement): { destroy(): void } {
   function go() {
     if (!held) return;
     held = false;
+    card.hidePopover?.();
     teach++;
     say('');
     dress();
@@ -340,17 +343,13 @@ export function mount(root: HTMLElement): { destroy(): void } {
       return step(0);
     }
     const best = saved.best[level];
-    part('end-text').textContent = tally(s, best, whole);
+    for (const [name, n] of Object.entries({ snowballs: s.snow, rang: s.rang, notes: s.drops.length, lifts: s.lifts })) part(name).textContent = String(n);
+    part('end-text').textContent = remark(s, best, whole);
     if (whole) saved.best[level] = Math.max(best ?? 0, s.snow);
     rounds()[level] = (rounds()[level] ?? 0) + 1;
     save();
-    part('ideas').replaceChildren(
-      ...[habits(s, level, pace), ...IDEAS[level]].map((idea) => {
-        const p = document.createElement('p');
-        p.textContent = idea;
-        return p;
-      }),
-    );
+    part('habits').textContent = habits(s, level, pace);
+    root.querySelectorAll<HTMLElement>('[data-ideas]').forEach((e) => (e.hidden = e.dataset.ideas !== level));
     part<HTMLDetailsElement>('reflection').open = false;
     here.forEach((b, i) => sound.bell(b, 0.2 + i * 0.09));
     show('end');
@@ -388,7 +387,7 @@ export function mount(root: HTMLElement): { destroy(): void } {
     if (mark.verse) whole = false;
     mark = again(mark);
     start(keep(mark), 'play');
-    say(HINTS[level][s.verse]);
+    say(line());
   }
 
   /** A song with nothing to lose. On the title screen it plays by itself. */
@@ -525,7 +524,7 @@ export function mount(root: HTMLElement): { destroy(): void } {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.globalAlpha = 1;
     ctx.clearRect(0, 0, w, h);
-    weather(ctx, w, h, time, palette);
+    weather(ctx, w, h, time, palette, p, 0, 70);
     to = { x: man.left + man.width / 2, y: man.top + man.height * 0.6 };
     let floor = man.bottom - 12;
     if (mode !== 'end' && box.height > 40) {
@@ -533,6 +532,8 @@ export function mount(root: HTMLElement): { destroy(): void } {
       floor = p.foot - 6;
     }
     snowman(ctx, man, snow, hop, melt, time, palette);
+    // Flakes right in front of whoever looks, but never in front of a game.
+    if (mode === 'title') weather(ctx, w, h, time, palette, p, 70, 80);
     for (const f of puffs) if (f.gone > 0) puff(ctx, f, to, f.gone, palette);
     ctx.globalAlpha = 1;
     const ground = `${Math.round(h - floor)}px`;
@@ -543,7 +544,8 @@ export function mount(root: HTMLElement): { destroy(): void } {
     const n = hung.length;
     const { sees } = PLANS[s.level];
     const glee = Math.min(1, built(snow) / 4);
-    p = place(box, n, rows, light, sees);
+    // On the title it is a picture beside the words, and may be wider.
+    p = mode === 'title' ? place(box, n, rows, light, sees, 104, 1.7) : place(box, n, rows, light, sees);
     const now = [canvas.width, canvas.height, w, box.top, box.left, box.height, rows, light, glee, n].join();
     if (now !== keptAs) {
       keptAs = now;
@@ -556,6 +558,7 @@ export function mount(root: HTMLElement): { destroy(): void } {
     }
     ctx.globalAlpha = 1;
     ctx.drawImage(kept, 0, 0, w, canvas.clientHeight);
+    flicker(ctx, p, palette, time);
     if (xmas) christmas(ctx, p, rows, n, palette, time);
 
     const deep = depths(s.tree);
@@ -585,7 +588,7 @@ export function mount(root: HTMLElement): { destroy(): void } {
       b.swing = reduce.matches ? 0 : b.lit * Math.sin(time * 13) * 0.26;
     }
     cords(ctx, s.tree, hung, here, p, palette, bright);
-    for (const i of here) drawBell(ctx, hung[i], p.r, bellColour(palette, i, n), palette);
+    for (const i of here) drawBell(ctx, hung[i], p, bellColour(palette, i, n), palette);
     // Here is the bell to tap, the very first time.
     if (teach === 2 && s.fallen === 1) {
       const b = hung[s.drops[1].bell];
@@ -643,6 +646,7 @@ export function mount(root: HTMLElement): { destroy(): void } {
     pauseButton.setAttribute('aria-label', paused ? 'Play' : 'Pause');
     pauseButton.toggleAttribute('data-stopped', paused);
     root.toggleAttribute('data-stopped', paused);
+    if (!paused) card.hidePopover?.();
     if (live() && !held) {
       if (paused) said = hint.textContent!;
       say(paused ? PAUSED : said);
@@ -657,7 +661,7 @@ export function mount(root: HTMLElement): { destroy(): void } {
   function mute() {
     saved.mute = !saved.mute;
     sound.mute(saved.mute);
-    muteButton.setAttribute('aria-pressed', String(!saved.mute));
+    dress();
     save();
   }
   function back() {
@@ -703,9 +707,14 @@ export function mount(root: HTMLElement): { destroy(): void } {
   click('more', () => begin(roundName()));
   click('same', () => begin(round));
   click('levels', back);
+  /** Time to read: the round waits as it was left, until the player goes on. */
+  const wait = () => live() && !held && !paused && hold();
+  on(card, 'toggle', (e: Event) => (e as ToggleEvent).newState === 'open' && wait());
+  // The new tab may open behind this one, so don't count on the page being hidden.
+  on(part('real'), 'click', wait);
 
   // A click leaves the focus on the bell where it was, so that the keys go on working. (Safari never moves it to a button.)
-  on(root, 'mousedown', (e: MouseEvent) => (e.target as Element).closest('button:not(.pc-bell)') && e.preventDefault());
+  on(root, 'mousedown', (e: MouseEvent) => (e.target as Element).closest('a, button:not(.pc-bell)') && e.preventDefault());
   // The tools show their names on hover and on focus, until Escape.
   const tools = pauseButton.parentElement!;
   on(tools, 'mouseover', () => tools.removeAttribute('data-quiet'));
@@ -718,8 +727,8 @@ export function mount(root: HTMLElement): { destroy(): void } {
     tools.toggleAttribute('data-quiet', e.key === 'Escape');
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     if (e.key === ' ') {
-      // Space plays and pauses. A button someone went to with the keyboard is still pressed by it, but a bell is not: it has Enter.
-      spaced = !pauseButton.hidden && !document.activeElement?.matches('a, button:not(.pc-bell)');
+      // Space plays and pauses. A button someone went to with the keyboard is still pressed by it. A bell or a link is not: it has Enter.
+      spaced = !pauseButton.hidden && !document.activeElement?.matches('button:not(.pc-bell)');
       if (!spaced) return;
       e.preventDefault();
       if (!e.repeat) held ? go() : hold();
@@ -767,7 +776,6 @@ export function mount(root: HTMLElement): { destroy(): void } {
   const watcher = new ResizeObserver(resize);
   watcher.observe(stage);
 
-  muteButton.setAttribute('aria-pressed', String(!saved.mute));
   drift('title');
   root.dataset.ready = '';
 

@@ -1,8 +1,6 @@
 /** Everything Pinechime says: the first lesson, a line for each verse, and what it was all about afterwards. Pure. */
 import { trial, type Level, type Song } from './song.ts';
 
-export const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
-
 /** The first lesson, one thing at a time. `right`: the first call goes to the right. */
 export const lesson = (right: boolean): [call: string, dark: string, lift: string] => {
   const [side, back, note] = right ? ['right', 'left', 'higher'] : ['left', 'right', 'lower'];
@@ -17,7 +15,7 @@ export const WAITING = 'One bell rises, another sinks. Who needs the light now?'
 /** After lifts that went back and forth. */
 export const MIDDLE = 'What if you lift the one in the middle, all the way up?';
 export const EVENLY = 'Every bell hangs in the light! Three more snowballs.';
-/** The first time the pine hangs as evenly as it can. From then on there is a button for it. */
+/** Once the player has the knack of hanging the pine evenly. From then on there is a button for double speed. */
 export const TRICK = 'Hung evenly, every bell is near. That is the trick! Tap 2× or press S for double speed.';
 export const PAUSED = 'Paused. You can still lift bells while you think.';
 
@@ -60,15 +58,10 @@ export function melted(s: Song): string {
   }`;
 }
 
-/** The song as a whole. `best` is the player's largest snowman at this level, before this one. */
-export function tally(s: Song, best: number | undefined, whole: boolean): string {
-  const all = s.rang === s.drops.length;
-  return (
-    (all ? `Every one of the ${s.drops.length} notes rang.` : `${s.rang} of ${s.drops.length} notes rang.`) +
-    ` It took ${plural(s.lifts, 'lift')} and made a snowman of ${plural(s.snow, 'snowball')}.` +
-    (!whole ? ' Can you build one without a fresh start?' : best === undefined ? '' : s.snow > best ? ` Your largest so far: it was ${best}.` : ` Your largest has ${best}.`)
-  );
-}
+/** One line under the figures at the end, when there is something to say. `best` is the player's largest snowman at this level, before this one. */
+export const remark = (s: Song, best: number | undefined, whole: boolean): string =>
+  ((s.rang === s.drops.length ? 'Every note rang! ' : '') +
+  (!whole ? 'Can you build one without a fresh start?' : best === undefined ? '' : s.snow > best ? `Your largest so far! It was ${best}.` : `Your largest has ${best}.`)).trim();
 
 /** The same song, played by two habits. A reason to try the other one. */
 export function habits(s: Song, level: Level, pace = 1): string {

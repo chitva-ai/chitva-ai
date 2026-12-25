@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Mountains from '../../games/pinechime/Mountains.astro';
+import { HINTS, IDEAS } from '../../games/pinechime/words';
 
 /**
  * Pinechime, the third game: about keeping what you need within reach. The page is markup
@@ -14,6 +15,11 @@ const levels = [
   { id: 'beginner', name: 'Beginner', body: 'Starts with three bells, and the first verse waits for you.' },
   { id: 'advanced', name: 'Advanced', body: 'Two flakes at once, and more bells than the lantern can light.' },
   { id: 'expert', name: 'Expert', body: 'Low clouds hide each flake until late. But the tune comes round again.' },
+] as const;
+/** Behind the light bulb during a round, and at the end. Links, not embeds: nothing is asked of either site until someone goes there. */
+const LINKS = [
+  { href: 'https://visualgo.net/en/avl', name: 'See a tree balance itself', about: 'VisuAlgo, interactive, best on a wide screen' },
+  { href: 'https://www.youtube.com/watch?v=U1JYwHcFfso', name: 'Go deeper into balanced trees', about: 'MIT lecture on YouTube, 54 min' },
 ];
 ---
 <BaseLayout
@@ -38,6 +44,15 @@ const levels = [
       </a>
       <ol class="pc-pips" data-pc="pips" aria-hidden="true"><li></li><li></li><li></li><li></li><li></li></ol>
       <div class="pc-tools">
+        <button class="pc-tool pc-learn" type="button" data-pc="learn" popovertarget="pc-learn" aria-label="How balanced trees work">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9.25 17v-1.25c0-.9-.4-1.5-1.05-2.1a5.75 5.75 0 1 1 7.6 0c-.65.6-1.05 1.2-1.05 2.1V17ZM10 20.25h4" /></svg>
+        </button>
+        <div class="pc-card" id="pc-learn" data-pc="card" popover>
+          <ul class="pc-links">{LINKS.map((link) => <li><a href={link.href} target="_blank" rel="noopener">{link.name}<span class="visually-hidden">, opens in a new tab</span></a> <span>{link.about}</span></li>)}</ul>
+        </div>
+        <a class="pc-tool pc-real" data-pc="real" href="https://www.bells.org/" target="_blank" rel="noopener" aria-label="Real bells at bells.org (new tab)">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5.5c-2.9 0-4 2.1-4.2 4.7-.2 3-.8 4.7-2.3 6.3h13c-1.5-1.6-2.1-3.3-2.3-6.3-.2-2.6-1.3-4.7-4.2-4.7Zm0 0a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5ZM10.3 19.25a1.8 1.8 0 0 0 3.4 0" /></svg>
+        </a>
         <button class="pc-tool" type="button" data-pc="mute" aria-pressed="true" aria-label="Sound" aria-keyshortcuts="M" data-key="M">
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
             <path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5Z" /><path class="pc-on" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11" /><path class="pc-off" d="m16 9.5 5 5m0-5-5 5" />
@@ -47,7 +62,7 @@ const levels = [
         <button class="pc-tool" type="button" data-pc="pause" aria-label="Pause" aria-keyshortcuts="Space P" data-key="Space">
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="pc-on" d="M9 6v12M15 6v12" /><path class="pc-off" d="M8 6v12l10-6Z" /></svg>
         </button>
-        <button class="pc-tool" type="button" data-pc="leave" aria-label="Back to the levels" hidden>
+        <button class="pc-tool pc-leave" type="button" data-pc="leave" aria-label="Back to the levels">
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6.5 6.5 11 11m0-11-11 11" /></svg>
         </button>
       </div>
@@ -62,8 +77,9 @@ const levels = [
       <p class="pc-count"><strong data-pc="count"></strong> snowballs</p>
     </div>
 
-    <section class="pc-desk" data-pc="desk" aria-label="The tune" hidden>
+    <section class="pc-desk" aria-label="The tune">
       <p class="pc-hint" data-pc="hint"></p>
+      {levels.map((l) => <ul data-hints={l.id} hidden>{HINTS[l.id].map((hint) => <li>{hint}</li>)}</ul>)}
       <div class="pc-actions">
         <button class="cv-button cv-button--primary" type="button" data-pc="go">Next</button>
         <button class="cv-button cv-button--primary" type="button" data-pc="retry">Try this verse again</button>
@@ -98,6 +114,11 @@ const levels = [
 
     <section class="pc-panel pc-end" data-pc="end-panel" aria-labelledby="pc-end-title" hidden>
       <h2 id="pc-end-title" data-pc="end-title" tabindex="-1">Your snowman</h2>
+      <dl class="pc-stats">
+        <div><dt>Snowballs</dt><dd data-pc="snowballs"></dd></div>
+        <div><dt>Notes that rang</dt><dd><span data-pc="rang"></span> <small>of <span data-pc="notes"></span></small></dd></div>
+        <div><dt>Lifts</dt><dd data-pc="lifts"></dd></div>
+      </dl>
       <p class="pc-lead" data-pc="end-text"></p>
       <div class="pc-actions">
         <button class="cv-button cv-button--primary" type="button" data-pc="more">Another round</button>
@@ -107,12 +128,11 @@ const levels = [
       </div>
       <details class="pc-more" data-pc="reflection">
         <summary>What was I really doing?</summary>
-        <div data-pc="ideas"></div>
-        <ul class="pc-links">
-          <li><a href="https://visualgo.net/en/avl" target="_blank" rel="noopener">See a tree balance itself<span class="visually-hidden">, opens in a new tab</span></a> <span>VisuAlgo, interactive, best on a wide screen</span></li>
-          <li><a href="https://www.youtube.com/watch?v=U1JYwHcFfso" target="_blank" rel="noopener">Go deeper into balanced trees<span class="visually-hidden">, opens in a new tab</span></a> <span>MIT lecture on YouTube, 54 min</span></li>
-        </ul>
+        <p data-pc="habits"></p>
+        {levels.map((l) => <div data-ideas={l.id} hidden>{IDEAS[l.id].map((idea) => <p>{idea}</p>)}</div>)}
       </details>
+      <ul class="pc-links">{LINKS.map((link) => <li><a href={link.href} target="_blank" rel="noopener">{link.name}<span class="visually-hidden">, opens in a new tab</span></a> <span>{link.about}</span></li>)}</ul>
+      <p class="pc-note">Real bells have stories too. <a href="https://www.bells.org/" target="_blank" rel="noopener">Explore them at bells.org<span class="visually-hidden">, opens in a new tab</span></a>.</p>
       <p class="pc-note"><a href="/play">Explore something else</a>, or <a href="/play#create">make something of your own</a>.</p>
     </section>
   </div>
@@ -138,6 +158,8 @@ const levels = [
     --focus-ring: var(--ink-primary);
     --target: 2.75rem;
     --ground: 20vh;
+    /* Quiet, but easy to read under Expert's clouds. */
+    --bar: color-mix(in oklab, var(--ink-primary) 62%, var(--ink-secondary));
     --light: var(--accent-secondary);
     /* Bells from low to high: blue to rose, from the green token the long way round to saffron. */
     --low: color-mix(in oklch longer hue, var(--accent-secondary) 26%, var(--semantic-success));
@@ -145,8 +167,9 @@ const levels = [
     /* The evening: its sky, snow in the shade, and the pine. */
     --dusk: color-mix(in oklch longer hue, var(--accent-secondary) 42%, var(--semantic-success));
     --shade: color-mix(in oklab, var(--low) 34%, var(--ink-primary));
+    --night: color-mix(in oklab, var(--low) 46%, var(--dusk));
     --pine: color-mix(in oklab, var(--semantic-success) 78%, var(--bg-canvas));
-    --snow: color-mix(in oklab, var(--dusk) 26%, color-mix(in oklab, var(--shade) 9%, var(--bg-canvas)));
+    --snow: color-mix(in oklab, var(--night) 26%, color-mix(in oklab, var(--shade) 9%, var(--bg-canvas)));
     position: fixed;
     inset: 0;
     display: grid;
@@ -166,18 +189,23 @@ const levels = [
   /* ── Sky, mountains and snow ── */
   .pc-sky, .pc-canvas, .pc-ground { position: fixed; inset: 0; inline-size: 100%; block-size: 100%; pointer-events: none; }
 
+  /* Moonlight on the horizon: cold, so that the lantern is the one warm thing here. */
   .pc-sky {
     background: linear-gradient(
-      color-mix(in oklab, var(--dusk) 12%, var(--bg-canvas)),
-      color-mix(in oklab, var(--dusk) 34%, var(--bg-canvas)) 42%,
-      color-mix(in oklab, var(--light) 30%, color-mix(in oklab, var(--dusk) 40%, var(--bg-canvas))) 70%
+      color-mix(in oklab, var(--night) 9%, var(--bg-canvas)),
+      color-mix(in oklab, var(--night) 36%, var(--bg-canvas)) 40%,
+      color-mix(in oklab, var(--night) 78%, var(--bg-canvas)) 72%
     );
 
-    & :global(.mountains) { inline-size: 100%; block-size: 100%; fill: revert-layer; stroke: none; }
+    /* They stand where the snow begins, however much of the screen is below it. */
+    & :global(.mountains) { inline-size: 100%; block-size: calc(100% - max(0px, var(--ground) - 10vh)); fill: revert-layer; stroke: none; }
   }
 
   .pc-ground {
     inset-block-start: auto;
+    /* Wider than the screen, so that it bends and never ends. */
+    inset-inline: -20%;
+    inline-size: 140%;
     block-size: var(--ground);
     background: linear-gradient(color-mix(in oklab, var(--shade) 34%, var(--snow)), var(--snow) 4rem);
     border-start-start-radius: 40% 1.5rem;
@@ -201,7 +229,7 @@ const levels = [
     gap: var(--space-1);
     justify-self: start;
     min-block-size: var(--target);
-    color: var(--ink-secondary);
+    color: var(--bar);
     font-weight: 500;
     font-size: var(--text-title);
     text-decoration: none;
@@ -233,7 +261,8 @@ const levels = [
     border: 0;
     border-radius: var(--radius-control);
     background: none;
-    color: var(--ink-secondary);
+    color: var(--bar);
+    text-decoration: none;
     cursor: pointer;
 
     &:hover { color: var(--ink-primary); background: var(--bg-subtle); }
@@ -241,6 +270,9 @@ const levels = [
     &:is([aria-pressed='false'], [data-stopped]) .pc-on { display: none; }
     &:is([aria-pressed='false'], [data-stopped]) .pc-off { display: inline; }
   }
+
+  .pc:is([data-mode='title'], [data-mode='end']) :is(.pc-learn, .pc-real, .pc-desk),
+  .pc[data-mode='title'] .pc-leave { display: none; }
 
   /* Its name and its key, on hover and on the way through with the keyboard. It is a part of the button, so the pointer can go there. */
   .pc-tool::after {
@@ -284,6 +316,23 @@ const levels = [
     .pc[data-stopped] .pc-bells :global(.pc-bell::before) { content: counter(bell); inset-block-start: 50%; translate: -50% -50%; }
   }
 
+  /* The links behind the light bulb, under the bar. In the corner, so it needs no anchor. */
+  .pc-card {
+    inset: calc(max(var(--space-3), env(safe-area-inset-top, 0px)) + var(--target)) max(var(--space-4), env(safe-area-inset-right, 0px)) auto auto;
+    inline-size: min(22rem, 100vw - 2 * var(--space-4));
+    margin: 0;
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--border-hairline);
+    border-radius: var(--radius-panel);
+    background: var(--bg-surface);
+    box-shadow: var(--shadow-floating);
+    color: var(--ink-primary);
+  }
+  .pc-tools:has(:popover-open) .pc-learn { color: var(--ink-primary); background: var(--bg-subtle); &::after { display: none; } }
+  @supports not selector(:popover-open) {
+    .pc-learn, .pc-card { display: none; }
+  }
+
   .pc-pace span {
     padding: 0.125rem 0.375rem;
     border: 1.5px solid transparent;
@@ -312,6 +361,11 @@ const levels = [
 
   /* ── Bells: the canvas draws them, these are where they can be touched ── */
   .pc-stage { grid-area: stage; position: relative; min-block-size: 0; }
+  /* The pine stands a little way into the snow where the words are, so that no strip between them stays empty. */
+  .pc:is([data-mode='play'], [data-mode='melted'], [data-mode='free']) .pc-stage { margin-block-end: calc(-1 * var(--into, 2rem)); }
+  /* There the lowest bells hang behind the words and the snowman, which must not catch their taps. */
+  .pc-man, .pc-desk { pointer-events: none; }
+  .pc-desk button { pointer-events: auto; }
   /* A bell on its way can hang below the stage. It must not make the page longer: a scroll bar would come and go, and shake everything. */
   .pc-bells { position: absolute; inset: 0; overflow: visible clip; }
   .pc:is([data-mode='title'], [data-mode='end']) .pc-bells { visibility: hidden; }
@@ -349,9 +403,11 @@ const levels = [
     grid-area: foot;
     position: relative;
     display: grid;
-    align-content: center;
+    align-content: end;
     gap: var(--space-2);
     min-block-size: 9.5rem;
+    /* Clear of the lowest bell, however much there is to say. */
+    padding-block-start: var(--space-3);
   }
 
   .pc-hint { font-size: 1rem; line-height: 1.375rem; text-wrap: pretty; }
@@ -385,7 +441,21 @@ const levels = [
   .pc-panel h1 { font-size: clamp(2.5rem, 1.9rem + 3vw, 4.25rem); line-height: 1.05; }
   .pc-panel h2 { font-size: clamp(1.875rem, 1.6rem + 1.4vw, 2.75rem); line-height: 1.1; }
   .pc-panel h2:focus { outline: none; }
-  .pc-lead { max-inline-size: 32rem; text-wrap: pretty; }
+  /* Words that stand on the mountains bring a little night with them. */
+  .pc-hint, .pc-end .pc-links, .pc-stats, .pc-panel > p { text-shadow: 0 0 0.5rem var(--bg-canvas), 0 0 1.25rem var(--bg-canvas); }
+  .pc-lead { max-inline-size: 32rem; text-wrap: pretty; &:empty { display: none; } }
+  /* The figures first, large, with their names below them. */
+  .pc-stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-6);
+    margin: 0;
+
+    & div { display: flex; flex-direction: column-reverse; }
+    & dt { font-size: var(--text-body); }
+    & dd { margin: 0; font-family: var(--font-display); font-size: clamp(1.75rem, 1.5rem + 1vw, 2.25rem); font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; }
+    & small { font-size: 0.55em; font-weight: 500; }
+  }
   .pc-note { font-size: var(--text-body); & a { color: inherit; } }
 
   .pc-link {
@@ -437,22 +507,23 @@ const levels = [
     & :global(p) { margin-block-start: var(--space-3); max-inline-size: 40rem; line-height: 1.6; }
   }
 
+  /* Outside the reflection, so that nobody has to open it to find them. */
   .pc-links {
     display: grid;
-    gap: var(--space-2);
-    margin-block-start: var(--space-4);
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+    gap: var(--space-2) var(--space-6);
     list-style: none;
 
     & a { display: inline-block; padding-block: var(--space-1); color: var(--ink-primary); font-weight: 600; }
-    & li > span { display: block; color: var(--ink-secondary); }
+    & li > span { display: block; color: var(--bar); font-size: var(--text-body); }
   }
 
   /* The title and the end have a panel in place of the desk. */
   .pc[data-mode='title'] {
-    grid-template: auto minmax(11rem, 1fr) auto / minmax(0, 1fr);
+    grid-template: auto minmax(max(11rem, 42vh), 1fr) auto / minmax(0, 1fr);
     grid-template-areas: 'bar' 'stage' 'foot';
 
-    & .pc-man { grid-area: stage; place-self: end; inline-size: 5rem; block-size: min(8rem, 60%); }
+    & .pc-man { grid-area: stage; place-self: end; inline-size: 4rem; block-size: min(7rem, 45%); }
     & .pc-count { display: none; }
   }
   .pc[data-mode='end'] {
@@ -464,14 +535,28 @@ const levels = [
     & .pc-count { display: none; }
   }
 
+  /* The scene comes up out of the dark, and what follows a round comes in softly. The title never waits for it. */
+  @media (prefers-reduced-motion: no-preference) {
+    .pc-canvas { animation: pc-dawn 1.8s var(--ease-out) backwards; }
+    .pc-desk, .pc-end { transition: opacity 0.5s var(--ease-out), translate 0.5s var(--ease-out); }
+    @starting-style {
+      .pc-desk, .pc-end { opacity: 0; translate: 0 0.5rem; }
+    }
+  }
+  @keyframes pc-dawn { from { opacity: 0; } }
+
   /* ── Wide or short screens ── */
   @media (min-width: 56rem) {
     .pc {
-      grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) clamp(11rem, 20vw, 18rem);
+      grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) clamp(11rem, 16vw, 14rem);
       grid-template-areas: 'bar bar' 'stage man' 'foot man';
     }
     .pc-man { padding-block-start: 30vh; }
-    .pc-desk { min-block-size: 6.5rem; justify-items: center; text-align: center; }
+    /* The words and their buttons in one row: every row here is height that the pine does not get. */
+    .pc { --into: 1.25rem; }
+    .pc-desk { display: flex; align-items: center; justify-content: center; gap: var(--space-4); min-block-size: 4rem; padding-block-start: var(--space-4); }
+    .pc-desk .pc-actions { flex: none; &:not(:has(> :not([hidden]))) { display: none; } }
+    .pc[data-mode='melted'] .pc-desk { padding-block-start: 0; }
     .pc-hint { font-size: 1.125rem; line-height: 1.5rem; }
   }
 
@@ -482,7 +567,7 @@ const levels = [
       column-gap: var(--space-8);
 
       & .pc-panel { align-self: safe center; justify-self: end; inline-size: min(100%, 30rem); }
-      & .pc-man { inline-size: 7rem; padding: 0; }
+      & .pc-man { inline-size: 6rem; padding: 0; }
     }
     .pc[data-mode='end'] {
       grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1.4fr);
@@ -499,9 +584,9 @@ const levels = [
       grid-template: auto auto minmax(0, 1fr) / minmax(0, 1.7fr) minmax(0, 1fr);
       grid-template-areas: 'bar bar' 'stage foot' 'stage man';
     }
-    .pc { padding-block: var(--space-2); }
+    .pc { --into: 0.5rem; padding-block: var(--space-2); }
     .pc-man { padding: 0; }
-    .pc-desk { min-block-size: 6.5rem; justify-items: start; text-align: start; }
+    .pc-desk { display: grid; align-content: center; justify-content: start; min-block-size: 6.5rem; padding: 0; }
     .pc-actions .cv-button { padding-inline: var(--space-3); }
     .pc-title { gap: var(--space-2); & h1 { font-size: 2rem; } & .pc-lead { font-size: var(--text-title); line-height: 1.4; } }
     .pc-level { padding: var(--space-2) var(--space-3); & span { display: none; } }
@@ -517,11 +602,26 @@ const levels = [
     .pc-bar { grid-template-columns: auto minmax(0, 1fr) auto; gap: 0; }
     .pc-pips { justify-self: center; gap: clamp(0.3125rem, 1.6vw, 0.5rem); }
     .pc-actions { gap: var(--space-1); & .cv-button { padding-inline: var(--space-3); } & .cv-button--ghost { padding-inline: var(--space-2); } }
+    .pc[data-mode='melted'] .cv-button { padding-inline: calc(var(--space-2) + 2px); }
+  }
+
+  /* Little is left of the snowman. Its room goes to the two buttons, side by side, and the pine stays where it is. Sideways, the first column is the pine's. */
+  @media (max-width: 30rem) and (orientation: portrait) {
+    .pc[data-mode='melted'] { grid-template-columns: 4rem minmax(0, 1fr); column-gap: var(--space-2); }
+  }
+
+  /* Six tools and the way home fill the bar, so the pips go under it. With a mouse, the keys show there while the game is paused. */
+  @media (max-width: 26rem) {
+    .pc-pips { position: absolute; inset: 100% 0 auto; justify-content: center; }
+    @media (hover: hover) { .pc[data-stopped] .pc-pips { visibility: hidden; } }
   }
 
   @media (max-width: 22rem) {
     .pc { grid-template-columns: 5.5rem minmax(0, 1fr); column-gap: var(--space-3); }
     .pc-actions .cv-button { padding-inline: var(--space-2); }
+    .pc[data-mode='melted'] { --into: 0.5rem; }
+    /* No room for both. The links are at the end too. */
+    .pc-tools:has(.pc-pace:not([hidden])) .pc-learn { display: none; }
   }
 
   @media (forced-colors: active) {

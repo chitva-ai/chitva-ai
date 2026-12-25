@@ -5,6 +5,7 @@
  * game's own rules at build time. CSS lets the call run (`.window.draw`); at rest the way
  * it took is lit already.
  */
+import { seeded } from '../shared.ts';
 import { depths, hang, way } from './tree';
 
 const tree = hang([1, 5, 3, 1, 3, -1, 5]);
@@ -15,17 +16,37 @@ const cord = (i: number) => {
   const [b, o] = [at[i], at[at[i].over]];
   return o ? `M${o.x} ${o.y + 8}C${o.x + (b.x - o.x) * 0.75} ${o.y + 14} ${b.x} ${b.y - 38} ${b.x} ${b.y - 15}` : `M150 -36Q${b.x - 20} -36 ${b.x} ${b.y - 15}`;
 };
-/** One tier of the pine: its needles end in points, and snow lies along them. */
+/** One bough, 100 long, from the trunk to its tip: needles on both sides, and snow along the top. */
+const random = seeded('hub bough');
+const n = (v: number) => Number(v.toFixed(1));
+const stem = (t: number) => t * t * 9;
+const needles = Array.from({ length: 84 }, (_, i) => {
+  const t = i / 84;
+  const long = (6 + 15 * Math.sin(Math.min(1, t * 1.2 + 0.2) * Math.PI)) * (0.7 + random() * 0.5);
+  return `M${n(t * 96)} ${n(stem(t))}l${n(long * 0.8)} ${n(long * (i % 2 ? 0.75 : -0.35) + long * 0.15)}`;
+}).join('');
+const snow = Array.from({ length: 13 }, (_, i) => {
+  const t = (i + random() * 0.6) / 14;
+  return `M${n(t * 96)} ${n(stem(t) - 2.5 - random() * 2)}l${n(3 + random() * 5)} ${n(random() * 1.6)}`;
+}).join('');
+/** One tier of the pine: its boughs, the outer ones first. */
 const tier = (k: number) => {
   const [low, wide] = [k * 54 - 18, 96 + k * 26];
-  const teeth = Array.from({ length: 8 }, (_, i) => `q${wide / 8}-9 ${wide / 4} ${i < 4 ? 2 : -2}`).join('');
-  return `M${150 - (k ? 30 : 0)} ${low - 72}Q${150 - wide * 0.55} ${low - 22} ${150 - wide} ${low}${teeth}Q${150 + wide * 0.55} ${low - 22} ${150 + (k ? 30 : 0)} ${low - 72}Z`;
+  return [4, 3, 2, 1, 0].flatMap((i) => (i ? [-1, 1] : [1]).map((side) => {
+    const u = i / 4;
+    const up = (i % 2) * 11;
+    const [x, y] = [wide * u * 0.9 * (i % 2 ? 0.92 : 1), 44 + (1 - u * u) * 8];
+    return `translate(${150 + side * u * wide * 0.1} ${low - 44 - up})scale(${side} 1)rotate(${n((Math.atan2(y, x) * 180) / Math.PI - 5)})scale(${(Math.hypot(x, y) / 100).toFixed(2)} ${Math.min(1, Math.hypot(x, y) / 80).toFixed(2)})`;
+  }));
 };
 ---
 <div class="sky" aria-hidden="true"></div>
 <svg class="pinechime" viewBox="-62 -84 424 304" aria-hidden="true" focusable="false">
   <defs>
-    <path id="pc-dome" d="M-16 9C-10 4-12-14 0-15 12-14 10 4 16 9Q0 14-16 9Z" />
+    <g id="pc-bough"><path class="body" d="M0-5Q60-14 100 8 60 20 0 8Z" /><path class="needles" d={needles} /><path class="snow" d={snow} /></g>
+    <g id="pc-bell"><path class="bell" d="M-16 9C-10 4-12-14 0-15 12-14 10 4 16 9Q0 14-16 9Z" /><path class="metal" d="M-16 9C-10 4-12-14 0-15 12-14 10 4 16 9Q0 14-16 9Z" /><path class="band" d="M-10-5Q0-1 10-5M-11 3Q0 7 11 3M-15 9Q0 14 15 9" /></g>
+    <linearGradient id="pc-metal"><stop class="turn" /><stop class="turn gone" offset="0.25" /><stop class="shine" offset="0.4" /><stop class="turn gone" offset="0.55" /><stop class="turn" offset="1" /></linearGradient>
+    <radialGradient id="pc-ball" cx="0.3" cy="0.25" r="0.85"><stop class="shine" /><stop class="ball" offset="0.4" /><stop class="dusk" offset="1" /></radialGradient>
     <path id="pc-flake" d="M0-9V9M-7.8-4.5 7.8 4.5M-7.8 4.5 7.8-4.5M-3-8 0-5 3-8M-3 8 0 5 3 8" />
     <linearGradient id="pc-snow" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="222" y2="330"><stop class="deep" /><stop class="gone" offset="1" /></linearGradient>
     <radialGradient id="pc-glow"><stop class="near" /><stop class="far" offset="1" /></radialGradient>
@@ -33,7 +54,8 @@ const tier = (k: number) => {
   <path class="far-range" d="M-1000 222V60l90 70 70-54 80 62 90-76 100 80 90-52 80-60 60 44 90-92 70 66 60-40 70 60 80-84 90 100 70-54 80 62 90-76 100 80v90Z" />
   <path class="near-range" d="M-1000 222V120l100-40 110 66 120-54 90 44 90-36 90 50 110-50 90 40 100-54 90 60 120-30 110 34 100-70 90 56 90-36 100 40v70Z" />
   <path class="snow-ground" d="M-1000 330V214Q-500 200-400 206 150 176 700 206V330Z" />
-  {[4, 3, 2, 1, 0].map((k) => <path class:list={['tier', { bright: k < 3 }]} d={tier(k)} />)}
+  <path class="trunk" d="M144 180h12v36h-12Z" />
+  {[4, 3, 2, 1, 0].map((k) => <g class:list={['tier', { bright: k < 3 }]}>{tier(k).map((t) => <use href="#pc-bough" transform={t} />)}</g>)}
   <circle cx="150" cy="-30" r="150" fill="url(#pc-glow)" class="pool" />
   {at.map((_, i) => <path class="cord" d={cord(i)} />)}
   {path.map((i, k) => <path class="lit" d={cord(i)} pathLength="1" style={`--k:${k}`} />)}
@@ -43,11 +65,12 @@ const tier = (k: number) => {
       <g transform={`translate(${b.x} ${b.y})`} class:list={[{ dim: deep[i] > 3 }]} style={`--bell:color-mix(in oklch, var(--low), var(--high) ${Math.round((i / 6) * 100)}%)${k < 0 ? '' : `;--k:${k}`}`}>
         {k === path.length - 1 && <circle class="halo" r="46" fill="url(#pc-glow)" />}
         <circle class="clapper" cy="13" r="3" />
-        <use href="#pc-dome" class="bell" />
+        <use href="#pc-bell" />
       </g>
     );
   })}
-  <path class="lamp" d="M144-44h12v16h-12ZM141-44 150-53 159-44Z" />
+  <path class="flame" d="M144-42h12v14h-12Z" />
+  <path class="lamp" d="M144-42h12v14h-12ZM148-42v14M152-42v14M142-28h16M141-42Q148-44 149-50h2Q152-44 159-42Z" />
   <use href="#pc-flake" class="flake" x={at[path[2]].x} y="-68" />
   <g class="man" transform="translate(322 204)">
     <circle cy="-16" r="19" /><circle cy="-45" r="14" /><circle cy="-67" r="10.5" />
@@ -62,29 +85,44 @@ const tier = (k: number) => {
     --high: color-mix(in oklch longer hue, var(--accent-secondary) 70%, var(--semantic-success));
     --dusk: color-mix(in oklch longer hue, var(--accent-secondary) 42%, var(--semantic-success));
     --shade: color-mix(in oklab, var(--low) 34%, var(--ink-primary));
+    --night: color-mix(in oklab, var(--low) 46%, var(--dusk));
   }
 
-  .sky { background: linear-gradient(color-mix(in oklab, var(--dusk) 12%, transparent), color-mix(in oklab, var(--dusk) 20%, transparent)); }
+  .sky { background: linear-gradient(color-mix(in oklab, var(--night) 8%, var(--bg-canvas)), color-mix(in oklab, var(--night) 26%, var(--bg-canvas))); }
 
   .pinechime { overflow: visible; fill: none; stroke-linecap: round; stroke-linejoin: round; }
-  .far-range { fill: color-mix(in oklab, var(--dusk) 22%, var(--bg-canvas)); }
-  .near-range { fill: color-mix(in oklab, var(--dusk) 14%, var(--bg-canvas)); }
+  .far-range { fill: color-mix(in oklab, var(--night) 27%, var(--bg-canvas)); }
+  .near-range { fill: color-mix(in oklab, var(--night) 16%, var(--bg-canvas)); }
   .snow-ground { fill: url(#pc-snow); }
   .deep, .gone { stop-color: color-mix(in oklab, var(--shade) 26%, var(--bg-canvas)); }
-  .gone { stop-opacity: 0; }
-  .tier { fill: color-mix(in oklab, var(--semantic-success) 20%, var(--bg-canvas)); stroke: color-mix(in oklab, var(--shade) 24%, var(--bg-canvas)); stroke-width: 1.2; }
-  .bright { fill: color-mix(in oklab, var(--semantic-success) 46%, var(--bg-canvas)); stroke: color-mix(in oklab, var(--shade) 55%, var(--bg-canvas)); }
+  .trunk { fill: var(--bg-canvas); }
+  /* Green where the lantern reaches, nearly night below. */
+  .tier { --needle: color-mix(in oklab, var(--semantic-success) 24%, var(--bg-canvas)); --under: color-mix(in oklab, var(--semantic-success) 12%, var(--bg-canvas)); }
+  .bright { --needle: color-mix(in oklab, var(--semantic-success) 62%, var(--bg-canvas)); --under: color-mix(in oklab, var(--semantic-success) 30%, var(--bg-canvas)); --white: 0.75; }
+  .body { fill: var(--under); }
+  .needles { stroke: var(--needle); stroke-width: 1.3; }
+  .snow { stroke: var(--shade); stroke-width: 2.2; stroke-opacity: var(--white, 0); }
   .near { stop-color: var(--accent-secondary); }
   .far { stop-color: var(--accent-secondary); stop-opacity: 0; }
   .pool { opacity: 0.34; }
   .cord { stroke: var(--shade); stroke-opacity: 0.55; stroke-width: 1.5; }
   .lit { stroke: var(--accent-secondary); stroke-width: 2.6; }
-  .bell { fill: color-mix(in oklab, var(--bell) 62%, var(--bg-canvas)); stroke: var(--bell); stroke-width: 1.8; }
-  .dim { opacity: 0.45; }
-  .clapper, .lamp, .nose { fill: var(--accent-secondary); }
+  /* In the dark a bell keeps only a little of its colour. */
+  .dim { --lit: 20%; --polish: 0.3; --metal: var(--shade); }
+  .bell { fill: color-mix(in oklab, var(--bell) var(--lit, 100%), var(--bg-canvas)); }
+  .metal { fill: url(#pc-metal); opacity: var(--polish, 1); }
+  .band { stroke: var(--metal, var(--accent-secondary)); stroke-opacity: calc(0.8 * var(--polish, 1)); }
+  .turn { stop-color: var(--bg-canvas); stop-opacity: 0.6; }
+  .shine { stop-color: var(--ink-primary); stop-opacity: 0.85; }
+  .ball { stop-color: var(--shade); }
+  .dusk { stop-color: color-mix(in oklab, var(--shade) 44%, var(--bg-canvas)); }
+  .gone { stop-opacity: 0; }
+  .clapper, .flame, .nose { fill: var(--accent-secondary); }
+  .dim .clapper { fill: color-mix(in oklab, var(--shade) 34%, var(--bg-canvas)); }
+  .lamp { stroke: var(--bg-canvas); stroke-width: 1.6; }
   .flake { stroke: var(--ink-primary); stroke-width: 1.8; }
-  .man { fill: var(--shade); }
-  .face { stroke: var(--bg-canvas); stroke-width: 3; }
+  .man { fill: url(#pc-ball); }
+  .face { stroke: var(--bg-canvas); stroke-width: 2.4; }
   .halo { opacity: 0.85; }
 
   @media (prefers-reduced-motion: no-preference) {

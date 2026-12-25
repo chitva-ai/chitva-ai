@@ -82,6 +82,8 @@ export interface Song {
   lifts: number;
   /** The verse in which every bell last hung in the light. It is worth some snow, once a verse. */
   even: number;
+  /** The verses in which a note rang while the pine hung evenly: one bit for each, so that a verse counts once. */
+  tidy: number;
 }
 
 export type Happening =
@@ -142,7 +144,7 @@ export function song(level: Air, name: string): Song {
     [a, a, b, a].forEach((bar, i) => drops.push(...bar.map((d) => ({ bell: d.bell, beat: from + BREATH + i * BAR + d.beat }))));
     from += BREATH + 4 * BAR;
   }
-  return { level, name, tree: hang(new Array(all).fill(AWAY)), drops, fallen: 0, parts, verse: -1, beat: 0, light: 1, snow: FIRST_SNOW, rang: 0, lifts: 0, even: -1 };
+  return { level, name, tree: hang(new Array(all).fill(AWAY)), drops, fallen: 0, parts, verse: -1, beat: 0, light: 1, snow: FIRST_SNOW, rang: 0, lifts: 0, even: -1, tidy: 0 };
 }
 
 /** A song as it is now, to come back to. */
@@ -194,6 +196,7 @@ export function pass(s: Song, seconds: number): Happening[] {
     if (rings) {
       s.rang++;
       s.snow++;
+      if (evenly(s, 4)) s.tidy |= 1 << s.verse;
       told.push({ what: 'ring', bell, path });
     } else {
       s.snow -= Math.min(s.snow, Math.max(PLANS[s.level].least, Math.round(s.snow * PLANS[s.level].melts)));
@@ -227,11 +230,17 @@ export function raise(s: Song, bell: number): boolean | 'all' {
  */
 export const elapsed = (now: number, before: number) => Math.max(0, Math.min(0.05, (now - before) / 1000 || 0));
 
-/** The trick: six bells or more, on as few branches as can hold them. */
-export function balanced(s: Song): boolean {
+/** Do at least `least` bells hang on as few branches as can hold them? */
+function evenly(s: Song, least: number): boolean {
   const deep = depths(s.tree).filter(Boolean);
-  return deep.length > 5 && 2 ** (Math.max(...deep) - 1) <= deep.length;
+  return deep.length >= least && 2 ** (Math.max(...deep) - 1) <= deep.length;
 }
+
+/**
+ * The trick: an even pine in two verses, or once with six bells or more. In Beginner that is within reach by the third verse.
+ * The three bells of the lesson don't count: it says which ones to lift. More than one bit is set if any is left without the lowest.
+ */
+export const balanced = (s: Song) => evenly(s, s.tidy & (s.tidy - 1) ? 4 : 6);
 
 /** The next note that can be seen and whose bell is in the dark. */
 export function called(s: Song): Drop | undefined {

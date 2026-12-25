@@ -1,7 +1,7 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Status from '../../components/Status.astro';
-import { LIVE } from '../../games/registry';
+import { LIVE, SHOWN } from '../../games/registry';
 import { discussions, newIdea, repoFile } from '../../lib/site';
 
 /**
@@ -12,7 +12,7 @@ import { discussions, newIdea, repoFile } from '../../lib/site';
  * It is always night in the windows (`.dark`), as it is in the games.
  */
 const previews = import.meta.glob<{ default: any }>('../../games/*/Preview.astro', { eager: true });
-const games = LIVE.map((game) => ({ ...game, Preview: previews[`../../games/${game.id}/Preview.astro`]?.default }));
+const games = SHOWN.map((game) => ({ ...game, listed: LIVE.indexOf(game), Preview: previews[`../../games/${game.id}/Preview.astro`]?.default }));
 /** Said in the visitor's voice: pressing one fills it in after "I feel like". */
 const sayings = ['a real challenge', 'something calm', 'maths, seen differently', 'music and art', 'a quick discovery', 'a surprise'];
 ---
@@ -57,8 +57,8 @@ const sayings = ['a real challenge', 'something calm', 'maths, seen differently'
       </div>
 
       <ul class="windows" role="list" data-windows>
-        {games.map(({ id, name, hook, about, explores, time, keywords, ways, Preview }) => (
-          <li class="window dark draw" data-game={JSON.stringify({ id, name, hook, explores, keywords, ways })} style={`view-transition-name: play-${id}`}>
+        {games.map(({ id, name, hook, about, explores, time, keywords, ways, listed, Preview }) => (
+          <li class="window dark draw" data-game={JSON.stringify({ id, name, hook, explores, keywords, ways, listed })} style={`view-transition-name: play-${id}`}>
             <div class="pane">
               {Preview && <Preview />}
               <div class="words">
@@ -96,7 +96,7 @@ const sayings = ['a real challenge', 'something calm', 'maths, seen differently'
           <p>Give a round any name, and the game makes its puzzles from it. Share the page’s address, and friends who pick the same level start with the same round.</p>
           <form class="round" action={`/play/${games.find((g) => g.rounds)?.id}`}>
             <label for="round">Play a round called</label>
-            <input id="round" name="round" type="text" required maxlength="40" autocomplete="off" placeholder="Grandma’s garden" />
+            <input id="round" name="round" type="text" required maxlength="40" autocomplete="off" placeholder="Snowflowers at dawn" />
             <div>
               in {games.filter((g) => g.rounds).map((g) => <button class="cv-button cv-button--secondary site-cta" formaction={`/play/${g.id}`} aria-label={`Play it in ${g.name}`}>{g.name}</button>)}
             </div>

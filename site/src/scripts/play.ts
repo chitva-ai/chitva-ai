@@ -18,10 +18,11 @@ const sayings = [...form.querySelectorAll<HTMLButtonElement>('[data-say]')];
 
 /** Every window carries what there is to know about its game, so this script stays the same size however many there are. */
 const views = new Map([...windows.children].map((view) => {
-  const game: Known = JSON.parse((view as HTMLElement).dataset.game!);
+  const game: Known & { listed: number } = JSON.parse((view as HTMLElement).dataset.game!);
   return [game.id, { game, view }];
 }));
-const games = [...views.values()].map(({ game }) => game);
+/** As listed, not as shown: when two games fit equally well the first one answers, and that should not always be the newest. */
+const games = [...views.values()].map(({ game }) => game).sort((a, b) => a.listed - b.listed);
 
 let tried: string[] = [];
 let found: Suggestion[] = [];
