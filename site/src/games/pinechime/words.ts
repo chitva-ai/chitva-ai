@@ -17,6 +17,8 @@ export const WAITING = 'One bell rises, another sinks. Who needs the light now?'
 /** After lifts that went back and forth. */
 export const MIDDLE = 'What if you lift the one in the middle, all the way up?';
 export const EVENLY = 'Every bell hangs in the light! Three more snowballs.';
+/** The first time the pine hangs as evenly as it can. From then on there is a button for it. */
+export const TRICK = 'Hung evenly, every bell is near. That is the trick! Tap 2× or press S for double speed.';
 export const PAUSED = 'Paused. You can still lift bells while you think.';
 
 /** One line for each verse: an invitation, never an explanation. */
@@ -24,7 +26,7 @@ export const HINTS: Record<Level, string[]> = {
   beginner: [
     'Which bell hangs in the dark? Lift it, and it can ring.',
     'Now the snow falls in time. A silent bell melts the snowman a little.',
-    'A new bell hangs wherever there is room.',
+    'What if you hang them evenly, as many on the left as on the right?',
     'Still too low? Try lifting the bell above it first.',
     'Seven bells, three bright branches. Is there room for all of them?',
   ],
@@ -54,7 +56,7 @@ export const describe = (s: Song, bell: number, nth: number, deep: number) =>
 
 export function melted(s: Song): string {
   return `The snowman melted in verse ${s.verse + 1}. ${
-    s.level === 'expert' ? 'The first bar comes back twice more. Get its bells ready while you can.' : 'When a bell will not stay up, try lifting the one above it first.'
+    s.level === 'expert' ? 'The first bar comes back twice more. Get its bells ready while you can.' : 'Hang the bells evenly first. Then lift the one that is called.'
   }`;
 }
 
@@ -69,10 +71,10 @@ export function tally(s: Song, best: number | undefined, whole: boolean): string
 }
 
 /** The same song, played by two habits. A reason to try the other one. */
-export function habits(s: Song, level: Level): string {
-  const [called, above] = [trial(level, s.name, 'called'), trial(level, s.name, 'above')];
+export function habits(s: Song, level: Level, pace = 1): string {
+  const [called, above] = [trial(level, s.name, 'called', pace), trial(level, s.name, 'above', pace)];
   return (
-    `Someone who lifts only the bell that is called, once a second, rings ${called} of these ${s.drops.length} notes. ` +
+    `${pace > 1 ? 'At double speed, someone' : 'Someone'} who lifts only the bell that is called, once a second, rings ${called} of these ${s.drops.length} notes. ` +
     `Someone who first lifts the bell above it, when both lean the same way, rings ${above}. You rang ${s.rang}.`
   );
 }
@@ -81,7 +83,7 @@ export function habits(s: Song, level: Level): string {
 export const IDEAS: Record<Level, string[]> = {
   beginner: [
     'You were shaping a search tree. Every call starts at the top bell and goes left for a lower note, right for a higher one, so each step rules out everything on the other side.',
-    'Hang the bells evenly, and three branches hold seven of them. A tree 34 branches deep has room for everyone alive. That is how a computer can find one record among billions in a moment.',
+    'Hang the bells evenly, and three branches hold seven of them. That is a balanced tree. One that is 34 branches deep has room for everyone alive. That is how a computer can find one record among billions in a moment.',
     'Did you notice that no lift could ever break the scale? The bells rose and sank, but from left to right they never changed places. Engineers look for a promise like that, one that survives every change, and build on it.',
   ],
   advanced: [

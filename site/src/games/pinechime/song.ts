@@ -18,7 +18,7 @@ import { AWAY, copy, depths, hang, insert, lift, splayStep, way, type Tree } fro
 export type Level = 'beginner' | 'advanced' | 'expert';
 export const LEVELS: Level[] = ['beginner', 'advanced', 'expert'];
 /** Free play is a song without anything to lose: it waits for every bell. */
-export type Air = Level | 'free';
+export type Air = Level | 'free' | 'title';
 const BAR = 4;
 /** Beats of rest before a verse. New bells are hung in them. */
 const BREATH = 4;
@@ -43,12 +43,15 @@ interface Plan {
  * Beginner: the light has room for every bell, if they hang evenly. The first verse waits for you.
  * Advanced: chords, more bells than the light has room for, and at the end the lantern burns low.
  * Expert: hardly any room, and clouds. You see a flake late, but the tune comes round again.
+ * Free: nothing melts. The title screen plays the same with fewer bells, so that its pine is never deeper than six branches.
  */
+const free: Plan = { beat: 0.8, sees: 7, melts: 0, least: 0, keeps: 4, rhythms: [[0, 1, 2, 3], [0, 1, 2], [0, 0, 2, 3], [0, 1, 1.5, 2, 3]], verses: [[5, 3], [7, 3], [8, 3], [8, 3], [8, 3]] };
 export const PLANS: Record<Air, Plan> = {
   beginner: { beat: 0.8, sees: 7, melts: 0.12, least: 1, keeps: 3, rhythms: [[0, 1, 2], [0, 2, 3], [0, 1, 2, 3]], verses: [[3, 2], [4, 3], [5, 3], [6, 3], [7, 3]] },
   advanced: { beat: 0.68, sees: 7, melts: 0.2, least: 2, keeps: 4, rhythms: [[0, 1, 2, 2], [0, 1, 1.5, 2, 3], [0, 0, 2, 3], [0, 1, 2, 3, 3]], verses: [[5, 3], [7, 3], [8, 3], [9, 3], [9, 2]] },
   expert: { beat: 0.62, sees: 2.25, melts: 0.2, least: 2, keeps: 5, rhythms: [[0, 1, 2, 3], [0, 1, 2, 2.5, 3], [0, 1, 1.5, 2, 3]], verses: [[6, 3], [8, 3], [8, 2], [9, 2], [9, 2]] },
-  free: { beat: 0.8, sees: 7, melts: 0, least: 0, keeps: 4, rhythms: [[0, 1, 2, 3], [0, 1, 2], [0, 0, 2, 3], [0, 1, 1.5, 2, 3]], verses: [[5, 3], [7, 3], [8, 3], [8, 3], [8, 3]] },
+  free,
+  title: { ...free, verses: [[5, 3], [6, 3], [6, 3], [6, 3], [6, 3]] },
 };
 export const VERSES = 5;
 /** Snowballs to begin with, and the fewest to try a verse again with. */
@@ -149,7 +152,7 @@ export const keep = (s: Song): Song => ({ ...s, tree: copy(s.tree) });
 export const again = (mark: Song): Song => ({ ...keep(mark), snow: Math.max(FIRST_SNOW, mark.snow) });
 
 /** The time stands still at a note whose bell is in the dark: in free play, and while Beginner is new. */
-export const waits = (s: Song) => s.level === 'free' || (s.level === 'beginner' && !s.verse);
+export const waits = (s: Song) => !PLANS[s.level].melts || (s.level === 'beginner' && !s.verse);
 
 /** The notes that can be seen coming. */
 export const coming = (s: Song): Drop[] => {
@@ -218,6 +221,18 @@ export function raise(s: Song, bell: number): boolean | 'all' {
   return 'all';
 }
 
+/**
+ * How many seconds a frame lasts, from two times in milliseconds: never more than a twentieth, and never less than none.
+ * On a busy computer a frame can carry a time from before the clock was started.
+ */
+export const elapsed = (now: number, before: number) => Math.max(0, Math.min(0.05, (now - before) / 1000 || 0));
+
+/** The trick: six bells or more, on as few branches as can hold them. */
+export function balanced(s: Song): boolean {
+  const deep = depths(s.tree).filter(Boolean);
+  return deep.length > 5 && 2 ** (Math.max(...deep) - 1) <= deep.length;
+}
+
 /** The next note that can be seen and whose bell is in the dark. */
 export function called(s: Song): Drop | undefined {
   const deep = depths(s.tree);
@@ -227,11 +242,11 @@ export function called(s: Song): Drop | undefined {
 /** Two habits. Lifting the bell that is called, or, when it and the bell above lean the same way, the one above first. */
 export type Habit = 'called' | 'above';
 
-/** How many notes ring in this song for someone with nothing but a habit, and one lift a second. */
-export function trial(level: Level, name: string, habit: Habit): number {
+/** How many notes ring in this song for someone with nothing but a habit, and one lift a second. `pace` 2 is double speed. */
+export function trial(level: Level, name: string, habit: Habit, pace = 1): number {
   const s = song(level, name);
   while (!over(s)) {
-    for (let i = 0; i < 10; i++) pass(s, 0.1);
+    for (let i = 0; i < 10; i++) pass(s, 0.1 * pace);
     // Nobody's snowman ever melts here: the question is how many notes ring, not how long it lasts.
     s.snow += 99;
     const bell = called(s)?.bell ?? -1;
