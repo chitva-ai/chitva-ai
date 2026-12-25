@@ -5,11 +5,12 @@
  * for a moment, as snow does.
  *
  * Around them is a winter's day: a breeze that comes and goes, the tick of falling snow, and
- * now and then a bird far off. They stay well below the bells, never repeat, and are switched
- * off, not only turned down, whenever nobody listens.
+ * now and then a bird far off. A small choir hums with it: see chant.ts. They stay well below
+ * the bells, and are switched off, not only turned down, whenever nobody listens.
  *
  * Synthesised, so there is nothing to download.
  */
+import { choir, some, type Chant } from './chant.ts';
 import type { Air } from './song.ts';
 
 /** The title screen is silent, so it has no scale of its own. */
@@ -42,8 +43,6 @@ const BIRDS = [
   [7, 0.09, 0.11, 0.86, 0.02], // a quick trill
 ];
 
-const some = (least: number, more: number) => least + Math.random() * more;
-
 export interface Sound {
   /** Browsers allow sound only after a touch or a key: call this from one. */
   wake(): void;
@@ -61,6 +60,8 @@ export interface Sound {
   miss(): void;
   /** Is anyone there to listen? The winter waits while the game is paused, or behind another tab. */
   outside(on: boolean): void;
+  /** In a round the bells lead, and the choir stays behind them. */
+  behind(on: boolean): void;
   close(): void;
 }
 
@@ -73,6 +74,9 @@ export function createSound(muted: boolean): Sound {
   let playing = 0;
   let listening = true;
   let noises: AudioBuffer[] | undefined;
+  let chant: Chant | undefined;
+  let quiet = false;
+  let turn = 0; // the note the choir has come to
   /** Ends the winter. Undefined while there is none. */
   let still: (() => void) | undefined;
 
@@ -177,8 +181,21 @@ export function createSound(muted: boolean): Sound {
       later = window.setTimeout(blow, seconds * 1000, some(4, 5));
     };
     blow(3);
+    const voices = (chant = choir(here, all, (step) => pitch(step + 10) / 8));
+    voices.grow(playing);
+    voices.behind(quiet);
+    turn -= turn % 4; // after a pause, the phrase begins again
+    let next = here.currentTime + 1;
+    let breath = 0;
+    const sing = () => {
+      next += voices.note(turn++, next);
+      breath = window.setTimeout(sing, (next - here.currentTime - 0.3) * 1000);
+    };
+    sing();
     still = () => {
       clearTimeout(later);
+      clearTimeout(breath);
+      voices.stop();
       bed.gain.setTargetAtTime(0, here.currentTime, 0.3);
       for (const source of sources) source.stop(here.currentTime + 2);
     };
@@ -237,6 +254,7 @@ export function createSound(muted: boolean): Sound {
     },
     parts(n) {
       playing = n;
+      chant?.grow(n);
     },
     miss() {
       if (!ctx || !air) return;
@@ -249,6 +267,10 @@ export function createSound(muted: boolean): Sound {
     outside(on) {
       listening = on;
       winter();
+    },
+    behind(on) {
+      quiet = on;
+      chant?.behind(on);
     },
     close() {
       this.outside(false);

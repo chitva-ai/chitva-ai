@@ -138,6 +138,7 @@ export function mount(root: HTMLElement): { destroy(): void } {
 
   function show(next: Mode) {
     mode = next;
+    sound.behind(next === 'play');
     root.dataset.mode = next;
     xmas = festive(new Date());
     root.toggleAttribute('data-festive', xmas);
