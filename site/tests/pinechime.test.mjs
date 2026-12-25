@@ -561,14 +561,14 @@ test('a choir that holds a note when the scale changes slides to the new one', (
 test('the choir sings on the scale of the level, at its fullest in free play and behind the bells in a round', () => {
   const { sound, nodes, tick } = listen();
   // The echo goes to the choir's sum by way of its own loudness, and the sum to the level that is asked for here.
-  const level = () => ((gain) => gain.asked.at(-1) ?? gain.value)(nodes.find((n) => n.kind === 'Convolver').to.to.to.gain);
+  const level = () => nodes.find((n) => n.kind === 'Convolver').to.to.to.gain;
   sound.tune('expert');
   sound.behind(true);
   sound.wake();
-  assert.equal(level(), 0.7, 'from the first note, not on its way there');
+  assert.deepEqual([level().value, level().asked], [0.7, []], 'from the first note, not on its way there');
   sound.tune('free');
   sound.behind(false);
-  assert.equal(level(), 1);
+  assert.equal(level().asked.at(-1), 1);
   sound.tune('expert');
   for (let i = 0; i < 80; i++) tick();
   const sung = nodes.filter((n) => n.kind === 'Oscillator' && n.type === 'sawtooth').flatMap((n) => n.frequency.asked.slice(-30));
