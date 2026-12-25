@@ -315,6 +315,16 @@ const jsonLd = {
   </body>
 </html>
 
+{/* Visit statistics, for people who say yes (ADR-0012). Fetched last, and nothing on the page needs it.
+    `?worker&url` only means "one file of its own": it runs as an ordinary script, and spares every page
+    the helper that Vite adds for import(). */}
+<script>
+  import src from '../scripts/analytics?worker&url';
+
+  // After everything the page itself needs.
+  addEventListener('load', () => document.head.append(Object.assign(document.createElement('script'), { src })));
+</script>
+
 <style is:global>
   .skip-link {
     position: absolute;

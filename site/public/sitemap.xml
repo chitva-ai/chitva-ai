@@ -32,4 +32,8 @@
     <loc>https://chitvaai.com/play/wheelsong</loc>
     <changefreq>monthly</changefreq>
   </url>
+  <url>
+    <loc>https://chitvaai.com/privacy</loc>
+    <changefreq>monthly</changefreq>
+  </url>
 </urlset>
