@@ -488,11 +488,22 @@ export function weather(ctx: Ctx, w: number, h: number, time: number, color: Pal
   }
 }
 
+/** How the snowman feels, from -1 to 1. It is one scale, so on the way from one feeling to another it never jumps. */
+export const MOOD = { sad: -1, oh: -0.25, well: 0.5, glad: 0.7, laughs: 1 };
+
+/** Its face: how it feels, whether its eyes are shut, and where it looks (-1 to 1, across and down). */
+export interface Face {
+  mood: number;
+  shut: boolean;
+  x: number;
+  y: number;
+}
+
 /**
  * The snowman, standing at the bottom of its box. `snow` is how many snowballs it is made of
  * (it may be between two, while it grows), `hop` a small jump (1 to 0), `melt` a shiver.
  */
-export function snowman(ctx: Ctx, box: Box, snow: number, hop: number, melt: number, time: number, color: Palette) {
+export function snowman(ctx: Ctx, box: Box, snow: number, hop: number, melt: number, time: number, color: Palette, { mood, shut, x: turn, y: tilt }: Face) {
   const [x, floor] = [box.left + box.width / 2, box.top + box.height - 4];
   ctx.fillStyle = color.shade;
   ctx.globalAlpha = 0.25;
@@ -519,7 +530,7 @@ export function snowman(ctx: Ctx, box: Box, snow: number, hop: number, melt: num
   const head = size * 0.155;
   ctx.save();
   ctx.translate(x + (melt ? Math.sin(time * 40) * melt * 3 : 0), floor);
-  ctx.scale(1 + melt * 0.06, 1 + Math.sin(hop * Math.PI) * 0.07 - melt * 0.08);
+  ctx.scale(1 + melt * 0.06, 1 + Math.sin(hop * Math.PI) * 0.07 - melt * 0.08 + Math.sin(time * 1.7) * 0.008);
   const ball = (y: number, r: number) => {
     ctx.globalAlpha = 1;
     ctx.fillStyle = color.ground;
@@ -549,7 +560,7 @@ export function snowman(ctx: Ctx, box: Box, snow: number, hop: number, melt: num
     for (const side of [-1, 1]) {
       const [ax, ay] = [side * mid * 0.85, heart - mid * 0.1];
       const wave = side > 0 ? Math.sin(hop * Math.PI) * 0.5 : 0;
-      const [bx, by] = [ax + side * size * 0.2 * arms, ay - size * (0.1 + wave * 0.16) * arms];
+      const [bx, by] = [ax + side * size * 0.2 * arms, ay - size * (0.1 + Math.min(0, mood) * 0.13 + wave * 0.16) * arms];
       ctx.beginPath();
       ctx.moveTo(ax, ay);
       ctx.lineTo(bx, by);
@@ -573,9 +584,26 @@ export function snowman(ctx: Ctx, box: Box, snow: number, hop: number, melt: num
   ctx.translate(0, face);
   ctx.scale(head, head);
   ctx.lineCap = 'round';
-  mark('M-.3-.16h.01M.3-.16h.01', coal, 0.16);
-  mark('M-.32 .36Q0 .66 .32 .36', coal, 0.05);
-  mark('M-.04-.02 .7 .16-.04 .18Z', color.light);
+  ctx.save();
+  ctx.translate(turn * 0.14, tilt * 0.07);
+  // Its eyes and its mouth grow from one shape into the next, whatever it felt before. Only a blink is sudden.
+  const laugh = Math.max(0, (mood - MOOD.glad) / (MOOD.laughs - MOOD.glad));
+  const oh = Math.max(0, 1 - Math.abs(mood - MOOD.oh) * 4);
+  const flat = shut ? 1 : laugh;
+  const eye = 0.005 + flat * 0.105;
+  const lid = `${flat * 0.03 - 0.16}q${eye} ${shut && !laugh ? 0.1 : laugh * -0.2} ${eye * 2} 0`;
+  mark(`M${-0.3 - eye} ${lid}M${0.3 - eye} ${lid}`, coal, 0.16 - flat * 0.1);
+  // The inner ends of its brows go up when it worries.
+  ctx.globalAlpha = Math.max(0, Math.min(1, (0.2 - mood) * 3));
+  mark('M-.46-.3-.2-.41M.46-.3 .2-.41', coal, 0.05);
+  const [wide, low, bend] = [0.31 - oh * 0.3, 0.46 + oh * 0.04, mood * (1 - oh)];
+  const mouth = `M${-wide} ${low - bend * 0.1}Q0 ${low + bend * 0.27} ${wide} ${low - bend * 0.1}`;
+  ctx.globalAlpha = laugh;
+  mark(mouth, coal);
+  ctx.globalAlpha = 1;
+  mark(mouth, coal, 0.05 + oh * 0.15);
+  mark(`M${turn * 0.06 - 0.04}-.02 ${0.7 + turn * 0.1} ${0.16 + tilt * 0.1} ${turn * 0.06 - 0.04} .18Z`, color.light);
+  ctx.restore();
   ctx.globalAlpha = belly;
   mark('M0 1.3h.01M0 1.8h.01M0 2.3h.01', coal, 0.15);
   ctx.lineCap = 'butt';

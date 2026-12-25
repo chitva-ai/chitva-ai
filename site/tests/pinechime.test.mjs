@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import { festive } from '../src/games/pinechime/season.ts';
 import { BUILD, FIRST_SNOW, LEVELS, PLANS, VERSES, again, balanced, built, called, coming, elapsed, keep, over, pass, raise, song, trial, waits } from '../src/games/pinechime/song.ts';
 import { copy, depths, hang, insert, lift, splayStep, way } from '../src/games/pinechime/tree.ts';
-import { place } from '../src/games/pinechime/paint.ts';
+import { MOOD, place, snowman } from '../src/games/pinechime/paint.ts';
 import { GROUND, HOLD, TUNE } from '../src/games/pinechime/chant.ts';
 import { createSound } from '../src/games/pinechime/sound.ts';
 import { GOT, HINTS, IDEAS, TRICK, describe, fill, habits, lesson, lines, melted, remark } from '../src/games/pinechime/words.ts';
@@ -396,6 +396,34 @@ test('the pine is never flat, and stands on the ground with its snow above it', 
       assert.ok(p.crown - 56 >= 72, `${what}: room for the flakes`);
       assert.ok(p.x >= 0 && p.gap > 8, what);
     }
+});
+
+test('the snowman shows how it feels, and every feeling has a face of its own', () => {
+  const drawn = [];
+  globalThis.Path2D = class { constructor(path) { drawn.push(path); } };
+  // A canvas that only checks sizes: a circle with a radius below zero is an error in a browser.
+  const size = (...n) => assert.ok(n.every((v) => Number.isFinite(v) && v >= 0), `${n}`);
+  const ctx = new Proxy({}, { get: (_, name) => (name === 'arc' ? (x, y, r) => size(r) : name === 'ellipse' ? (x, y, a, b) => size(a, b) : name === 'createRadialGradient' ? (a, b, r, c, d, q) => (size(r, q), { addColorStop() {} }) : () => {}), set: () => true });
+  const color = { bells: Array(9).fill('b'), faint: new Map() };
+  const face = (mood, shut = false, snow = 50, look = [0, 0]) => {
+    drawn.length = 0;
+    snowman(ctx, { left: 0, top: 0, width: 120, height: 150 }, snow, 0, 0, 1, color, { mood, shut, x: look[0], y: look[1] });
+    return drawn.join();
+  };
+  const faces = [...Object.values(MOOD).map((m) => face(m)), face(MOOD.well, true)];
+  assert.equal(new Set(faces).size, faces.length);
+  /** How far the middle of the mouth hangs below its ends. */
+  const smile = (mood) => (([, ends, middle]) => middle - ends)(face(mood).match(/M-\S+ (\S+)Q0 (\S+) /).map(Number));
+  assert.ok(smile(MOOD.laughs) > smile(MOOD.glad) && smile(MOOD.glad) > smile(MOOD.well) && smile(MOOD.well) > 0 && smile(MOOD.sad) < 0);
+  for (let mood = -1; mood <= 1; mood += 0.05) for (const snow of [0, 0.4, 7, 13.5, 31.2, 60]) face(mood, false, snow, [1, -1]);
+  // From one feeling to any other nothing jumps: the same strokes, each a little further on.
+  const strokes = (mood) => face(mood).match(/-?\d*\.?\d+(e-?\d+)?/g).map(Number);
+  for (let mood = -1; mood < 1; mood += 0.01) {
+    const [now, next] = [strokes(mood), strokes(mood + 0.01)];
+    assert.equal(now.length, next.length, `the same strokes at ${mood}`);
+    assert.ok(now.every((v, i) => Math.abs(v - next[i]) < 0.03), `no jump at ${mood}`);
+  }
+  delete globalThis.Path2D;
 });
 
 test('nothing on the title screen shakes: its pine keeps its size, and no bell can make the page longer', () => {

@@ -9,7 +9,7 @@
  * in the order of the scale, so touch, keyboard and screen reader all get the same bells.
  */
 import { named, today } from '../shared.ts';
-import { bell as drawBell, bellColour, christmas, clouds, cords, down, flicker, lantern, pine, place, puff, readPalette, ring as drawRing, snowfall, snowman, spark, weather, type Hung, type Place } from './paint.ts';
+import { bell as drawBell, bellColour, christmas, clouds, cords, down, flicker, lantern, pine, place, MOOD, puff, readPalette, ring as drawRing, snowfall, snowman, spark, weather, type Hung, type Place } from './paint.ts';
 import { festive } from './season.ts';
 import { LEVELS, PLANS, VERSES, again, balanced, built, called, coming, elapsed, keep, pass, raise, song, waits, type Level, type Song } from './song.ts';
 import { createSound } from './sound.ts';
@@ -119,6 +119,10 @@ export function mount(root: HTMLElement): { destroy(): void } {
   let rings: { x: number; y: number; age: number; color: string }[] = [];
   let puffs: { x: number; y: number; gone: number }[] = [];
   let [snow, hop, melt, rows, light] = [0, 0, 0, 4, 1];
+  /** The snowman's face now, what it looks at, and a feeling with the seconds that it still lasts. */
+  const face = { mood: MOOD.well, shut: false, x: 0, y: 0 };
+  let gaze = [0, 0];
+  let [felt, lasts] = [0, 0];
   let palette = readPalette(canvas);
   /** The pine changes only when its branches or its light do, so it is kept as a picture in between. */
   const kept = document.createElement('canvas');
@@ -260,10 +264,17 @@ export function mount(root: HTMLElement): { destroy(): void } {
     }
   }
 
+  /** A smile does not cut a laugh short. */
+  const feel = (mood: number, seconds: number) => {
+    if (mood < 0 || mood >= felt || lasts <= 0) [felt, lasts] = [mood, seconds];
+  };
+
   /** Snow for the snowman, and what it gets for it. */
   function reward(n: number, bell: number) {
     if (!reduce.matches && hung[bell].x) for (let i = 0; i < n; i++) puffs.push({ x: hung[bell].x, y: hung[bell].y, gone: -i * 0.15 });
     const now = built(s.snow);
+    if (n > 1 || now > got) feel(MOOD.laughs, 2);
+    else feel(MOOD.glad, 1);
     if (now > got) {
       if (mode === 'play') say(line('got' + now));
       got = now;
@@ -276,6 +287,7 @@ export function mount(root: HTMLElement): { destroy(): void } {
     calls.push({ path, age: 0, out: true });
     sound.miss();
     melt = 1;
+    feel(MOOD.sad, 1.4);
     sound.parts(Math.min(3, built(s.snow)));
     part('count').textContent = String(s.snow);
     tell(`Bell ${here.indexOf(bell) + 1} stayed silent. ${s.snow} snowballs left.`);
@@ -353,6 +365,7 @@ export function mount(root: HTMLElement): { destroy(): void } {
     part<HTMLDetailsElement>('reflection').open = false;
     here.forEach((b, i) => sound.bell(b, 0.2 + i * 0.09));
     show('end');
+    feel(MOOD.laughs, 3);
     part('end-title').focus({ preventScroll: true });
     root.scrollTop = 0;
   }
@@ -368,6 +381,7 @@ export function mount(root: HTMLElement): { destroy(): void } {
 
   function start(next: Song, to: Mode) {
     if (paused) hold();
+    lasts = 0; // what it felt in the last round
     mode = to;
     put(next);
     step(0);
@@ -403,6 +417,7 @@ export function mount(root: HTMLElement): { destroy(): void } {
       step(0.1);
     }
     [calls, rings, puffs] = [[], [], []];
+    lasts = 0;
     snow = s.snow;
     const deep = depths(s.tree);
     hung.forEach((b, i) => Object.assign(b, { depth: deep[i], speed: 0, lit: 0 }));
@@ -480,6 +495,13 @@ export function mount(root: HTMLElement): { destroy(): void } {
     snow = ease(snow, Math.max(0, s.snow - puffs.length), 9);
     hop = Math.max(0, hop - dt * 3);
     melt = quick ? 0 : Math.max(0, melt - dt * 1.8);
+    lasts -= dt;
+    busy ||= lasts > 0; // with reduced motion too, or it would never end
+    // It sees a dark bell being called, perhaps before you do, and looks there. While the game is paused it rests.
+    face.mood = ease(face.mood, paused ? MOOD.well : lasts > 0 ? felt : mode === 'end' ? MOOD.glad : here.some((i) => hung[i].need > 0.4) ? MOOD.oh : MOOD.well, 9);
+    face.x = ease(face.x, gaze[0], 6);
+    face.y = ease(face.y, gaze[1], 6);
+    face.shut = paused || (!quick && (time % 3.7 < 0.12 || time % 8.3 < 0.12));
     if (held) {
       const was = Math.floor(shown);
       shown += dt / SLOW;
@@ -527,11 +549,12 @@ export function mount(root: HTMLElement): { destroy(): void } {
     weather(ctx, w, h, time, palette, p, 0, 70);
     to = { x: man.left + man.width / 2, y: man.top + man.height * 0.6 };
     let floor = man.bottom - 12;
+    gaze = [0, 0];
     if (mode !== 'end' && box.height > 40) {
       forest(w, box);
       floor = p.foot - 6;
     }
-    snowman(ctx, man, snow, hop, melt, time, palette);
+    snowman(ctx, man, snow, hop, melt, time, palette, face);
     // Flakes right in front of whoever looks, but never in front of a game.
     if (mode === 'title') weather(ctx, w, h, time, palette, p, 70, 80);
     for (const f of puffs) if (f.gone > 0) puff(ctx, f, to, f.gone, palette);
@@ -593,6 +616,11 @@ export function mount(root: HTMLElement): { destroy(): void } {
     if (teach === 2 && s.fallen === 1) {
       const b = hung[s.drops[1].bell];
       if (b.need) drawRing(ctx, b.x, b.y, p.r * (1.9 + (reduce.matches ? 0 : Math.sin(time * 5) * 0.25)), 1, palette.ink, 2.5);
+    }
+    if (notes.length) {
+      const [{ bell, away }] = notes;
+      const [dx, dy] = [p.x + bell * p.column - to.x, (deep[bell] > s.light ? hung[bell].y : p.crown - away * p.gap) - to.y];
+      gaze = [dx, dy].map((d) => d / Math.hypot(dx, dy));
     }
     snowfall(ctx, notes.map((d) => ({ x: p.x + d.bell * p.column, away: d.away, color: bellColour(palette, d.bell, n), dark: deep[d.bell] > s.light })), p, palette, time);
     if (sees < 4 && mode !== 'title') clouds(ctx, w, p, sees, time, palette);
