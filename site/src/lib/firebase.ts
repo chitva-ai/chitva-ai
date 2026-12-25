@@ -16,9 +16,11 @@
  *   const { initializeApp } = await import('firebase/app');
  *   const app = initializeApp(firebaseConfig);
  *
- * Analytics (measurementId) is intentionally NOT initialised: enabling it
- * needs a consent decision and a privacy notice first.
+ * Visit statistics use `measurementId` with Google's tag, not with the SDK, and only
+ * after a visitor says yes: packages/analytics, ADR-0012.
  */
+
+import { MEASUREMENT_ID } from '../../../packages/analytics/analytics';
 
 /** The subset of Firebase's `FirebaseOptions` this site uses. */
 export interface FirebaseWebConfig {
@@ -38,5 +40,5 @@ export const firebaseConfig: FirebaseWebConfig = {
   storageBucket: 'chitva-ai.firebasestorage.app',
   messagingSenderId: '1002670371070',
   appId: '1:1002670371070:web:f91ec58ccd97eb32c8b5af',
-  measurementId: 'G-ZZ8LBTJG6P',
+  measurementId: MEASUREMENT_ID,
 };

@@ -1,0 +1,176 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { REPO_URL, repoFile } from '../lib/site';
+
+/**
+ * What the website and the Map learn about people, and the place to change your mind
+ * (src/scripts/visit-answer.ts).
+ * Every sentence has to be true of the code and of the settings in Google Analytics:
+ * packages/analytics/README.md and ADR-0012 say where each comes from.
+ */
+const counted = [
+  { title: 'Pages', body: 'Which pages are opened, for how long, and the site or link that led there.' },
+  { title: 'Choices', body: 'Which links, buttons and search are used, and whether search found something. Not what you searched for.' },
+  { title: 'Games', body: 'Which game and level is started, how many steps are finished, and whether a round is completed.' },
+  { title: 'What Google adds', body: 'Your country and city, roughly, and your browser, language, and kind of device. Google works out the place from your network address, and says Analytics doesn’t keep that address.' },
+];
+
+const never = [
+  'What you type, say or name: a wish on the Play page, a round’s name, a conversation or a map.',
+  'Your name, email address or account. There are no accounts.',
+  'Anything for advertising. Google’s advertising features are switched off.',
+];
+---
+<BaseLayout
+  title="Privacy · Chitváài"
+  description="What Chitváài counts when you say yes, what it never collects, and how to change your mind."
+  path="/privacy"
+>
+  <article class="container privacy">
+    <header>
+      <p class="eyebrow">Privacy</p>
+      <h1>We count visits only if you say yes</h1>
+      <p class="lede">
+        It helps us see which parts of Chitváài are useful, and where people get stuck. Everything works the same if
+        you say no.
+      </p>
+    </header>
+
+    <section class="answer cv-surface cv-surface--node" aria-labelledby="answer-title" data-visit-answer>
+      <h2 id="answer-title">Your answer</h2>
+      <p role="status" data-answer-status>Nothing is counted without JavaScript.</p>
+      <div class="answer-do" hidden>
+        <button type="button" class="cv-button cv-button--secondary site-cta" data-set="no">Don’t count my visits</button>
+        <button type="button" class="cv-button cv-button--secondary site-cta" data-set="yes">Count my visits</button>
+      </div>
+    </section>
+
+    <section aria-labelledby="counted-title">
+      <h2 id="counted-title">What we count, after a yes</h2>
+      <dl>
+        {counted.map((c) => <div><dt>{c.title}</dt><dd>{c.body}</dd></div>)}
+      </dl>
+      <p>
+        The full list, with the question behind each item, is
+        <a href={repoFile('packages/analytics/README.md')}>public, like the rest of our code</a>.
+      </p>
+    </section>
+
+    <section aria-labelledby="never-title">
+      <h2 id="never-title">What we never collect</h2>
+      <ul>{never.map((n) => <li>{n}</li>)}</ul>
+    </section>
+
+    <section aria-labelledby="how-title">
+      <h2 id="how-title">How it works</h2>
+      <p>
+        We use Google Analytics. Until you say yes, nothing is loaded from it. After a yes, it keeps a random number in
+        cookies on your device, so that two visits from the same browser count as one person. The number lasts 180 days,
+        and is the same on chitvaai.com and app.chitvaai.com.
+      </p>
+      <p>
+        Google keeps the details of each visit for 2 months, and what belongs to the random number for up to 14 months
+        after your last visit. Totals, such as how often a page was opened, stay. Google may process this outside your
+        country: see <a href="https://policies.google.com/technologies/partner-sites">how Google uses it</a>.
+      </p>
+      <p>
+        We remember your answer for 180 days, in a cookie of our own, and then ask again. Saying no removes Google’s
+        cookies. If your browser sends Global Privacy Control or Do Not Track, we take that as a no and don’t ask.
+      </p>
+    </section>
+
+    <section aria-labelledby="else-title">
+      <h2 id="else-title">Beyond counting</h2>
+      <ul>
+        <li><strong>On your device.</strong> Your theme, your progress in games and your maps are kept in your browser. They are not sent to us.</li>
+        <li><strong>Chitváài Map and the Live Art Stage.</strong> When you ask for AI suggestions, your words go to our server and on to Google’s Gemini. Our logs keep the time and size of a request, not the words.</li>
+        <li><strong>Chitanion MCP.</strong> It has <a href="/chitanion#privacy">its own short explanation</a>.</li>
+        <li><strong>Our hosts.</strong> Google hosts our pages and, as any host does, records requests with their network address.</li>
+      </ul>
+    </section>
+
+    <section aria-labelledby="ask-title">
+      <h2 id="ask-title">Ask us</h2>
+      <p>
+        Write to <a href="mailto:hello@chitvaai.com">hello@chitvaai.com</a>, or <a href={`${REPO_URL}/issues`}>open an issue</a> if it can be public.
+        Changes to this page are recorded in its <a href={`${REPO_URL}/commits/main/site/src/pages/privacy.astro`}>history</a>.
+      </p>
+    </section>
+  </article>
+</BaseLayout>
+
+<style>
+  .privacy {
+    display: grid;
+    gap: var(--space-12);
+    max-inline-size: 48rem;
+    padding-block: var(--space-12) var(--space-16);
+  }
+
+  .privacy header {
+    display: grid;
+    gap: var(--space-4);
+  }
+
+  h1 {
+    font-size: clamp(2rem, 6vw, var(--text-display));
+    line-height: 1.1;
+    letter-spacing: var(--tracking-display);
+    text-wrap: balance;
+  }
+
+  h2 {
+    font-size: var(--text-heading);
+    line-height: 1.3;
+    letter-spacing: var(--tracking-heading);
+  }
+
+  section {
+    display: grid;
+    gap: var(--space-4);
+  }
+
+  .answer {
+    padding: var(--space-6);
+  }
+
+  .answer-do {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+  }
+
+  .answer-do[hidden] {
+    display: none;
+  }
+
+  /* The chosen one is marked by more than colour. */
+  .answer-do [aria-pressed='true'] {
+    outline: 2px solid var(--ink-primary);
+    outline-offset: -2px;
+  }
+
+  .answer-do [aria-pressed='true']::before {
+    content: '✓' / '';
+  }
+
+  dl {
+    display: grid;
+    gap: var(--space-4);
+  }
+
+  dt {
+    font-weight: 600;
+  }
+
+  dd {
+    margin: 0;
+    color: var(--ink-secondary);
+  }
+
+  ul {
+    display: grid;
+    gap: var(--space-2);
+    padding-inline-start: 1.25rem;
+  }
+</style>

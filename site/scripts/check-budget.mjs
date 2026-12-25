@@ -21,9 +21,10 @@ const BUDGET = {
   // (#40, ~0.8 KB): primary navigation on every page, inlined so it never waits on a request.
   htmlPerPage: 34 * KB,
   inlineScriptsPerPage: 5 * KB, // pre-paint theme/experience (~0.2 KB), theme menu (~1.2 KB), palette (~1.7 KB), minified (astro.config.mjs)
-  initialJsPerPage: 4 * KB, // <script src> loaded on page load (home: Origins, pronunciation, section marker; ~3.9 KB, almost full)
+  initialJsPerPage: 4.25 * KB, // <script src> loaded on page load (home: Origins, pronunciation, section marker; ~4.1 KB, almost full). Raised from 4 KB for the line that fetches the visit statistics (ADR-0012)
   lazyChunk: 12 * KB, // any chunk not referenced by HTML (the 3D renderer)
-  totalJs: 16 * KB, // every .js file in dist, games apart
+  statistics: 4 * KB, // visit statistics, fetched after everything else (ADR-0012). Google's tag, ~162 KB, comes on top, only for people who said yes
+  totalJs: 16.5 * KB, // every other .js file in dist, games apart
   gamePage: 14 * KB, // the script of a page under /play/, the whole game. Capped one by one, outside the site's total: no other page loads it
 };
 
@@ -80,10 +81,14 @@ let total = 0;
 for (const file of js) {
   const size = gz(readFileSync(file));
   if (games.has(file) && !pages.has(file)) continue;
+  if (/analytics-[\w-]+\.js$/.test(file)) {
+    check('visit statistics (gzip)', size, BUDGET.statistics);
+    continue;
+  }
   total += size;
   if (!referenced.has(file)) check(`lazy chunk ${relative(dist, file)}`, size, BUDGET.lazyChunk);
 }
-check('all JavaScript, games apart (gzip)', total, BUDGET.totalJs);
+check('all other JavaScript, games apart (gzip)', total, BUDGET.totalJs);
 
 console.log(rows.join('\n'));
 if (failures.length) {
