@@ -21,6 +21,8 @@ const LINKS = [
   { href: 'https://visualgo.net/en/avl', name: 'See a tree balance itself', about: 'VisuAlgo, interactive, best on a wide screen' },
   { href: 'https://www.youtube.com/watch?v=U1JYwHcFfso', name: 'Go deeper into balanced trees', about: 'MIT lecture on YouTube, 54 min' },
 ];
+/** For anyone, at the end only: Dylan Beattie at NDC London 2020. */
+const VIDEO = 'https://www.youtube.com/watch?v=6avJHaC3C2U';
 ---
 <BaseLayout
   immersive
@@ -126,6 +128,10 @@ const LINKS = [
         <button class="cv-button cv-button--ghost" type="button" data-pc="same">Same round again</button>
         <button class="cv-button cv-button--ghost" type="button" data-pc="end-free">Just listen to the snow</button>
       </div>
+      <a class="pc-video" href={VIDEO} target="_blank" rel="noopener">
+        <svg class="pc-tube" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="1.5" y="4.5" width="21" height="15" rx="4.5" /><path d="m10 8.75 5.75 3.25L10 15.25Z" /></svg>
+        <span><strong>Code can be art, too</strong> <span>Dylan Beattie on YouTube, 61&nbsp;min<span class="visually-hidden">, opens in a new tab</span></span></span>
+      </a>
       <details class="pc-more" data-pc="reflection">
         <summary>What was I really doing?</summary>
         <p data-pc="habits"></p>
@@ -496,6 +502,30 @@ const LINKS = [
   }
 
   .pc-end { inline-size: min(100%, 44rem); }
+
+  /* An invitation for anyone, a little brighter than what is around it. The picture is a play button on a screen. */
+  .pc-video {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: var(--space-3);
+    justify-self: start;
+    padding: var(--space-3) var(--space-6) var(--space-3) var(--space-4);
+    border: 1px solid color-mix(in oklab, var(--light) 55%, transparent);
+    border-radius: var(--radius-node);
+    background: color-mix(in oklab, var(--light) 14%, var(--bg-surface));
+    color: var(--ink-primary);
+    font: 400 var(--text-body) / var(--leading-body) var(--font-body);
+    text-decoration: none;
+    transition: background-color var(--duration-micro) var(--ease-out), scale var(--duration-micro) var(--ease-out);
+
+    & strong { display: block; font: 600 1.1875rem/1.5rem var(--font-display); }
+    & svg.pc-tube { inline-size: 2.5rem; block-size: 2.5rem; stroke: none; }
+    & .pc-tube rect { fill: var(--light); }
+    & .pc-tube path { fill: var(--on-accent); }
+    &:hover { background: color-mix(in oklab, var(--light) 24%, var(--bg-surface)); }
+    @media (prefers-reduced-motion: no-preference) { &:active { scale: 0.98; } }
+  }
 
   .pc-more {
     padding: var(--space-3) var(--space-4);

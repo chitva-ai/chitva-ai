@@ -405,6 +405,7 @@ test('the page has every part the game asks for', () => {
   assert.match(TRICK, /2× or press S /, 'and the message that offers it names its key');
   assert.ok(page.includes('popovertarget="pc-learn"') && page.includes('id="pc-learn" data-pc="card" popover'), 'the light bulb opens its links without a script');
   assert.match(page, /<a class="pc-tool pc-real"[^>]*href="https:\/\/www\.bells\.org\/" target="_blank" rel="noopener"/, 'and the bell is a link, so it works without one too');
+  assert.match(page.slice(page.indexOf('data-pc="end-panel"')), /<a class="pc-video" href=\{VIDEO\} target="_blank" rel="noopener">[\s\S]*?, opens in a new tab</, 'the end invites everyone to a video, and says that it opens a new tab');
   assert.equal(page.match(/<ul class="pc-links">\{LINKS\.map/g).length, 2, 'the same links during a round and at the end');
   // The seasonal note makes room for a game's title only if it knows its name.
   assert.match(read('public/day-note.js'), /\[data-pc="title-panel"\]/);
