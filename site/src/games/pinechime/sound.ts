@@ -181,13 +181,13 @@ export function createSound(muted: boolean): Sound {
       later = window.setTimeout(blow, seconds * 1000, some(4, 5));
     };
     blow(3);
-    const voices = (chant = choir(here, all, (step) => pitch(step + 10) / 8));
+    const voices = (chant = choir(here, all, (step) => pitch(step + 10) / 8, quiet));
     voices.grow(playing);
-    voices.behind(quiet);
     turn -= turn % 4; // after a pause, the phrase begins again
     let next = here.currentTime + 1;
     let breath = 0;
     const sing = () => {
+      next = Math.max(next, here.currentTime); // a busy page may be late
       next += voices.note(turn++, next);
       breath = window.setTimeout(sing, (next - here.currentTime - 0.3) * 1000);
     };
@@ -238,6 +238,7 @@ export function createSound(muted: boolean): Sound {
     },
     tune(to) {
       scale = SCALES[to];
+      chant?.retune();
     },
     bell(bell, delay = 0) {
       strike(bell, 1, 1.9, delay);

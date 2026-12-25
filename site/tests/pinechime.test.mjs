@@ -450,7 +450,7 @@ function listen(muted = false) {
       made.push(this);
       for (const kind of ['Gain', 'DynamicsCompressor', 'BiquadFilter', 'Convolver', 'Delay', 'StereoPanner', 'Oscillator', 'BufferSource'])
         this[`create${kind}`] = () => {
-          const node = { kind, connect: (to) => ((node.to = to), to), start: (at = 0) => Object.assign(node, { on: true, at }), stop: () => (node.on = false) };
+          const node = { kind, connect: (to) => ((node.to = to), to), start: (at = 0) => Object.assign(node, { on: true, at }), stop: (at = 0) => Object.assign(node, { on: false, until: at }) };
           for (const name of ['gain', 'frequency', 'detune', 'Q', 'delayTime', 'pan', 'playbackRate']) node[name] = param();
           nodes.push(node);
           return node;
@@ -468,7 +468,7 @@ function listen(muted = false) {
 }
 
 test('winter begins with the first touch, and is switched off whenever nobody listens', () => {
-  const { sound, made, timers, loops, voices } = listen();
+  const { sound, made, nodes, timers, loops, voices } = listen();
   assert.equal(made.length, 0, 'nothing before a touch');
   sound.wake();
   sound.wake();
@@ -479,6 +479,7 @@ test('winter begins with the first touch, and is switched off whenever nobody li
     off();
     off();
     assert.deepEqual([loops(), voices(), timers.size], [0, 0, 0], 'silence takes no work');
+    assert.ok(Math.max(...nodes.map((n) => n.until ?? 0)) <= 3, 'as soon as it has faded');
     on();
     assert.deepEqual([loops(), voices()], [all, 24]);
   }
@@ -527,14 +528,27 @@ test('the chant searches: three steps, back two, on one, and home to where it be
   assert.deepEqual([GROUND.length, HOLD.length, GROUND.at(-1)], [TUNE.length, TUNE[0].length, GROUND[0]]);
 });
 
+test('a choir that holds a note when the scale changes slides to the new one', () => {
+  const { sound, nodes, tick } = listen();
+  sound.tune('beginner');
+  sound.wake();
+  // On into the second phrase: the low voices hold a G, which Expert does not have.
+  for (let i = 0; i < 9; i++) tick();
+  const held = () => nodes.filter((n) => n.kind === 'Oscillator' && n.type === 'sawtooth').map((n) => ((Math.round(12 * Math.log2(n.frequency.asked.at(-1) / 261.63)) % 12) + 12) % 12);
+  assert.ok(held().includes(7), 'a G is held');
+  sound.tune('expert');
+  for (const note of held()) assert.ok([0, 3, 5, 8, 10].includes(note), `${note} is in the scale of Expert`);
+  sound.close();
+});
+
 test('the choir sings on the scale of the level, at its fullest in free play and behind the bells in a round', () => {
   const { sound, nodes, tick } = listen();
   // The echo goes to the choir's sum by way of its own loudness, and the sum to the level that is asked for here.
-  const level = () => nodes.find((n) => n.kind === 'Convolver').to.to.to.gain.asked.at(-1);
+  const level = () => ((gain) => gain.asked.at(-1) ?? gain.value)(nodes.find((n) => n.kind === 'Convolver').to.to.to.gain);
   sound.tune('expert');
   sound.behind(true);
   sound.wake();
-  assert.equal(level(), 0.7);
+  assert.equal(level(), 0.7, 'from the first note, not on its way there');
   sound.tune('free');
   sound.behind(false);
   assert.equal(level(), 1);

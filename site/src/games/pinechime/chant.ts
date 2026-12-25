@@ -53,6 +53,8 @@ export interface Chant {
   grow(parts: number): void;
   /** In a round the bells lead. */
   behind(on: boolean): void;
+  /** The scale has changed: whatever is held slides to its place on the new one. */
+  retune(): void;
   stop(): void;
 }
 
@@ -74,12 +76,16 @@ function valley(ctx: BaseAudioContext): AudioBuffer {
   return valleys;
 }
 
+/** How loud the choir is in a round. */
+const BEHIND = 0.7;
+
 /** `pitch` gives the frequency of a step, on the scale that is played now. */
-export function choir(ctx: BaseAudioContext, out: AudioNode, pitch: (step: number) => number): Chant {
+export function choir(ctx: BaseAudioContext, out: AudioNode, pitch: (step: number) => number, behind: boolean): Chant {
   const bus = ctx.createGain();
   const level = ctx.createGain();
   bus.connect(level).connect(out);
   bus.gain.value = 0.115;
+  level.gain.value = behind ? BEHIND : 1;
   /** The valley around them: echoes too many to tell apart. */
   const around = ctx.createConvolver();
   around.buffer = valley(ctx);
@@ -141,7 +147,7 @@ export function choir(ctx: BaseAudioContext, out: AudioNode, pitch: (step: numbe
       return { frequency: voice.frequency, detune: voice.detune, depth: depth.gain };
     });
     loop(air, 0.05, mouth);
-    return { breath: breath.gain, vowel, singers };
+    return { breath: breath.gain, vowel, singers, step: PARTS[k][0] };
   });
 
   let more = 0;
@@ -150,14 +156,15 @@ export function choir(ctx: BaseAudioContext, out: AudioNode, pitch: (step: numbe
       const [phrase, at] = [Math.floor(n / 4) % 4, n % 4];
       const joined = ENTER[phrase] + (n > 15 ? 1 : 0) + (more > 1 ? 1 : 0);
       const full = SWELL[phrase] * [0.8, 1, 0.85, 0.95][at];
-      parts.forEach(({ breath, vowel, singers }, k) => {
+      parts.forEach((part, k) => {
+        const { breath, vowel, singers } = part;
         const [above, loud, late, open] = PARTS[k];
         const start = time + late;
         const sings = k < joined;
-        const step = k ? TUNE[phrase][at] + above : GROUND[phrase];
+        part.step = k ? TUNE[phrase][at] + above : GROUND[phrase];
         if (k || !at) for (const { frequency, detune, depth } of singers) {
           // They slide from note to note, each a little earlier or later, and never land quite on it.
-          frequency.setTargetAtTime(pitch(step), start + some(0, 0.12), some(0.07, 0.06));
+          frequency.setTargetAtTime(pitch(part.step), start + some(0, 0.12), some(0.07, 0.06));
           detune.setTargetAtTime(some(-7, 14), start, 0.4);
           // A held note begins straight. The vibrato comes once it has settled.
           depth.setTargetAtTime(2, start, 0.1);
@@ -177,7 +184,13 @@ export function choir(ctx: BaseAudioContext, out: AudioNode, pitch: (step: numbe
       more = parts;
     },
     behind(on) {
-      level.gain.setTargetAtTime(on ? 0.7 : 1, ctx.currentTime, 1.5);
+      level.gain.setTargetAtTime(on ? BEHIND : 1, ctx.currentTime, 1.5);
+    },
+    retune() {
+      for (const { singers, step } of parts) for (const { frequency } of singers) {
+        frequency.cancelScheduledValues(ctx.currentTime);
+        frequency.setTargetAtTime(pitch(step), ctx.currentTime, 0.12);
+      }
     },
     stop() {
       bus.gain.setTargetAtTime(0, ctx.currentTime, 0.3);
