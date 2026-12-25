@@ -1,7 +1,7 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Mountains from '../../games/pinechime/Mountains.astro';
-import { HINTS, IDEAS } from '../../games/pinechime/words';
+import { IDEAS, lines } from '../../games/pinechime/words';
 
 /**
  * Pinechime, the third game: about keeping what you need within reach. The page is markup
@@ -84,7 +84,7 @@ const VIDEO = 'https://www.youtube.com/watch?v=6avJHaC3C2U';
 
     <section class="pc-desk" aria-label="The tune">
       <p class="pc-hint" data-pc="hint"></p>
-      {levels.map((l) => <ul data-hints={l.id} hidden>{HINTS[l.id].map((hint) => <li>{hint}</li>)}</ul>)}
+      <ul hidden>{lines().map(([name, text]) => <li data-line={name}>{text}</li>)}</ul>
       <div class="pc-actions">
         <button class="cv-button cv-button--primary" type="button" data-pc="go">Next</button>
         <button class="cv-button cv-button--primary" type="button" data-pc="retry">Try this verse again</button>

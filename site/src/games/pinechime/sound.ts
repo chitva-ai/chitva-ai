@@ -4,6 +4,10 @@
  * arms a sleigh's jingle, the scarf an echo an octave up. A silent note muffles everything
  * for a moment, as snow does.
  *
+ * Around them is a winter's day: a breeze that comes and goes, the tick of falling snow, and
+ * now and then a bird far off. They stay well below the bells, never repeat, and are switched
+ * off, not only turned down, whenever nobody listens.
+ *
  * Synthesised, so there is nothing to download.
  */
 import type { Air } from './song.ts';
@@ -21,6 +25,25 @@ const SCALES: Record<Tune, number[]> = {
 const ROOT = 261.63; // C4
 const OPEN = 5200;
 
+/**
+ * What the winter is made of: noise, each kind with its own loudness, at its own speed so that the loops never line up, and
+ * through a filter at its own pitch and width. Raised to a high power, noise is nearly all silence, and what is left are
+ * single flakes of snow.
+ */
+const WINTER = [
+  [1, 1, 1, 260, 0.4], // the breeze
+  [1, 1, 0.83, 620, 3], // what it whistles through the branches
+  [2401, 0.25, 0.91, 3000, 1.5], // the snow
+];
+/** Birds: how many notes, how far apart, how long, from where each slides, how softly it begins. */
+const BIRDS = [
+  [2, 0.42, 0.62, 1.02, 0.16], // two long notes, the second lower, as a chickadee sings in winter
+  [4, 0.15, 0.14, 1.25, 0.02], // chirps
+  [7, 0.09, 0.11, 0.86, 0.02], // a quick trill
+];
+
+const some = (least: number, more: number) => least + Math.random() * more;
+
 export interface Sound {
   /** Browsers allow sound only after a touch or a key: call this from one. */
   wake(): void;
@@ -36,6 +59,8 @@ export interface Sound {
   /** How many of the band play: 0 to 3. */
   parts(n: number): void;
   miss(): void;
+  /** Is anyone there to listen? The winter waits while the game is paused, or behind another tab. */
+  outside(on: boolean): void;
   close(): void;
 }
 
@@ -46,12 +71,16 @@ export function createSound(muted: boolean): Sound {
   let hiss: AudioBuffer | undefined;
   let scale = SCALES.beginner;
   let playing = 0;
+  let listening = true;
+  let noises: AudioBuffer[] | undefined;
+  /** Ends the winter. Undefined while there is none. */
+  let still: (() => void) | undefined;
 
   const pitch = (bell: number) => ROOT * 2 ** (Math.floor(bell / 5) + scale[bell % 5] / 12);
   const awake = () => ctx && !muted && ctx.state === 'running';
 
-  function tone(freq: number, loud: number, length: number, delay = 0, rise = 0.004, type: OscillatorType = 'sine', from = 1) {
-    if (!ctx || !air || !awake()) return;
+  function tone(freq: number, loud: number, length: number, delay = 0, rise = 0.004, type: OscillatorType = 'sine', from = 1, to: AudioNode | undefined = air) {
+    if (!ctx || !to || !awake()) return;
     const t = ctx.currentTime + delay;
     const osc = ctx.createOscillator();
     const env = ctx.createGain();
@@ -61,26 +90,38 @@ export function createSound(muted: boolean): Sound {
     env.gain.setValueAtTime(0, t);
     env.gain.linearRampToValueAtTime(loud, t + rise);
     env.gain.exponentialRampToValueAtTime(0.0001, t + length);
-    osc.connect(env).connect(air);
+    osc.connect(env).connect(to);
     osc.start(t);
     osc.stop(t + length + 0.02);
   }
 
-  /** A bell's own overtones: the third a little flat of a string's, the high ones gone first. */
-  function strike(freq: number, loud: number, length: number, delay = 0) {
-    for (const [ratio, share, tail] of [[1, 1, 1], [2.4, 0.3, 0.55], [3.01, 0.16, 0.4], [5.4, 0.08, 0.16]]) tone(freq * ratio, 0.2 * loud * share, length * tail, delay);
+  /** A place between left, -1, and right, 1. */
+  function side(x: number, to: AudioNode | undefined = air) {
+    if (!ctx || !to) return;
+    const place = ctx.createStereoPanner();
+    place.pan.value = x;
+    place.connect(to);
+    return place;
+  }
+
+  /** A bell's own overtones: the third a little flat of a string's, the high ones gone first. It sounds from where it hangs. */
+  function strike(bell: number, loud: number, length: number, delay = 0, higher = 1) {
+    const place = side((bell - 4) / 14);
+    for (const [ratio, share, tail] of [[1, 1, 1], [2.4, 0.3, 0.55], [3.01, 0.16, 0.4], [5.4, 0.08, 0.16]]) tone(pitch(bell) * higher * ratio, 0.28 * loud * share, length * tail, delay, 0.004, 'sine', 1, place);
+  }
+
+  /** Two channels of noise. `shape` has the last word on each sample, and knows how far along it is, from 0 to 1. */
+  function rustle(here: AudioContext, seconds: number, rate: number, shape: (noise: number, along: number) => number) {
+    const buffer = here.createBuffer(2, seconds * rate, rate);
+    for (const c of [0, 1]) buffer.getChannelData(c).forEach((_, i, data) => (data[i] = shape(some(-1, 2), i / data.length)));
+    return buffer;
   }
 
   function jingle(loud: number) {
     if (!ctx || !air || !awake()) return;
-    if (!hiss) {
-      hiss = ctx.createBuffer(1, ctx.sampleRate * 0.07, ctx.sampleRate);
-      const data = hiss.getChannelData(0);
-      for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / data.length) ** 3;
-    }
     const noise = ctx.createBufferSource();
     const env = ctx.createGain();
-    noise.buffer = hiss;
+    noise.buffer = hiss ??= rustle(ctx, 0.07, ctx.sampleRate, (n, along) => n * (1 - along) ** 3);
     env.gain.value = loud * 0.6;
     noise.connect(env).connect(air);
     noise.start();
@@ -88,8 +129,64 @@ export function createSound(muted: boolean): Sound {
     tone(4699, loud * 0.1, 0.07);
   }
 
+  /** Somewhere among the trees, near or far, on notes of the same scale as the bells. It sings now: a call kept for later would come after a pause. */
+  function bird() {
+    const [notes, apart, length, from, rise] = BIRDS[Math.floor(some(0, 3))];
+    const [high, near, haste, place] = [Math.floor(some(15, 5)), some(0.007, 0.012), some(0.9, 0.25), side(some(-0.9, 1.8))];
+    for (let i = 0; i < notes; i++) tone(pitch(high - (i % 2)), near * (1 - i / notes / 2), length, i * apart * haste, rise, 'sine', from, place);
+  }
+
+  /** Begins the winter or ends it, as things are now. */
+  function winter() {
+    const on = listening && !muted;
+    if (!ctx || !all || on === !!still) return;
+    if (!on) {
+      still?.();
+      still = undefined;
+      return;
+    }
+    const here = ctx;
+    const bed = here.createGain();
+    bed.connect(all);
+    const place = side(0, bed)!;
+    const force = here.createGain();
+    force.gain.value = 0;
+    force.connect(place);
+    /** Closed in calm air and open in a gust, so that the wind is never a hiss. */
+    const wind = here.createBiquadFilter();
+    wind.connect(force);
+    noises ??= WINTER.map(([power, loud]) => rustle(here, 8, 8000, (n) => loud * n ** power));
+    const sources = WINTER.map(([, , speed, centre, narrow], i) => {
+      const [source, band] = [here.createBufferSource(), here.createBiquadFilter()];
+      source.buffer = noises![i];
+      source.loop = true;
+      source.playbackRate.value = speed;
+      band.type = 'bandpass';
+      band.frequency.value = centre;
+      band.Q.value = narrow;
+      source.connect(band).connect(i > 1 ? bed : wind);
+      source.start();
+      return source;
+    });
+    let later = 0;
+    /** The wind is always on its way from one strength to the next, and calm more often than not. */
+    const blow = (seconds: number) => {
+      const strong = Math.random() ** 2;
+      for (const [what, to] of [[force.gain, 0.02 + strong * 0.055], [wind.frequency, 240 + strong * 800], [place.pan, some(-0.7, 1.4)]] as const) what.linearRampToValueAtTime(to, here.currentTime + seconds);
+      if (later && Math.random() < 0.6) bird();
+      later = window.setTimeout(blow, seconds * 1000, some(4, 5));
+    };
+    blow(3);
+    still = () => {
+      clearTimeout(later);
+      bed.gain.setTargetAtTime(0, here.currentTime, 0.3);
+      for (const source of sources) source.stop(here.currentTime + 2);
+    };
+  }
+
   return {
     wake() {
+      if (muted) return;
       if (!ctx) {
         if (typeof AudioContext === 'undefined') return;
         try {
@@ -114,20 +211,22 @@ export function createSound(muted: boolean): Sound {
           again.connect(delay);
         }
       }
-      if (ctx.state === 'suspended') void ctx.resume();
+      if (ctx.state === 'running') winter();
+      else void ctx.resume().then(winter);
     },
     mute(on) {
       muted = on;
       if (all) all.gain.value = on ? 0 : 1;
+      winter();
     },
     tune(to) {
       scale = SCALES[to];
     },
     bell(bell, delay = 0) {
-      strike(pitch(bell), 1, 1.9, delay);
-      if (playing > 2) strike(pitch(bell) * 2, 0.2, 0.9, delay + 0.12);
+      strike(bell, 1, 1.9, delay);
+      if (playing > 2) strike(bell, 0.2, 0.9, delay + 0.12, 2);
     },
-    pass: (bell) => strike(pitch(bell), 0.16, 0.5),
+    pass: (bell) => strike(bell, 0.16, 0.5),
     lift: (bell) => tone(pitch(bell), 0.05, 0.25, 0, 0.01, 'triangle', 0.7),
     band(half, seconds) {
       const at = half % 16;
@@ -147,7 +246,12 @@ export function createSound(muted: boolean): Sound {
       air.frequency.exponentialRampToValueAtTime(OPEN, t + 1.3);
       tone(ROOT / 4, 0.3, 0.5, 0, 0.005, 'sine', 1.6);
     },
+    outside(on) {
+      listening = on;
+      winter();
+    },
     close() {
+      this.outside(false);
       void ctx?.close();
       ctx = undefined;
     },

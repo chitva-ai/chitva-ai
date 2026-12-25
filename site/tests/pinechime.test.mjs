@@ -6,7 +6,8 @@ import { festive } from '../src/games/pinechime/season.ts';
 import { BUILD, FIRST_SNOW, LEVELS, PLANS, VERSES, again, balanced, built, called, coming, elapsed, keep, over, pass, raise, song, trial, waits } from '../src/games/pinechime/song.ts';
 import { copy, depths, hang, insert, lift, splayStep, way } from '../src/games/pinechime/tree.ts';
 import { place } from '../src/games/pinechime/paint.ts';
-import { EVENLY, FREE, GOT, HINTS, IDEAS, MIDDLE, PAUSED, RANG, TENDED, TRICK, WAITING, describe, habits, lesson, melted, remark } from '../src/games/pinechime/words.ts';
+import { createSound } from '../src/games/pinechime/sound.ts';
+import { GOT, HINTS, IDEAS, TRICK, describe, fill, habits, lesson, lines, melted, remark } from '../src/games/pinechime/words.ts';
 import { seeded } from '../src/games/shared.ts';
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
@@ -55,6 +56,9 @@ const share = (level, choose, pause, rounds = 15) => {
   });
   return { whole: played.filter((s) => s.snow > 0 && over(s)).length / rounds, rang: played.reduce((n, s) => n + s.rang / s.drops.length, 0) / rounds };
 };
+
+/** As in game.ts, without a page. */
+const saying = (name, ...numbers) => fill(Object.fromEntries(lines())[name], numbers);
 
 test('no lift can ever break the scale, and lifting the other bell takes it back', () => {
   const random = seeded('lifts');
@@ -337,25 +341,35 @@ test('the two habits in the reflection are really played, and the better one is 
     assert.ok(two > one * 1.05, `${level}: ${two} and ${one}`);
     const s = song(level, 'round 1');
     play(s, thinks, 0.7);
-    assert.match(habits(s, level, 2), new RegExp(`^At double speed, someone .* rings ${trial(level, 'round 1', 'called', 2)} of `));
-    const [called, of, first, you] = habits(s, level).match(/\d+/g).map(Number);
+    assert.match(habits(s, level, 2, saying), new RegExp(`^At double speed, someone .* rings ${trial(level, 'round 1', 'called', 2)} of `));
+    const [called, of, first, you] = habits(s, level, 1, saying).match(/\d+/g).map(Number);
     assert.deepEqual([called, of, first, you], [trial(level, 'round 1', 'called'), s.drops.length, trial(level, 'round 1', 'above'), s.rang]);
   }
+});
+
+test('the page keeps every line the game says', () => {
+  const [names, game, page] = [lines().map(([name]) => name), read('src/games/pinechime/game.ts'), read('src/pages/play/pinechime.astro')];
+  assert.equal(new Set(names).size, names.length);
+  assert.ok(page.includes('{lines().map(([name, text]) => <li data-line={name}>{text}</li>)}'));
+  const said = [...game.matchAll(/line\(([^()]*)\)/g)].flatMap(([, what]) => [...what.matchAll(/'(\w+)'/g)].map(([, name]) => name)).filter((name) => name !== 'got');
+  assert.ok(said.length > 8);
+  const made = [...LEVELS.flatMap((l) => HINTS[l].map((_, i) => l + i)), ...GOT.map((_, i) => `got${i + 1}`), ...['left', 'right'].flatMap((side) => [0, 1, 2].map((i) => side + i))];
+  for (const name of [...said, ...made]) assert.ok(names.includes(name), name);
 });
 
 test('there is something to say for every verse, and it says what happened', () => {
   for (const level of LEVELS) assert.deepEqual([HINTS[level].length, IDEAS[level].length], [VERSES, 3]);
   const s = song('beginner', 'words');
   play(s, thinks, 0.7);
-  assert.equal(remark(s, undefined, true), 'Every note rang!');
-  assert.equal(remark(s, 9, true), 'Every note rang! Your largest so far! It was 9.');
+  assert.equal(remark(s, undefined, true, saying), 'Every note rang!');
+  assert.equal(remark(s, 9, true, saying), 'Every note rang! Your largest so far! It was 9.');
   const some = { ...s, rang: 3 };
-  assert.equal(remark(some, undefined, true), '', 'the figures say it all');
-  assert.equal(remark(some, 900, true), 'Your largest has 900.');
-  assert.equal(remark(some, 9, false), 'Can you build one without a fresh start?');
+  assert.equal(remark(some, undefined, true, saying), '', 'the figures say it all');
+  assert.equal(remark(some, 900, true, saying), 'Your largest has 900.');
+  assert.equal(remark(some, 9, false, saying), 'Can you build one without a fresh start?');
   assert.match(describe(s, s.tree.root, 2, 1), /^Bell 3, branch 1, in the light, at the top$/);
   assert.match(describe(s, s.tree.left[s.tree.root], 0, 4), /^Bell 1, branch 4, in the dark$/);
-  assert.match(melted({ ...s, verse: 2 }), /^The snowman melted in verse 3\./);
+  assert.match(melted({ ...s, verse: 2 }, saying), /^The snowman melted in verse 3\./);
 });
 
 test('the idea is felt first: no technical word appears before the reflection', () => {
@@ -364,8 +378,7 @@ test('the idea is felt first: no technical word appears before the reflection', 
   const s = song('expert', 'words');
   pass(s, 0);
   const said = [
-    ...LEVELS.flatMap((l) => HINTS[l]), ...lesson(true), ...lesson(false), ...GOT, EVENLY, FREE, MIDDLE, PAUSED, RANG, TENDED, TRICK, WAITING,
-    melted(s), melted({ ...s, level: 'beginner' }), remark(s, 1, true), describe(s, s.tree.root, 0, 1), title.replace(/<[^>]+>/g, ' '),
+    ...lines().map(([, text]) => text), describe(s, s.tree.root, 0, 1), title.replace(/<[^>]+>/g, ' '),
   ].join(' ');
   assert.doesNotMatch(said, /\b(trees?|nodes?|binary|search|rotat\w+|cach\w+|algorithms?|data|optimal|splay|comput\w+|processor|depth|root)\b/i);
   assert.match(page, /<p class="pc-lead">Keep what you need most within reach\.<\/p>/);
@@ -410,4 +423,93 @@ test('the page has every part the game asks for', () => {
   assert.equal(page.match(/<ul class="pc-links">\{LINKS\.map/g).length, 2, 'the same links during a round and at the end');
   // The seasonal note makes room for a game's title only if it knows its name.
   assert.match(read('public/day-note.js'), /\[data-pc="title-panel"\]/);
+});
+
+/** An audio engine that only keeps account of what it is asked for. */
+function listen(muted = false) {
+  const [made, nodes, timers] = [[], [], new Map()];
+  const param = () => {
+    const asked = [];
+    const ask = (value) => asked.push(value);
+    return { asked, value: 0, setValueAtTime: ask, linearRampToValueAtTime: ask, exponentialRampToValueAtTime: ask, setTargetAtTime: ask, cancelScheduledValues() {} };
+  };
+  class Engine {
+    state = 'running';
+    currentTime = 0;
+    sampleRate = 48000;
+    destination = {};
+    constructor() {
+      made.push(this);
+      for (const kind of ['Gain', 'DynamicsCompressor', 'BiquadFilter', 'Delay', 'StereoPanner', 'Oscillator', 'BufferSource'])
+        this[`create${kind}`] = () => {
+          const node = { kind, connect: (to) => ((node.to = to), to), start: (at = 0) => Object.assign(node, { on: true, at }), stop: () => (node.on = false) };
+          for (const name of ['gain', 'frequency', 'Q', 'delayTime', 'pan', 'playbackRate']) node[name] = param();
+          nodes.push(node);
+          return node;
+        };
+    }
+    createBuffer(channels, length) {
+      const data = Array.from({ length: channels }, () => new Float32Array(length));
+      return { getChannelData: (c) => data[c] };
+    }
+    async close() {}
+  }
+  Object.assign(globalThis, { AudioContext: Engine, window: { setTimeout: (fn, _, ...rest) => (timers.set(timers.size + 1, () => fn(...rest)), timers.size) }, clearTimeout: (id) => timers.delete(id) });
+  const sound = createSound(muted);
+  return { sound, made, nodes, timers, loops: () => nodes.filter((n) => n.loop && n.on).length };
+}
+
+test('winter begins with the first touch, and is switched off whenever nobody listens', () => {
+  const { sound, made, timers, loops } = listen();
+  assert.equal(made.length, 0, 'nothing before a touch');
+  sound.wake();
+  sound.wake();
+  assert.deepEqual([made.length, loops(), timers.size], [1, 3, 1], 'the breeze, its gusts and the snow, once');
+  for (const [off, on] of [[() => sound.outside(false), () => sound.outside(true)], [() => sound.mute(true), () => sound.mute(false)]]) {
+    off();
+    off();
+    assert.deepEqual([loops(), timers.size], [0, 0], 'silence takes no work');
+    on();
+    assert.equal(loops(), 3);
+  }
+  sound.outside(false);
+  sound.mute(true);
+  sound.mute(false);
+  assert.equal(loops(), 0, 'the sound button does not bring it back while the game is paused');
+  sound.outside(true);
+  sound.close();
+  assert.deepEqual([loops(), timers.size], [0, 0]);
+});
+
+test('someone who has switched the sound off never starts it', () => {
+  const { sound, made } = listen(true);
+  sound.wake();
+  sound.outside(false);
+  sound.outside(true);
+  sound.bell(3);
+  assert.equal(made.length, 0);
+});
+
+test('birds sing notes of the scale, far below the bells, and the wind stays gentle', () => {
+  const { sound, nodes, timers } = listen();
+  sound.tune('expert');
+  sound.wake();
+  for (let i = 0; i < 400; i++) {
+    const [[id, next]] = timers;
+    timers.delete(id);
+    next();
+  }
+  const birds = nodes.filter((n) => n.kind === 'Oscillator');
+  assert.ok(birds.length > 400, 'there are birds');
+  assert.ok(Math.max(...birds.map((n) => n.at)) < 1, 'and none is kept for later, when the game may be paused');
+  for (const { frequency, to } of birds) {
+    const steps = 12 * Math.log2(frequency.asked[1] / 261.63);
+    assert.ok(Math.abs(steps - Math.round(steps)) < 0.01 && [0, 3, 5, 8, 10].includes(Math.round(steps) % 12), `${steps} is in the scale`);
+    assert.ok(Math.max(...to.gain.asked) < 0.02, 'a bell is at 0.28');
+    assert.ok(Math.abs(to.to.pan.value) <= 0.9);
+  }
+  const wind = nodes.find((n) => n.kind === 'Gain' && n.gain.asked.length > 300);
+  assert.ok(Math.max(...wind.gain.asked) <= 0.075 && Math.min(...wind.gain.asked) >= 0.02);
+  assert.ok(new Set(wind.gain.asked).size > 300, 'and is never the same twice');
+  sound.close();
 });

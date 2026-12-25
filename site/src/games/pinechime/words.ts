@@ -17,6 +17,7 @@ export const MIDDLE = 'What if you lift the one in the middle, all the way up?';
 export const EVENLY = 'Every bell hangs in the light! Three more snowballs.';
 /** Once the player has the knack of hanging the pine evenly. From then on there is a button for double speed. */
 export const TRICK = 'Hung evenly, every bell is near. That is the trick! Tap 2× or press S for double speed.';
+export const TOP = 'This one is at the top already.';
 export const PAUSED = 'Paused. You can still lift bells while you think.';
 
 /** One line for each verse: an invitation, never an explanation. */
@@ -52,25 +53,39 @@ export const TENDED = 'Whatever is called comes to the top. That is all this pin
 export const describe = (s: Song, bell: number, nth: number, deep: number) =>
   `Bell ${nth + 1}, branch ${deep}, ${deep > s.light ? 'in the dark' : 'in the light'}${bell === s.tree.root ? ', at the top' : ''}`;
 
-export function melted(s: Song): string {
-  return `The snowman melted in verse ${s.verse + 1}. ${
-    s.level === 'expert' ? 'The first bar comes back twice more. Get its bells ready while you can.' : 'Hang the bells evenly first. Then lift the one that is called.'
-  }`;
-}
+const NUMBERED = {
+  melted: 'The snowman melted in verse #. Hang the bells evenly first. Then lift the one that is called.',
+  meltedexpert: 'The snowman melted in verse #. The first bar comes back twice more. Get its bells ready while you can.',
+  all: 'Every note rang!',
+  fresh: 'Can you build one without a fresh start?',
+  best: 'Your largest so far! It was #.',
+  less: 'Your largest has #.',
+  /** The same song, played by two habits. A reason to try the other one. */
+  habits:
+    '# who lifts only the bell that is called, once a second, rings # of these # notes. ' +
+    'Someone who first lifts the bell above it, when both lean the same way, rings #. You rang #.',
+};
+
+/**
+ * Each line with its name. The page holds them, so that the script need not: `line` in game.ts finds them there, and `fill`
+ * puts the numbers in, each in the place of a #.
+ */
+export const lines = (): [name: string, text: string][] => [
+  ...Object.entries({ rang: RANG, waiting: WAITING, middle: MIDDLE, evenly: EVENLY, trick: TRICK, paused: PAUSED, free: FREE, tended: TENDED, top: TOP, ...NUMBERED }),
+  ...Object.entries({ right: lesson(true), left: lesson(false), ...HINTS }).flatMap(([name, all]) => all.map((text, i): [string, string] => [name + i, text])),
+  ...GOT.map((text, i): [string, string] => [`got${i + 1}`, text]),
+];
+export type Line = (name: string, ...numbers: unknown[]) => string;
+export const fill = (text: string, numbers: unknown[]) => text.replace(/#/g, () => String(numbers.shift()));
+
+export const melted = (s: Song, line: Line) => line(s.level === 'expert' ? 'meltedexpert' : 'melted', s.verse + 1);
 
 /** One line under the figures at the end, when there is something to say. `best` is the player's largest snowman at this level, before this one. */
-export const remark = (s: Song, best: number | undefined, whole: boolean): string =>
-  ((s.rang === s.drops.length ? 'Every note rang! ' : '') +
-  (!whole ? 'Can you build one without a fresh start?' : best === undefined ? '' : s.snow > best ? `Your largest so far! It was ${best}.` : `Your largest has ${best}.`)).trim();
+export const remark = (s: Song, best: number | undefined, whole: boolean, line: Line): string =>
+  [s.rang === s.drops.length && line('all'), !whole ? line('fresh') : best !== undefined && line(s.snow > best ? 'best' : 'less', best)].filter(Boolean).join(' ');
 
-/** The same song, played by two habits. A reason to try the other one. */
-export function habits(s: Song, level: Level, pace = 1): string {
-  const [called, above] = [trial(level, s.name, 'called', pace), trial(level, s.name, 'above', pace)];
-  return (
-    `${pace > 1 ? 'At double speed, someone' : 'Someone'} who lifts only the bell that is called, once a second, rings ${called} of these ${s.drops.length} notes. ` +
-    `Someone who first lifts the bell above it, when both lean the same way, rings ${above}. You rang ${s.rang}.`
-  );
-}
+export const habits = (s: Song, level: Level, pace: number, line: Line) =>
+  line('habits', pace > 1 ? 'At double speed, someone' : 'Someone', trial(level, s.name, 'called', pace), s.drops.length, trial(level, s.name, 'above', pace), s.rang);
 
 /** What the player was really doing, once they have felt it. */
 export const IDEAS: Record<Level, string[]> = {
