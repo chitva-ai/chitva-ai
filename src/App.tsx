@@ -370,7 +370,7 @@ export default function App() {
         });
         setLastLatencyMs(result.latencyMs);
         const applied = store.applyAIDeltas(result.deltas, turn.id);
-        track('map_turn', { source: params.source, result: applied.appliedNodeIds.length > 0 ? 'drafts' : 'nothing' });
+        track('map_turn', { input: params.source, result: applied.appliedNodeIds.length > 0 ? 'drafts' : 'nothing' });
         flashRecentNodes(applied.appliedNodeIds);
         if (applied.appliedNodeIds.length > 0) {
           setHighlightedNodeIds(new Set(applied.appliedNodeIds));
@@ -381,7 +381,7 @@ export default function App() {
             ? err.message
             : 'Unable to synthesize turn right now.'
         );
-        track('map_turn', { source: params.source, result: wasLimited(err) ? 'limited' : 'failed' });
+        track('map_turn', { input: params.source, result: wasLimited(err) ? 'limited' : 'failed' });
       } finally {
         setIsSynthesizing(false);
       }
@@ -397,7 +397,7 @@ export default function App() {
       const result = await requestGraphInsights(store.getSnapshot());
       setLastLatencyMs(result.latencyMs);
       const applied = store.applyAIDeltas(result.deltas);
-      track('map_turn', { source: 'insights', result: applied.appliedNodeIds.length > 0 ? 'drafts' : 'nothing' });
+      track('map_turn', { input: 'insights', result: applied.appliedNodeIds.length > 0 ? 'drafts' : 'nothing' });
       flashRecentNodes(applied.appliedNodeIds);
       if (applied.appliedNodeIds.length > 0) {
         focusNodeInViewport(applied.appliedNodeIds[0]);
@@ -408,7 +408,7 @@ export default function App() {
           ? err.message
           : 'Unable to surface cross-graph insights right now.'
       );
-      track('map_turn', { source: 'insights', result: wasLimited(err) ? 'limited' : 'failed' });
+      track('map_turn', { input: 'insights', result: wasLimited(err) ? 'limited' : 'failed' });
     } finally {
       setIsSurfacingInsights(false);
     }

@@ -31,7 +31,7 @@ A short list of events for chitvaai.com and the Map, sent to Google Analytics on
 | `destination` | A path on chitvaai.com, `map`, or another site's name |
 | `area` | Where the link was: `header`, `tab_bar`, `footer`, `palette`, or a section of the page |
 | `action` | `introduce`, `suggest_idea`, `propose_work`… (`CommunityAction` in `events.ts`) |
-| `feature`, `item`, `result`, `how`, `source`, `decision`, `format` | See `events.ts` |
+| `feature`, `item`, `result`, `how`, `input`, `decision`, `format` | See `events.ts` |
 | `game`, `way` | Ids from `site/src/games/registry.ts` |
 | `step` | 1 to 5 in a round, 1 to 3 in Chitanion's guided first run |
 
