@@ -400,10 +400,11 @@ test('the page has every part the game asks for', () => {
   assert.match(page, /data-pc="pause"[^>]*aria-keyshortcuts="Space P"/, 'the button names its keys');
   assert.match(page, /data-pc="pace"[^>]*aria-label="2× speed"[^>]*><span>2×</, 'the name of the button has the words that can be seen on it');
   // The names that show on hover: each with the key that does the same.
-  const tools = [...page.matchAll(/<button class="pc-tool[^>]*>/g)].map(([b]) => (b.match(/aria-label="([^"]*)"/)?.[1] ?? '') + b.replace(/.*data-key="([^"]*)".*|.*/, (_, key) => (key ? ` (${key})` : '')));
-  assert.deepEqual(tools, ['How balanced trees work', 'Sound (M)', '2× speed (S)', 'Pause (Space)', 'Back to the levels']);
+  const tools = [...page.matchAll(/<(?:a|button) class="pc-tool[^>]*>/g)].map(([b]) => (b.match(/aria-label="([^"]*)"/)?.[1] ?? '') + b.replace(/.*data-key="([^"]*)".*|.*/, (_, key) => (key ? ` (${key})` : '')));
+  assert.deepEqual(tools, ['How balanced trees work', 'Real bells at bells.org (new tab)', 'Sound (M)', '2× speed (S)', 'Pause (Space)', 'Back to the levels']);
   assert.match(TRICK, /2× or press S /, 'and the message that offers it names its key');
   assert.ok(page.includes('popovertarget="pc-learn"') && page.includes('id="pc-learn" data-pc="card" popover'), 'the light bulb opens its links without a script');
+  assert.match(page, /<a class="pc-tool pc-real"[^>]*href="https:\/\/www\.bells\.org\/" target="_blank" rel="noopener"/, 'and the bell is a link, so it works without one too');
   assert.equal(page.match(/<ul class="pc-links">\{LINKS\.map/g).length, 2, 'the same links during a round and at the end');
   // The seasonal note makes room for a game's title only if it knows its name.
   assert.match(read('public/mathematics-day.js'), /\[data-pc="title-panel"\]/);

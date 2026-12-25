@@ -144,9 +144,7 @@ export function mount(root: HTMLElement): { destroy(): void } {
     root.toggleAttribute('data-festive', xmas);
     part('title-panel').hidden = next !== 'title';
     part('end-panel').hidden = next !== 'end';
-    part('learn').hidden = part('desk').hidden = next === 'title' || next === 'end';
     card.hidePopover?.();
-    part('leave').hidden = next === 'title';
     pauseButton.hidden = next === 'melted' || next === 'end' || (next === 'title' && reduce.matches);
     dress();
     resize();
@@ -708,11 +706,14 @@ export function mount(root: HTMLElement): { destroy(): void } {
   click('more', () => begin(roundName()));
   click('same', () => begin(round));
   click('levels', back);
-  // Time to read: the round waits as it was left, until the player goes on.
-  on(card, 'toggle', (e: Event) => (e as ToggleEvent).newState === 'open' && live() && !held && !paused && hold());
+  /** Time to read: the round waits as it was left, until the player goes on. */
+  const wait = () => live() && !held && !paused && hold();
+  on(card, 'toggle', (e: Event) => (e as ToggleEvent).newState === 'open' && wait());
+  // The new tab may open behind this one, so don't count on the page being hidden.
+  on(part('real'), 'click', wait);
 
   // A click leaves the focus on the bell where it was, so that the keys go on working. (Safari never moves it to a button.)
-  on(root, 'mousedown', (e: MouseEvent) => (e.target as Element).closest('button:not(.pc-bell)') && e.preventDefault());
+  on(root, 'mousedown', (e: MouseEvent) => (e.target as Element).closest('a, button:not(.pc-bell)') && e.preventDefault());
   // The tools show their names on hover and on focus, until Escape.
   const tools = pauseButton.parentElement!;
   on(tools, 'mouseover', () => tools.removeAttribute('data-quiet'));
