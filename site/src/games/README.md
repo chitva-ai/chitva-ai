@@ -69,4 +69,4 @@ Then stop it, or open a second terminal in `site`, and check everything:
 npm run check && npm test && npm run build && npm run budget
 ```
 
-`npm test` tells you if a part is missing. `npm run budget` allows a game 14 KB of compressed script, which is plenty: every game here fits. Colours come from the design tokens ([`DESIGN.md`](../../../docs/design/DESIGN.md)), and terracotta is kept for AI.
+`npm test` tells you if a part is missing. `npm run budget` allows a game 16 KB of compressed script, which is plenty: every game here fits. Colours come from the design tokens ([`DESIGN.md`](../../../docs/design/DESIGN.md)), and terracotta is kept for AI.

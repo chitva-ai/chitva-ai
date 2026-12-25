@@ -6,6 +6,7 @@ import { festive } from '../src/games/pinechime/season.ts';
 import { BUILD, FIRST_SNOW, LEVELS, PLANS, VERSES, again, balanced, built, called, coming, elapsed, keep, over, pass, raise, song, trial, waits } from '../src/games/pinechime/song.ts';
 import { copy, depths, hang, insert, lift, splayStep, way } from '../src/games/pinechime/tree.ts';
 import { place } from '../src/games/pinechime/paint.ts';
+import { GROUND, HOLD, TUNE } from '../src/games/pinechime/chant.ts';
 import { createSound } from '../src/games/pinechime/sound.ts';
 import { GOT, HINTS, IDEAS, TRICK, describe, fill, habits, lesson, lines, melted, remark } from '../src/games/pinechime/words.ts';
 import { seeded } from '../src/games/shared.ts';
@@ -428,10 +429,17 @@ test('the page has every part the game asks for', () => {
 /** An audio engine that only keeps account of what it is asked for. */
 function listen(muted = false) {
   const [made, nodes, timers] = [[], [], new Map()];
+  let last = 0;
+  /** Runs the timer that has waited longest: the wind's and the choir's take turns. */
+  const tick = () => {
+    const [[id, next]] = timers;
+    timers.delete(id);
+    next();
+  };
   const param = () => {
-    const asked = [];
-    const ask = (value) => asked.push(value);
-    return { asked, value: 0, setValueAtTime: ask, linearRampToValueAtTime: ask, exponentialRampToValueAtTime: ask, setTargetAtTime: ask, cancelScheduledValues() {} };
+    const [asked, times] = [[], []];
+    const ask = (value, at) => (asked.push(value), times.push(at));
+    return { asked, times, value: 0, setValueAtTime: ask, linearRampToValueAtTime: ask, exponentialRampToValueAtTime: ask, setTargetAtTime: ask, cancelScheduledValues() {} };
   };
   class Engine {
     state = 'running';
@@ -440,10 +448,10 @@ function listen(muted = false) {
     destination = {};
     constructor() {
       made.push(this);
-      for (const kind of ['Gain', 'DynamicsCompressor', 'BiquadFilter', 'Delay', 'StereoPanner', 'Oscillator', 'BufferSource'])
+      for (const kind of ['Gain', 'DynamicsCompressor', 'BiquadFilter', 'Convolver', 'Delay', 'StereoPanner', 'Oscillator', 'BufferSource'])
         this[`create${kind}`] = () => {
-          const node = { kind, connect: (to) => ((node.to = to), to), start: (at = 0) => Object.assign(node, { on: true, at }), stop: () => (node.on = false) };
-          for (const name of ['gain', 'frequency', 'Q', 'delayTime', 'pan', 'playbackRate']) node[name] = param();
+          const node = { kind, ways: [], connect: (to) => (node.ways.push(to), (node.to = to)), disconnect: () => (delete node.to, (node.ways = [])), start: (at = 0) => Object.assign(node, { on: true, at }), stop: (at = 0) => Object.assign(node, { on: false, until: at }) };
+          for (const name of ['gain', 'frequency', 'detune', 'Q', 'delayTime', 'pan', 'playbackRate']) node[name] = param();
           nodes.push(node);
           return node;
         };
@@ -454,23 +462,26 @@ function listen(muted = false) {
     }
     async close() {}
   }
-  Object.assign(globalThis, { AudioContext: Engine, window: { setTimeout: (fn, _, ...rest) => (timers.set(timers.size + 1, () => fn(...rest)), timers.size) }, clearTimeout: (id) => timers.delete(id) });
+  Object.assign(globalThis, { AudioContext: Engine, window: { setTimeout: (fn, _, ...rest) => (timers.set(++last, () => fn(...rest)), last) }, clearTimeout: (id) => timers.delete(id) });
   const sound = createSound(muted);
-  return { sound, made, nodes, timers, loops: () => nodes.filter((n) => n.loop && n.on).length };
+  return { sound, made, nodes, timers, tick, loops: () => nodes.filter((n) => n.loop && n.on).length, voices: () => nodes.filter((n) => n.kind === 'Oscillator' && n.on).length };
 }
 
 test('winter begins with the first touch, and is switched off whenever nobody listens', () => {
-  const { sound, made, timers, loops } = listen();
+  const { sound, made, nodes, timers, loops, voices } = listen();
   assert.equal(made.length, 0, 'nothing before a touch');
   sound.wake();
   sound.wake();
-  assert.deepEqual([made.length, loops(), timers.size], [1, 3, 1], 'the breeze, its gusts and the snow, once');
+  const all = loops();
+  assert.equal(voices(), 24, 'twelve singers, each with a vibrato');
+  assert.deepEqual([made.length, all, timers.size], [1, 3 + 12 + 4, 2], 'the breeze, its gusts and the snow; the wander of each singer and the breath of each part; once');
   for (const [off, on] of [[() => sound.outside(false), () => sound.outside(true)], [() => sound.mute(true), () => sound.mute(false)]]) {
     off();
     off();
-    assert.deepEqual([loops(), timers.size], [0, 0], 'silence takes no work');
+    assert.deepEqual([loops(), voices(), timers.size], [0, 0, 0], 'silence takes no work');
+    assert.ok(Math.max(...nodes.map((n) => n.until ?? 0)) <= 3, 'as soon as it has faded');
     on();
-    assert.equal(loops(), 3);
+    assert.deepEqual([loops(), voices()], [all, 24]);
   }
   sound.outside(false);
   sound.mute(true);
@@ -478,7 +489,60 @@ test('winter begins with the first touch, and is switched off whenever nobody li
   assert.equal(loops(), 0, 'the sound button does not bring it back while the game is paused');
   sound.outside(true);
   sound.close();
+  assert.deepEqual([loops(), voices(), timers.size], [0, 0, 0]);
+});
+
+test('a bell or a bird that a mute cuts short does not come back with the sound', () => {
+  const { sound, made, nodes } = listen();
+  const seen = (n, past = new Set()) => n === made[0].destination || (!past.has(n) && !!past.add(n) && !!n.ways?.some((to) => seen(to, past)));
+  /** Bells and birds are plain tones, and the choir is not. Both have echoes. */
+  const tones = () => nodes.filter((n) => n.kind === 'Oscillator' && n.type === 'sine' && n.until > 0).map((n) => seen(n));
+  sound.wake();
+  sound.bell(3);
+  const rung = tones().length;
+  assert.deepEqual(tones(), Array(rung).fill(true), 'a bell is heard');
+  assert.ok(rung > 0);
+  sound.mute(true);
+  sound.mute(false);
+  assert.deepEqual(tones(), Array(rung).fill(false), 'and is gone for good');
+  sound.bell(3);
+  assert.deepEqual(tones().slice(rung), Array(rung).fill(true), 'the next one is heard');
+});
+
+test('nothing of the winter comes back with the sound after a mute, not even what a pause was fading out', () => {
+  const { sound, made, nodes } = listen();
+  const heard = (n) => made.some((engine) => n === engine.destination) || (!!n?.to && heard(n.to));
+  /** Of each winter: the echo of the choir, its four breaths, and the three winds. */
+  const winters = () => nodes.filter((n) => n.kind === 'Convolver' || (n.loop && n.to.to?.kind)).map(heard);
+  sound.wake();
+  sound.outside(false);
+  assert.deepEqual(winters(), Array(8).fill(true), 'a pause lets it fade');
+  sound.outside(true);
+  sound.outside(false);
+  sound.mute(true);
+  sound.mute(false);
+  assert.deepEqual(winters(), Array(16).fill(false), 'two were fading, and both are gone');
+  sound.outside(true);
+  assert.deepEqual(winters().slice(16), Array(8).fill(true), 'the next one is heard');
+  sound.close();
+  sound.outside(true);
+  sound.wake();
+  assert.equal(made.length, 2);
+  assert.deepEqual(winters().slice(24), Array(8).fill(true), 'and so is one after the page was left and opened again');
+  sound.close();
+});
+
+test('the wind goes on where no choir can be made, and still ends with a pause', () => {
+  const { sound, made, loops, voices, timers } = listen();
+  AudioContext.prototype.createBuffer = ((create) => function (channels, length, rate) {
+    if (channels === 1) throw new RangeError('no memory left');
+    return create.call(this, channels, length, rate);
+  })(AudioContext.prototype.createBuffer);
+  sound.wake();
+  assert.deepEqual([made.length, loops(), voices(), timers.size], [1, 3, 0, 1]);
+  sound.outside(false);
   assert.deepEqual([loops(), timers.size], [0, 0]);
+  sound.close();
 });
 
 test('someone who has switched the sound off never starts it', () => {
@@ -491,15 +555,11 @@ test('someone who has switched the sound off never starts it', () => {
 });
 
 test('birds sing notes of the scale, far below the bells, and the wind stays gentle', () => {
-  const { sound, nodes, timers } = listen();
+  const { sound, nodes, tick } = listen();
   sound.tune('expert');
   sound.wake();
-  for (let i = 0; i < 400; i++) {
-    const [[id, next]] = timers;
-    timers.delete(id);
-    next();
-  }
-  const birds = nodes.filter((n) => n.kind === 'Oscillator');
+  for (let i = 0; i < 800; i++) tick();
+  const birds = nodes.filter((n) => n.kind === 'Oscillator' && n.type === 'sine');
   assert.ok(birds.length > 400, 'there are birds');
   assert.ok(Math.max(...birds.map((n) => n.at)) < 1, 'and none is kept for later, when the game may be paused');
   for (const { frequency, to } of birds) {
@@ -512,4 +572,86 @@ test('birds sing notes of the scale, far below the bells, and the wind stays gen
   assert.ok(Math.max(...wind.gain.asked) <= 0.075 && Math.min(...wind.gain.asked) >= 0.02);
   assert.ok(new Set(wind.gain.asked).size > 300, 'and is never the same twice');
   sound.close();
+});
+
+test('the chant searches: three steps, back two, on one, and home to where it began', () => {
+  const moves = TUNE.map((phrase) => phrase.slice(1).map((step, i) => step - phrase[i]));
+  assert.deepEqual(moves, [[3, -2, 1], [3, -2, 1], [3, -2, 1], [-3, 2, -1]]);
+  assert.equal(TUNE.at(-1).at(-1), TUNE[0][0], 'so that going round has no seam');
+  assert.deepEqual([GROUND.length, HOLD.length, GROUND.at(-1)], [TUNE.length, TUNE[0].length, GROUND[0]]);
+});
+
+test('a choir that holds a note when the scale changes slides to the new one', () => {
+  const { sound, nodes, tick } = listen();
+  sound.tune('beginner');
+  sound.wake();
+  // On into the second phrase: the low voices hold a G, which Expert does not have.
+  for (let i = 0; i < 10; i++) tick();
+  const held = () => nodes.filter((n) => n.kind === 'Oscillator' && n.type === 'sawtooth').map((n) => ((Math.round(12 * Math.log2(n.frequency.asked.at(-1) / 261.63)) % 12) + 12) % 12);
+  assert.ok(held().includes(7), 'a G is held');
+  sound.tune('expert');
+  for (const note of held()) assert.ok([0, 3, 5, 8, 10].includes(note), `${note} is in the scale of Expert`);
+  sound.close();
+});
+
+test('a scale that changes just before a note moves neither note: each slides on its own time', () => {
+  const { sound, made, nodes, tick } = listen();
+  sound.tune('beginner');
+  sound.wake();
+  // The first singer of the tune: the ground has the first three.
+  const { asked, times } = nodes.filter((n) => n.type === 'sawtooth')[3].frequency;
+  while (!asked.length) tick();
+  const now = (made[0].currentTime = times[0] + HOLD[0] - 0.4);
+  while (asked.length < 2) tick();
+  assert.ok(times[1] > now + 0.2, 'the next note is planned, and has not begun');
+  sound.tune('expert');
+  const scale = [0, 3, 5, 8, 10];
+  const [held, next] = asked.slice(-2).map((f) => Math.round(12 * Math.log2(f / 261.63))).map((s) => Math.floor(s / 12) * 5 + scale.indexOf(((s % 12) + 12) % 12));
+  assert.equal(next - held, TUNE[0][1] - TUNE[0][0], 'the held note stays on its step, and the next goes to its own');
+  assert.equal(times.at(-2), now, 'the held one at once');
+  assert.ok(Math.abs(times.at(-1) - times[1]) < 0.13, 'the next one when its time comes');
+  sound.close();
+});
+
+test('a choir that is back before the round is set up sings its first note as the round wants it', () => {
+  // The title is paused beside a whole snowman, and a level is chosen: the sound is back before the game says what is played.
+  const { sound, nodes, tick } = listen();
+  sound.parts(3);
+  sound.wake();
+  sound.parts(0);
+  sound.behind(true);
+  const level = nodes.find((n) => n.kind === 'Convolver').to.to.to.gain;
+  assert.deepEqual([level.value, level.asked], [0.7, []], 'behind the bells from the start');
+  for (let i = 0; i < 2; i++) tick();
+  // A breath goes to the choir's sum, and to the echo.
+  const voices = nodes.filter((n) => n.kind === 'Gain' && n.to?.kind === 'Convolver').map((n) => n.gain.asked[0] > 0);
+  assert.deepEqual(voices, [true, true, false, false], 'two parts begin a round');
+  sound.behind(false);
+  assert.deepEqual(level.asked, [1], 'and from then on it glides');
+  sound.close();
+});
+
+test('the choir sings on the scale of the level, at its fullest in free play and behind the bells in a round', () => {
+  const { sound, nodes, tick } = listen();
+  // The echo goes to the choir's sum by way of its own loudness, and the sum to the level that is asked for here.
+  const level = () => nodes.find((n) => n.kind === 'Convolver').to.to.to.gain;
+  sound.tune('expert');
+  sound.behind(true);
+  sound.wake();
+  assert.deepEqual([level().value, level().asked], [0.7, []], 'from the first note, not on its way there');
+  for (let i = 0; i < 2; i++) tick();
+  sound.tune('free');
+  sound.behind(false);
+  assert.equal(level().asked.at(-1), 1);
+  sound.tune('expert');
+  for (let i = 0; i < 80; i++) tick();
+  const sung = nodes.filter((n) => n.kind === 'Oscillator' && n.type === 'sawtooth').flatMap((n) => n.frequency.asked.slice(-30));
+  assert.ok(sung.length > 200);
+  for (const f of sung) {
+    const steps = 12 * Math.log2(f / 261.63);
+    assert.ok(Math.abs(steps - Math.round(steps)) < 0.01 && [0, 3, 5, 8, 10].includes(((Math.round(steps) % 12) + 12) % 12), `${steps} is in the scale`);
+    assert.ok(f < 700, 'and leaves the high notes to the bells');
+  }
+  sound.close();
+  assert.match(read('src/games/pinechime/game.ts'), /sound\.behind\(next === 'play'\)/, 'only a round has it behind');
 });

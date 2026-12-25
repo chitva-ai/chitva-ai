@@ -5,11 +5,12 @@
  * for a moment, as snow does.
  *
  * Around them is a winter's day: a breeze that comes and goes, the tick of falling snow, and
- * now and then a bird far off. They stay well below the bells, never repeat, and are switched
- * off, not only turned down, whenever nobody listens.
+ * now and then a bird far off. A small choir hums with it: see chant.ts. They stay well below
+ * the bells, and are switched off, not only turned down, whenever nobody listens.
  *
  * Synthesised, so there is nothing to download.
  */
+import { choir, some, type Chant } from './chant.ts';
 import type { Air } from './song.ts';
 
 /** The title screen is silent, so it has no scale of its own. */
@@ -42,8 +43,6 @@ const BIRDS = [
   [7, 0.09, 0.11, 0.86, 0.02], // a quick trill
 ];
 
-const some = (least: number, more: number) => least + Math.random() * more;
-
 export interface Sound {
   /** Browsers allow sound only after a touch or a key: call this from one. */
   wake(): void;
@@ -61,18 +60,23 @@ export interface Sound {
   miss(): void;
   /** Is anyone there to listen? The winter waits while the game is paused, or behind another tab. */
   outside(on: boolean): void;
+  /** In a round the bells lead, and the choir stays behind them. */
+  behind(on: boolean): void;
   close(): void;
 }
 
 export function createSound(muted: boolean): Sound {
   let ctx: AudioContext | undefined;
   let air: BiquadFilterNode | undefined;
-  let all: GainNode | undefined; // after the echoes, so that mute is silent at once
+  let all: GainNode | undefined; // everything goes through here, echoes too, so that mute can end it all at once and for good
   let hiss: AudioBuffer | undefined;
   let scale = SCALES.beginner;
   let playing = 0;
   let listening = true;
   let noises: AudioBuffer[] | undefined;
+  let chant: Chant | undefined;
+  let quiet = false;
+  let turn = 0; // the note the choir has come to
   /** Ends the winter. Undefined while there is none. */
   let still: (() => void) | undefined;
 
@@ -177,11 +181,55 @@ export function createSound(muted: boolean): Sound {
       later = window.setTimeout(blow, seconds * 1000, some(4, 5));
     };
     blow(3);
+    let voices: Chant | undefined;
+    let breath = 0;
     still = () => {
       clearTimeout(later);
+      clearTimeout(breath);
+      voices?.stop();
       bed.gain.setTargetAtTime(0, here.currentTime, 0.3);
       for (const source of sources) source.stop(here.currentTime + 2);
     };
+    try {
+      voices = chant = choir(here, all, (step) => pitch(step + 10) / 8, quiet);
+    } catch {
+      return; // no choir here: the wind goes on without
+    }
+    voices.grow(playing);
+    turn -= turn % 4; // after a pause, the phrase begins again
+    let next = here.currentTime + 1;
+    // Each note is planned shortly before it sounds. By the first one the game has said what is played.
+    const wait = () => (breath = window.setTimeout(sing, (next - here.currentTime - 0.3) * 1000));
+    const sing = () => {
+      next = Math.max(next, here.currentTime); // a busy page may be late
+      next += voices!.note(turn++, next);
+      wait();
+    };
+    wait();
+  }
+
+  /** The way from every sound to the speakers. After a mute it is made anew, so nothing from before comes back. */
+  function build(ctx: AudioContext) {
+    all = ctx.createGain();
+    all.connect(ctx.destination);
+    const soften = ctx.createDynamicsCompressor();
+    soften.connect(all);
+    air = ctx.createBiquadFilter();
+    air.frequency.value = OPEN;
+    air.connect(soften);
+    for (const [time, back] of [[0.23, 0.2], [0.37, 0.16]]) {
+      const delay = ctx.createDelay(1);
+      const again = ctx.createGain();
+      delay.delayTime.value = time;
+      again.gain.value = back;
+      air.connect(delay).connect(again).connect(soften);
+      again.connect(delay);
+    }
+  }
+
+  function cut() {
+    all?.disconnect();
+    all = undefined;
   }
 
   return {
@@ -194,33 +242,20 @@ export function createSound(muted: boolean): Sound {
         } catch {
           return; // no sound here: the game goes on without
         }
-        all = ctx.createGain();
-        all.gain.value = muted ? 0 : 1;
-        all.connect(ctx.destination);
-        const soften = ctx.createDynamicsCompressor();
-        soften.connect(all);
-        air = ctx.createBiquadFilter();
-        air.frequency.value = OPEN;
-        air.connect(soften);
-        for (const [time, back] of [[0.23, 0.2], [0.37, 0.16]]) {
-          const delay = ctx.createDelay(1);
-          const again = ctx.createGain();
-          delay.delayTime.value = time;
-          again.gain.value = back;
-          air.connect(delay).connect(again).connect(soften);
-          again.connect(delay);
-        }
+        build(ctx);
       }
       if (ctx.state === 'running') winter();
       else void ctx.resume().then(winter);
     },
     mute(on) {
       muted = on;
-      if (all) all.gain.value = on ? 0 : 1;
+      if (ctx && !on && !all) build(ctx);
       winter();
+      if (on) cut();
     },
     tune(to) {
       scale = SCALES[to];
+      chant?.retune();
     },
     bell(bell, delay = 0) {
       strike(bell, 1, 1.9, delay);
@@ -237,6 +272,7 @@ export function createSound(muted: boolean): Sound {
     },
     parts(n) {
       playing = n;
+      chant?.grow(n);
     },
     miss() {
       if (!ctx || !air) return;
@@ -250,8 +286,13 @@ export function createSound(muted: boolean): Sound {
       listening = on;
       winter();
     },
+    behind(on) {
+      quiet = on;
+      chant?.behind(on);
+    },
     close() {
       this.outside(false);
+      cut();
       void ctx?.close();
       ctx = undefined;
     },
