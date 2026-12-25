@@ -27,6 +27,7 @@ A good rule is easy to try and surprising to follow. Play with it on paper or in
 | Part | What it is |
 |---|---|
 | `src/games/<id>/` | Your game. `mount(root)` starts it. Keep the rules in their own file, free of drawing and time, so they can be tested |
+| [`src/games/shared.ts`](shared.ts) | Already written for you: the round's name from the address, random numbers that are the same for the same name, and today's date |
 | `src/games/<id>/Preview.astro` | Its picture in the window: a `<div class="sky">` for the background and an `<svg>`, drawn at build time from your own rules if you can |
 | `src/pages/play/<id>.astro` | Its page: `BaseLayout` with `immersive`, and a title screen. Each way in is a button with an `id`, and a `:target` style that marks it "start here" when the hub sends someone to it |
 | An entry in [`registry.ts`](registry.ts) | Name, hook, what it explores, how long it takes, and its ways in. This is all the hub, its question and the command palette need |
