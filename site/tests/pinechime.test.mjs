@@ -413,9 +413,16 @@ test('the snowman shows how it feels, and every feeling has a face of its own', 
   const faces = [...Object.values(MOOD).map((m) => face(m)), face(MOOD.well, true)];
   assert.equal(new Set(faces).size, faces.length);
   /** How far the middle of the mouth hangs below its ends. */
-  const smile = (mood) => (([, ends, middle]) => middle - ends)(face(mood).match(/M-\.31 (\S+)Q0 (\S+) /).map(Number));
+  const smile = (mood) => (([, ends, middle]) => middle - ends)(face(mood).match(/M-\S+ (\S+)Q0 (\S+) /).map(Number));
   assert.ok(smile(MOOD.laughs) > smile(MOOD.glad) && smile(MOOD.glad) > smile(MOOD.well) && smile(MOOD.well) > 0 && smile(MOOD.sad) < 0);
   for (let mood = -1; mood <= 1; mood += 0.05) for (const snow of [0, 0.4, 7, 13.5, 31.2, 60]) face(mood, false, snow, [1, -1]);
+  // From one feeling to any other nothing jumps: the same strokes, each a little further on.
+  const strokes = (mood) => face(mood).match(/-?\d*\.?\d+(e-?\d+)?/g).map(Number);
+  for (let mood = -1; mood < 1; mood += 0.01) {
+    const [now, next] = [strokes(mood), strokes(mood + 0.01)];
+    assert.equal(now.length, next.length, `the same strokes at ${mood}`);
+    assert.ok(now.every((v, i) => Math.abs(v - next[i]) < 0.03), `no jump at ${mood}`);
+  }
   delete globalThis.Path2D;
 });
 
