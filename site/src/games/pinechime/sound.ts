@@ -69,6 +69,7 @@ export function createSound(muted: boolean): Sound {
   let ctx: AudioContext | undefined;
   let air: BiquadFilterNode | undefined;
   let all: GainNode | undefined; // after the echoes, so that mute is silent at once
+  let outdoors: GainNode | undefined; // the whole winter, also what still fades, so that mute can end it for good
   let hiss: AudioBuffer | undefined;
   let scale = SCALES.beginner;
   let playing = 0;
@@ -151,7 +152,8 @@ export function createSound(muted: boolean): Sound {
     }
     const here = ctx;
     const bed = here.createGain();
-    bed.connect(all);
+    if (!outdoors) (outdoors = here.createGain()).connect(all);
+    bed.connect(outdoors);
     const place = side(0, bed)!;
     const force = here.createGain();
     force.gain.value = 0;
@@ -181,24 +183,36 @@ export function createSound(muted: boolean): Sound {
       later = window.setTimeout(blow, seconds * 1000, some(4, 5));
     };
     blow(3);
-    const voices = (chant = choir(here, all, (step) => pitch(step + 10) / 8, quiet));
-    voices.grow(playing);
-    turn -= turn % 4; // after a pause, the phrase begins again
-    let next = here.currentTime + 1;
+    let voices: Chant | undefined;
     let breath = 0;
-    const sing = () => {
-      next = Math.max(next, here.currentTime); // a busy page may be late
-      next += voices.note(turn++, next);
-      breath = window.setTimeout(sing, (next - here.currentTime - 0.3) * 1000);
-    };
-    sing();
     still = () => {
       clearTimeout(later);
       clearTimeout(breath);
-      voices.stop(muted);
+      voices?.stop();
       bed.gain.setTargetAtTime(0, here.currentTime, 0.3);
       for (const source of sources) source.stop(here.currentTime + 2);
     };
+    try {
+      voices = chant = choir(here, outdoors, (step) => pitch(step + 10) / 8, quiet);
+    } catch {
+      return; // no choir here: the wind goes on without
+    }
+    voices.grow(playing);
+    turn -= turn % 4; // after a pause, the phrase begins again
+    let next = here.currentTime + 1;
+    // Each note is planned shortly before it sounds. By the first one the game has said what is played.
+    const wait = () => (breath = window.setTimeout(sing, (next - here.currentTime - 0.3) * 1000));
+    const sing = () => {
+      next = Math.max(next, here.currentTime); // a busy page may be late
+      next += voices!.note(turn++, next);
+      wait();
+    };
+    wait();
+  }
+
+  function cut() {
+    outdoors?.disconnect();
+    outdoors = undefined;
   }
 
   return {
@@ -235,6 +249,7 @@ export function createSound(muted: boolean): Sound {
       muted = on;
       if (all) all.gain.value = on ? 0 : 1;
       winter();
+      if (on) cut();
     },
     tune(to) {
       scale = SCALES[to];
@@ -275,6 +290,7 @@ export function createSound(muted: boolean): Sound {
     },
     close() {
       this.outside(false);
+      cut();
       void ctx?.close();
       ctx = undefined;
     },
