@@ -1,18 +1,22 @@
-/**
- * "Happy National Mathematics Day": a small note on every page around 22 December,
- * the birthday of Srinivasa Ramanujan. BaseLayout.astro asks for this file on those
- * days only, so the pages carry none of it for the rest of the year.
- *
- * Its flower is drawn by the sum Wheelsong uses: two wheels, one turning once, one
- * four times the other way, so 1 + 4 = 5 petals. Closing the note closes it on every
- * page. A game shows one line above its title instead, and nothing during play.
- */
-const KEY = 'chitvaai-mathematics-day';
-const year = String(new Date().getFullYear());
+/** A small note on a special day: see BaseLayout.astro. Served as it is, so kept short. */
+const today = new Date();
+const year = String(today.getFullYear());
+
+/** The sum Wheelsong uses, with two wheels. */
+const flower = () =>
+  Array.from({ length: 121 }, (_, i) => {
+    const a = (i / 120) * 2 * Math.PI;
+    return `${i ? 'L' : 'M'}${(4 * Math.sin(a) - 3 * Math.sin(4 * a)).toFixed(2)} ${(-4 * Math.cos(a) - 3 * Math.cos(4 * a)).toFixed(2)}`;
+  }).join('') + 'Z';
+
+const day =
+  today.getDate() < 25
+    ? { key: 'chitvaai-mathematics-day', greeting: 'Happy National Mathematics Day', href: '/play/wheelsong', invites: 'Draw a flower with numbers', mark: flower() }
+    : { key: 'chitvaai-christmas', greeting: 'Merry Christmas', href: '/play/pinechime', invites: 'Ring the bells of a snowy pine', mark: 'M0-7 3-3.2H1.5L4.5.6H2.5L6 4.8H-6L-2.5.6H-4.5L-1.5-3.2H-3ZM0 4.8V7' };
 
 const closed = () => {
   try {
-    return localStorage.getItem(KEY) === year;
+    return localStorage.getItem(day.key) === year;
   } catch {
     return false;
   }
@@ -34,42 +38,37 @@ const STYLE = `
 /* A phone gets the greeting alone, so that the note hides as little as it can. */
 @media (max-width: 47.999rem), (max-height: 32rem) {
   .day-card a { gap: var(--space-2); padding-block: var(--space-1); }
-  .day-card .day-flower { inline-size: 1.75rem; block-size: 1.75rem; }
+  .day-card .day-mark { inline-size: 1.75rem; block-size: 1.75rem; }
   .day-card a span span { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
 }
 @media (prefers-reduced-motion: no-preference) {
   .day-card { animation: day-in 0.5s var(--ease-out) 0.8s backwards; }
-  .day .day-flower path { stroke-dasharray: 1; animation: day-draw 2.4s var(--ease-out) 1.2s backwards; }
+  .day .day-mark path { stroke-dasharray: 1; animation: day-draw 2.4s var(--ease-out) 1.2s backwards; }
 }
 @keyframes day-in { from { opacity: 0; translate: 0 0.75rem; } }
 @keyframes day-draw { from { stroke-dashoffset: 1; } }
 @media print { .day { display: none; } }
 `;
 
-const points = Array.from({ length: 121 }, (_, i) => {
-  const a = (i / 120) * 2 * Math.PI;
-  return `${(4 * Math.sin(a) - 3 * Math.sin(4 * a)).toFixed(2)} ${(-4 * Math.cos(a) - 3 * Math.cos(4 * a)).toFixed(2)}`;
-});
-const flower = `<svg class="day-flower" viewBox="-8 -8 16 16" aria-hidden="true" focusable="false"><path d="M${points.join('L')}Z" pathLength="1"/></svg>`;
-const greeting = 'Happy National Mathematics Day';
+const mark = `<svg class="day-mark" viewBox="-8 -8 16 16" aria-hidden="true" focusable="false"><path d="${day.mark}" pathLength="1"/></svg>`;
 
 function show() {
   document.head.insertAdjacentHTML('beforeend', `<style>${STYLE}</style>`);
 
   const title = document.querySelector('[data-ws="title-panel"], [data-dl="title-panel"], [data-pc="title-panel"]');
   if (title) {
-    title.insertAdjacentHTML('afterbegin', `<p class="day day-line">${flower}${greeting}</p>`);
+    title.insertAdjacentHTML('afterbegin', `<p class="day day-line">${mark}${day.greeting}</p>`);
     return;
   }
 
   const note = document.createElement('aside');
   note.className = 'day day-card';
-  note.setAttribute('aria-label', 'National Mathematics Day');
-  note.innerHTML = `<a href="/play/wheelsong">${flower}<span><strong>${greeting}</strong> <span>Draw a flower with numbers</span></span></a>
+  note.setAttribute('aria-label', day.greeting);
+  note.innerHTML = `<a href="${day.href}">${mark}<span><strong>${day.greeting}</strong> <span>${day.invites}</span></span></a>
     <button type="button" aria-label="Close this note"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6.5 6.5 11 11m0-11-11 11"/></svg></button>`;
   note.querySelector('button').addEventListener('click', () => {
     try {
-      localStorage.setItem(KEY, year);
+      localStorage.setItem(day.key, year);
     } catch {
       // Private browsing: it stays closed on this page.
     }

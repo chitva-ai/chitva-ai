@@ -407,5 +407,5 @@ test('the page has every part the game asks for', () => {
   assert.match(page, /<a class="pc-tool pc-real"[^>]*href="https:\/\/www\.bells\.org\/" target="_blank" rel="noopener"/, 'and the bell is a link, so it works without one too');
   assert.equal(page.match(/<ul class="pc-links">\{LINKS\.map/g).length, 2, 'the same links during a round and at the end');
   // The seasonal note makes room for a game's title only if it knows its name.
-  assert.match(read('public/mathematics-day.js'), /\[data-pc="title-panel"\]/);
+  assert.match(read('public/day-note.js'), /\[data-pc="title-panel"\]/);
 });

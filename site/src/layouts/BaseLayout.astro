@@ -305,11 +305,16 @@ const jsonLd = {
       })();
     </script>
 
-    {/* 22 to 24 December, by the visitor's own calendar: public/mathematics-day.js. */}
+    {/*
+      A small note on every page on two occasions, by the visitor's own calendar: "Happy National Mathematics Day" from
+      22 December, the birthday of Srinivasa Ramanujan, and "Merry Christmas" on the 25th and 26th. The file is asked for
+      on those days only, so the pages carry none of it for the rest of the year. Closing a note closes it on every page.
+      A game shows one line above its title instead, and nothing during play.
+    */}
     <script is:inline>
       (function () {
         var d = new Date();
-        if (d.getMonth() === 11 && d.getDate() > 21 && d.getDate() < 25) import('/mathematics-day.js').catch(function () {});
+        if (d.getMonth() === 11 && d.getDate() > 21 && d.getDate() < 27) import('/day-note.js').catch(function () {});
       })();
     </script>
   </body>
