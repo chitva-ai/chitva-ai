@@ -22,7 +22,7 @@ interface Saved {
   mute: boolean;
   /** The first lesson is given once. */
   taught: boolean;
-  /** The pine hung evenly once, so double speed is on offer. */
+  /** The player knows how to hang the pine evenly, so double speed is on offer. */
   trick: boolean;
   /** Rounds finished today, per level, so "another round" is a new one after a reload too. */
   day: string;

@@ -250,12 +250,15 @@ test('time never runs backwards, nor in leaps', () => {
   assert.equal(elapsed(undefined, 1000), 0);
 });
 
-test('double speed is for those who know the trick: six bells or more, hung as evenly as they can be', () => {
-  const bells = (up) => ({ tree: hang(up) });
+test('double speed is for those who know the trick: an even pine in two verses, or with six bells or more', () => {
+  const bells = (up, verses = 0) => ({ tree: hang(up), tidy: 2 ** verses - 1 });
   assert.ok(balanced(bells([1, 3, 1, -1, 5, 3, 5])), 'seven bells on three branches');
   assert.ok(balanced(bells([1, 3, 1, -1, 5, 3])), 'six bells on three');
   assert.ok(!balanced(bells([1, 2, 3, -1, 5, 3, 5])), 'seven bells on four: one more than it takes');
-  assert.ok(!balanced(bells([1, -1, 1])), 'the first lesson is not enough');
+  assert.ok(!balanced(bells([1, -1, 1], 2)), 'the first lesson is not enough');
+  assert.ok(!balanced(bells([1, -1, 1, 2], 1)), 'nor are four bells in one verse');
+  assert.ok(balanced(bells([1, -1, 1, 2], 2)), 'but they are in a second');
+  assert.ok(!balanced(bells([1, 2, 3, -1], 2)), 'if they hang evenly now');
   /** Cares for an even pine first: the lift that brings the bells highest, taken together. Then for the bell that is called. */
   const evenly = (s) => {
     const sum = (t) => depths(t).reduce((a, b) => a + b, 0);
@@ -267,24 +270,39 @@ test('double speed is for those who know the trick: six bells or more, hung as e
     const best = all.reduce((a, b) => (after(b) < after(a) ? b : a));
     return after(best) < sum(s.tree) ? best : (called(s)?.bell ?? -1);
   };
-  const knows = (choose) => {
+  /** The share of rounds in which someone gets it by a verse. */
+  const knows = (choose, by) => {
     let n = 0;
     for (const name of ROUNDS) {
       const s = song('beginner', name);
       let rest = 1;
-      let got = false;
+      let got = Infinity;
       for (let time = 0; !over(s) && time < 200; time += 0.1) {
-        if (pass(s, 0.1).some((h) => h.what === 'ring')) got ||= balanced(s);
+        if (pass(s, 0.1).some((h) => h.what === 'ring') && balanced(s)) got = Math.min(got, s.verse + 1);
         if ((rest -= 0.1) > 0) continue;
         const bell = choose(s);
         if (bell >= 0 && raise(s, bell)) rest = 1;
       }
-      n += got;
+      n += got <= by;
     }
     return n / ROUNDS.length;
   };
-  const [lucky, able] = [knows((s) => called(s)?.bell ?? -1), knows(evenly)];
-  assert.ok(lucky < 0.3 && able > 0.9, `${lucky} and ${able}`);
+  const [lucky, able] = [knows((s) => called(s)?.bell ?? -1, VERSES), knows(evenly, 3)];
+  assert.ok(lucky < 0.3 && able === 1, `${lucky} and ${able}`);
+});
+
+test('a verse counts once towards double speed, however often it is tried', () => {
+  const s = song('beginner', 'again');
+  const mark = keep(s);
+  const ring = (t, verse) => {
+    Object.assign(t, { tree: hang([1, -1, 1, 2]), verse, light: 3, fallen: 0, beat: 0, drops: [{ bell: 0, beat: 1 }, { bell: 2, beat: 2 }, { bell: 1, beat: 99 }], parts: [] });
+    pass(t, 3 * PLANS.beginner.beat);
+    return t.tidy.toString(2).replaceAll('0', '').length;
+  };
+  assert.equal(ring(s, 1), 1, 'two notes in one verse');
+  assert.equal(mark.tidy, 0, 'and the verse to come back to is as it was');
+  assert.equal(ring(again(mark), 1), 1);
+  assert.equal(ring(s, 2), 2);
 });
 
 test('the snowman grows in steps that a round can reach', () => {
