@@ -6,7 +6,7 @@
 import { mayAsk, setAnswer, type Answer } from './analytics.ts';
 
 const STYLE = `
-.ask-count { position: fixed; z-index: var(--z-panel); inset-block-end: calc(var(--tab-bar-space, 0px) + var(--space-4)); inset-inline-start: max(var(--space-4), env(safe-area-inset-left, 0px)); inline-size: min(22rem, 100vw - 2 * var(--space-4)); padding: var(--space-3) var(--space-4); border: 1px solid transparent; border-radius: var(--radius-panel); background: var(--bg-surface); box-shadow: var(--shadow-floating); color: var(--ink-primary); font: 400 var(--text-body) / var(--leading-body) var(--font-body); }
+.ask-count { position: fixed; z-index: var(--z-panel); inset-block-end: calc(var(--ask-clear) + var(--space-4)); inset-inline-start: max(var(--space-4), env(safe-area-inset-left, 0px)); inline-size: min(22rem, 100vw - 2 * var(--space-4)); padding: var(--space-3) var(--space-4); border: 1px solid transparent; border-radius: var(--radius-panel); background: var(--bg-surface); box-shadow: var(--shadow-floating); color: var(--ink-primary); font: 400 var(--text-body) / var(--leading-body) var(--font-body); }
 .ask-count p { margin: 0; }
 .ask-count p + p { color: var(--ink-secondary); }
 .ask-count strong { font-weight: 600; }
@@ -18,14 +18,15 @@ const STYLE = `
 @media print { .ask-count { display: none; } }
 `;
 
-/** `privacy` is the address of the page that says what is counted. */
-export function askToCount(privacy = '/privacy'): void {
+/** `privacy` is the address of the page that says what is counted; `clear`, the height of what is fixed to the bottom of the screen. */
+export function askToCount(privacy = '/privacy', clear = 'var(--tab-bar-space, 0px)'): void {
   if (!mayAsk() || document.querySelector('.ask-count')) return;
   const style = document.createElement('style');
   style.textContent = STYLE;
   const note = document.createElement('section');
   note.className = 'ask-count';
   note.setAttribute('aria-label', 'Visit statistics');
+  note.style.setProperty('--ask-clear', clear);
   note.innerHTML = `<p><strong>May we count this visit?</strong></p>
     <p>With Google Analytics. No ads, and nothing you type. <a href="${privacy}">What we count</a></p>
     <div><button type="button" class="cv-button cv-button--secondary" data-answer="no">No thanks</button>

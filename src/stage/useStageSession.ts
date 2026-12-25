@@ -7,6 +7,7 @@
  * session persists to localStorage (restored scenes draw instantly).
  */
 
+import { track } from '../../packages/analytics/events';
 import { useCallback, useEffect, useReducer, useRef } from 'react';
 import {
   LIMITS,
@@ -242,7 +243,10 @@ export function useStageSession() {
 
   return {
     session: state,
-    start: useCallback((brief: CreativeBrief, mode: InterpreterMode) => dispatch({ type: 'start', brief: normalizeBrief(brief), mode }), []),
+    start: useCallback((brief: CreativeBrief, mode: InterpreterMode) => {
+      dispatch({ type: 'start', brief: normalizeBrief(brief), mode });
+      track('feature_use', { feature: 'stage_session' });
+    }, []),
     close: useCallback(() => dispatch({ type: 'close' }), []),
     submit: useCallback((text: string) => dispatch({ type: 'submit', text }), []),
     begin: useCallback(() => dispatch({ type: 'phase', phase: 'live' }), []),

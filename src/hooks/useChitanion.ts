@@ -9,6 +9,7 @@ import {
   type ChitanionState,
   type ChitcodeCommand,
 } from '../../packages/core';
+import { track } from '../../packages/analytics/events';
 import type { PresetKey } from './useChitvaStore';
 
 export const CHITANION_ONBOARDING_KEY = 'chitva-ai-chitanion-warmup-v1';
@@ -97,6 +98,7 @@ export function useChitanion({
     (command: ChitcodeCommand) => {
       const result = store.applyChitcode(command);
       if (!result.applied) return;
+      track('guide_step', { step: CHITANION_WARMUP_STEPS.findIndex((s) => s.command === command) + 1 });
 
       onFlashNodes(result.resultingNodeIds);
 
