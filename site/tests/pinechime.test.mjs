@@ -373,16 +373,17 @@ test('there is something to say for every verse, and it says what happened', () 
   assert.match(melted({ ...s, verse: 2 }, saying), /^The snowman melted in verse 3\./);
 });
 
-test('the idea is felt first: no technical word appears before the reflection', () => {
+test('the idea is felt first: the sub-title names computer science, and nothing else says a technical word before the reflection', () => {
   const page = read('src/pages/play/pinechime.astro');
   const title = page.slice(page.indexOf('<header'), page.indexOf('<details class="pc-more"'));
+  const lead = 'Lift bells into the light, and create art and music with computer science.';
+  assert.ok(title.includes(`<p class="pc-lead">${lead}</p>`));
   const s = song('expert', 'words');
   pass(s, 0);
   const said = [
-    ...lines().map(([, text]) => text), describe(s, s.tree.root, 0, 1), title.replace(/<[^>]+>/g, ' '),
+    ...lines().map(([, text]) => text), describe(s, s.tree.root, 0, 1), title.replace(lead, lead.replace('computer science', '')).replace(/<[^>]+>/g, ' '),
   ].join(' ');
   assert.doesNotMatch(said, /\b(trees?|nodes?|binary|search|rotat\w+|cach\w+|algorithms?|data|optimal|splay|comput\w+|processor|depth|root)\b/i);
-  assert.match(page, /<p class="pc-lead">Keep what you need most within reach\.<\/p>/);
 });
 
 test('the pine is never flat, and stands on the ground with its snow above it', () => {
