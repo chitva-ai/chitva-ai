@@ -478,7 +478,7 @@ function listen(muted = false) {
       made.push(this);
       for (const kind of ['Gain', 'DynamicsCompressor', 'BiquadFilter', 'Convolver', 'Delay', 'StereoPanner', 'Oscillator', 'BufferSource'])
         this[`create${kind}`] = () => {
-          const node = { kind, connect: (to) => ((node.to = to), to), disconnect: () => delete node.to, start: (at = 0) => Object.assign(node, { on: true, at }), stop: (at = 0) => Object.assign(node, { on: false, until: at }) };
+          const node = { kind, ways: [], connect: (to) => (node.ways.push(to), (node.to = to)), disconnect: () => (delete node.to, (node.ways = [])), start: (at = 0) => Object.assign(node, { on: true, at }), stop: (at = 0) => Object.assign(node, { on: false, until: at }) };
           for (const name of ['gain', 'frequency', 'detune', 'Q', 'delayTime', 'pan', 'playbackRate']) node[name] = param();
           nodes.push(node);
           return node;
@@ -518,6 +518,23 @@ test('winter begins with the first touch, and is switched off whenever nobody li
   sound.outside(true);
   sound.close();
   assert.deepEqual([loops(), voices(), timers.size], [0, 0, 0]);
+});
+
+test('a bell or a bird that a mute cuts short does not come back with the sound', () => {
+  const { sound, made, nodes } = listen();
+  const seen = (n, past = new Set()) => n === made[0].destination || (!past.has(n) && !!past.add(n) && !!n.ways?.some((to) => seen(to, past)));
+  /** Bells and birds are plain tones, and the choir is not. Both have echoes. */
+  const tones = () => nodes.filter((n) => n.kind === 'Oscillator' && n.type === 'sine' && n.until > 0).map((n) => seen(n));
+  sound.wake();
+  sound.bell(3);
+  const rung = tones().length;
+  assert.deepEqual(tones(), Array(rung).fill(true), 'a bell is heard');
+  assert.ok(rung > 0);
+  sound.mute(true);
+  sound.mute(false);
+  assert.deepEqual(tones(), Array(rung).fill(false), 'and is gone for good');
+  sound.bell(3);
+  assert.deepEqual(tones().slice(rung), Array(rung).fill(true), 'the next one is heard');
 });
 
 test('nothing of the winter comes back with the sound after a mute, not even what a pause was fading out', () => {

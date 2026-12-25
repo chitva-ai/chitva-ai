@@ -68,8 +68,7 @@ export interface Sound {
 export function createSound(muted: boolean): Sound {
   let ctx: AudioContext | undefined;
   let air: BiquadFilterNode | undefined;
-  let all: GainNode | undefined; // after the echoes, so that mute is silent at once
-  let outdoors: GainNode | undefined; // the whole winter, also what still fades, so that mute can end it for good
+  let all: GainNode | undefined; // everything goes through here, echoes too, so that mute can end it all at once and for good
   let hiss: AudioBuffer | undefined;
   let scale = SCALES.beginner;
   let playing = 0;
@@ -152,8 +151,7 @@ export function createSound(muted: boolean): Sound {
     }
     const here = ctx;
     const bed = here.createGain();
-    if (!outdoors) (outdoors = here.createGain()).connect(all);
-    bed.connect(outdoors);
+    bed.connect(all);
     const place = side(0, bed)!;
     const force = here.createGain();
     force.gain.value = 0;
@@ -193,7 +191,7 @@ export function createSound(muted: boolean): Sound {
       for (const source of sources) source.stop(here.currentTime + 2);
     };
     try {
-      voices = chant = choir(here, outdoors, (step) => pitch(step + 10) / 8, quiet);
+      voices = chant = choir(here, all, (step) => pitch(step + 10) / 8, quiet);
     } catch {
       return; // no choir here: the wind goes on without
     }
@@ -210,9 +208,28 @@ export function createSound(muted: boolean): Sound {
     wait();
   }
 
+  /** The way from every sound to the speakers. After a mute it is made anew, so nothing from before comes back. */
+  function build(ctx: AudioContext) {
+    all = ctx.createGain();
+    all.connect(ctx.destination);
+    const soften = ctx.createDynamicsCompressor();
+    soften.connect(all);
+    air = ctx.createBiquadFilter();
+    air.frequency.value = OPEN;
+    air.connect(soften);
+    for (const [time, back] of [[0.23, 0.2], [0.37, 0.16]]) {
+      const delay = ctx.createDelay(1);
+      const again = ctx.createGain();
+      delay.delayTime.value = time;
+      again.gain.value = back;
+      air.connect(delay).connect(again).connect(soften);
+      again.connect(delay);
+    }
+  }
+
   function cut() {
-    outdoors?.disconnect();
-    outdoors = undefined;
+    all?.disconnect();
+    all = undefined;
   }
 
   return {
@@ -225,29 +242,14 @@ export function createSound(muted: boolean): Sound {
         } catch {
           return; // no sound here: the game goes on without
         }
-        all = ctx.createGain();
-        all.gain.value = muted ? 0 : 1;
-        all.connect(ctx.destination);
-        const soften = ctx.createDynamicsCompressor();
-        soften.connect(all);
-        air = ctx.createBiquadFilter();
-        air.frequency.value = OPEN;
-        air.connect(soften);
-        for (const [time, back] of [[0.23, 0.2], [0.37, 0.16]]) {
-          const delay = ctx.createDelay(1);
-          const again = ctx.createGain();
-          delay.delayTime.value = time;
-          again.gain.value = back;
-          air.connect(delay).connect(again).connect(soften);
-          again.connect(delay);
-        }
+        build(ctx);
       }
       if (ctx.state === 'running') winter();
       else void ctx.resume().then(winter);
     },
     mute(on) {
       muted = on;
-      if (all) all.gain.value = on ? 0 : 1;
+      if (ctx && !on && !all) build(ctx);
       winter();
       if (on) cut();
     },
